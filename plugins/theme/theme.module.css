@@ -326,6 +326,11 @@ html aside[class*="_coding_sidebar"] {
  */
 html [class*="_column_column"] {
 	max-inline-size: none;
+	/*
+	 * Markdown's paragraphs are Elanor's Text, capped at this token (52rem); lists and tables are not, so an answer's
+	 * paragraphs stopped at 832px between full-width lists. Only `max-inline-size` reads it, so `none` is safe.
+	 */
+	--semantic-dimension-size-max-width-text: none;
 }
 
 /*
