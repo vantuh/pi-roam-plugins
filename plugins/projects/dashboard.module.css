@@ -1,0 +1,158 @@
+/* The Projects dashboard: a grid of cards, each in its project's colour (a stripe and the folder). Elanor's tokens,
+ * the colours from `colors.module.css`'s set. */
+
+/* The scroller, the whole main area; its content centred both ways while it fits (auto margins never push it past
+ * the top: a long list scrolls from its start). */
+.page {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	inline-size: 100%;
+	block-size: 100%;
+	overflow-y: auto;
+	padding: var(--semantic-dimension-space-gap-x-large, 2rem) var(--semantic-dimension-space-gap-large, 1.5rem);
+}
+
+.content {
+	inline-size: 100%;
+	max-inline-size: 72rem;
+	margin: auto;
+}
+
+.title {
+	margin: 0 0 var(--semantic-dimension-space-gap-large, 1.5rem);
+	text-align: center;
+	font-size: 1.5rem;
+	font-weight: 600;
+	color: var(--semantic-color-text-primary);
+}
+
+.grid {
+	display: grid;
+	/* Cards of one width, the rows centred: a few projects stand in the middle, not at the start. */
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 20rem));
+	justify-content: center;
+	gap: var(--semantic-dimension-space-gap-medium, 1rem);
+}
+
+.card {
+	--project-color: var(--semantic-color-border-primary);
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.875rem 1rem;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-inline-start: 4px solid var(--project-color);
+	background: var(--semantic-color-background-surface);
+	color: var(--semantic-color-text-primary);
+	text-decoration: none;
+}
+
+.card:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.card:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-inline-size: 0;
+}
+
+.icon {
+	display: inline-flex;
+	flex: none;
+	color: var(--project-color);
+}
+
+.name {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+}
+
+.time,
+.counts,
+.note {
+	margin: 0;
+	font-size: 0.75rem;
+	color: var(--semantic-color-text-secondary);
+}
+
+.time {
+	flex: none;
+}
+
+.statuses {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.875rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.8125rem;
+}
+
+.statuses li {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.quiet {
+	color: var(--semantic-color-text-secondary);
+}
+
+.dot {
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	border-radius: 50%;
+	background: var(--semantic-color-text-link);
+}
+
+.more {
+	display: block;
+	margin-inline: auto;
+	margin-block-start: var(--semantic-dimension-space-gap-medium, 1rem);
+	padding: 0.375rem 0.75rem;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
+	background: none;
+	color: var(--semantic-color-text-primary);
+	cursor: pointer;
+}
+
+.red {
+	--project-color: var(--ctp-red, #d20f39);
+}
+.peach {
+	--project-color: var(--ctp-peach, #fe640b);
+}
+.yellow {
+	--project-color: var(--ctp-yellow, #df8e1d);
+}
+.green {
+	--project-color: var(--ctp-green, #40a02b);
+}
+.teal {
+	--project-color: var(--ctp-teal, #179299);
+}
+.blue {
+	--project-color: var(--ctp-blue, #1e66f5);
+}
+.mauve {
+	--project-color: var(--ctp-mauve, #8839ef);
+}
+.pink {
+	--project-color: var(--ctp-pink, #ea76cb);
+}
+
+.content > .note {
+	text-align: center;
+}

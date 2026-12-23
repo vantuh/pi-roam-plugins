@@ -1,0 +1,44 @@
+/* A project's tinted folder in the coding rail, and the colour sheet's dots. */
+
+.tinted {
+	display: inline-flex;
+	color: var(--project-color);
+}
+
+.dot {
+	display: inline-block;
+	flex: none;
+	inline-size: 0.75rem;
+	block-size: 0.75rem;
+	border-radius: 50%;
+	background: var(--project-color);
+}
+
+.empty {
+	box-shadow: inset 0 0 0 var(--semantic-dimension-border-width-small) var(--semantic-color-border-primary);
+}
+
+.red {
+	--project-color: var(--ctp-red, #d20f39);
+}
+.peach {
+	--project-color: var(--ctp-peach, #fe640b);
+}
+.yellow {
+	--project-color: var(--ctp-yellow, #df8e1d);
+}
+.green {
+	--project-color: var(--ctp-green, #40a02b);
+}
+.teal {
+	--project-color: var(--ctp-teal, #179299);
+}
+.blue {
+	--project-color: var(--ctp-blue, #1e66f5);
+}
+.mauve {
+	--project-color: var(--ctp-mauve, #8839ef);
+}
+.pink {
+	--project-color: var(--ctp-pink, #ea76cb);
+}

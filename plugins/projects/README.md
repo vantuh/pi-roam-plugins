@@ -1,0 +1,37 @@
+# Projects
+
+Many projects at a glance: your own colour on each project, and a Projects dashboard.
+
+## Colours
+
+- **Setting one.** A project's row menu in the coding rail (right click or ⋯) has **Colour…**, opening a sheet with None
+  and eight colours (the Catppuccin set the tags use). A choice saves and closes.
+- **Rail.** The project's folder icon takes its colour (while the row is hovered, the rail shows its fold chevron
+  instead, as for every place).
+- **Only yours.** The colour is a mark (`vantuh.projects.color`, a text: the colour's name, none stored for None): a
+  person's own value on a row.
+
+The coding rail's `CodingRailRows` gives a kind's rows their icon and menu items; Pi Roam's coding plugin gives one for
+sessions only, so the project kind (`pi.coding.project`) is free for this plugin's look.
+
+## Dashboard
+
+The **Projects** app (`vantuh.projects.dashboard`): Home's tile beside Coding opens it (the tile is the onboarding's
+Show me around while that plugin is on: the first in plugin order wins), as does Switch app; an owner can make it the
+start app (Preferences, This Pi, Start app). A card per project anywhere you reach (the Selection `vantuh.projects.all`,
+by name), in its colour, opening its last active session (the project while it has none):
+
+- its sessions right below it, and when the newest was last active;
+- how many of them work, failed, or answered after you last read them (the rail's own status rule, `markOf`);
+- how many requests of the Inbox wait for you there (its place or its session);
+- how many terminals run in its sessions, on every machine you may use.
+
+## Limits
+
+- Terminals: the terminals plugin keeps `MachineTerminals` in its own `own.ts`, so `terminals-mirror.ts` declares it
+  again word for word. Chord checks a contract's fingerprint: after a Pi Roam update that changes it, the terminal
+  counts stay 0 until the copy is brought in line.
+- The Inbox's first 100 waiting requests are counted.
+- Only the rail's row takes the colour: a project's title and start screen keep their look, and a session's row can't
+  take its project's (the coding plugin owns the session kind's row look).
+- No dev servers or git status: both would need server code.

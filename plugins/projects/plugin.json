@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.projects",
+	"version": "0.1.0",
+	"title": "Projects",
+	"description": "Your projects at a glance: your own colour on each in the coding rail, and a Projects dashboard (a Home tile) with each project's sessions, their status, what waits for you and its running terminals.",
+	"icon": "folder",
+	"requires": ["pi.coding", "pi.sessions", "pi.home", "pi.environments", "pi.terminals"]
+}
