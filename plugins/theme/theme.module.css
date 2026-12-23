@@ -403,3 +403,42 @@ html [data-composer-stop]:hover {
 	background: color-mix(in srgb, var(--ctp-red) 30%, transparent);
 	color: var(--ctp-red);
 }
+
+/*
+ * The steps view's marks colour-coded as pi-durable-agent's (web/src/transcript/activity/mark.tsx): each step's icon on
+ * a 15% tint of its colour. Done is green, a call that changed a file (edit, write) yellow so the eye catches it, a
+ * thought pink, a running call mauve, a failed one red, a note quiet. The steps view's Timeline (transcript's
+ * stand-ins/timeline.tsx) marks each step `data-transcript-step` (its tool's name, `thought`, `note`) and `data-status`
+ * (done, running, failed); its icon is the header's first child. `>` keeps a script's own calls to their own marks.
+ */
+html [data-transcript-step] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-green);
+	color: var(--mark);
+}
+
+html [data-transcript-step] > * > [aria-hidden="true"]:first-child svg {
+	box-sizing: border-box;
+	padding: 2px;
+	background: color-mix(in srgb, var(--mark) 15%, transparent);
+}
+
+html [data-transcript-step="edit"][data-status="done"] > * > [aria-hidden="true"]:first-child,
+html [data-transcript-step="write"][data-status="done"] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-yellow);
+}
+
+html [data-transcript-step][data-status="running"] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-mauve);
+}
+
+html [data-transcript-step="thought"][data-status] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-pink);
+}
+
+html [data-transcript-step="note"] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-overlay2);
+}
+
+html [data-transcript-step][data-status="failed"] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-red);
+}
