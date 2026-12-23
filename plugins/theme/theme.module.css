@@ -316,3 +316,12 @@ html:root:root {
 html aside[class*="_coding_sidebar"] {
 	background-color: var(--ctp-mantle);
 }
+
+/*
+ * The conversation fills its view instead of a centred 832px column (transcript's column.module.css); the column's
+ * own padding stays, so texts keep their keylines and the composer still hangs.
+ * shortcut: matches Chord's generated class name; switch to a token if Roam gives the column width its own.
+ */
+html [class*="_column_column"] {
+	max-inline-size: none;
+}
