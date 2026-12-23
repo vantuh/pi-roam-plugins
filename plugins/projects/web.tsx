@@ -2,18 +2,15 @@
 // rail's row look for the project kind), and "Colour…" in its menu opens the colour sheet (a modal route over the page,
 // the project and its colour in its address).
 
+import { Modal } from "@earendil-works/elanor-react";
 import { defineFacet, MyMarks, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
 	appView,
-	ChoiceRow,
 	ErrorLine,
 	FolderIcon,
 	homePath,
 	type RouteShape,
-	RowList,
-	RowNote,
-	SheetFrame,
 	useAction,
 	useHeld,
 	useMessages,
@@ -87,23 +84,19 @@ function ProjectIcon({ row }: { readonly row: RailRow }) {
 	);
 }
 
-/** Each colour's dot as a row's icon (a `ChoiceRow` takes a component with no props). */
-const DOTS = Object.fromEntries(
-	COLORS.map((color) => [color, () => <span aria-hidden className={`${styles.dot} ${styles[color]}`} />]),
-) as Record<Color, () => React.JSX.Element>;
-
-function NoneDot() {
-	return <span aria-hidden className={`${styles.dot} ${styles.empty}`} />;
-}
-
 const NO_READ = [] as const;
 
-/** The colour sheet: None and each colour, the project's own marked; a choice saves and closes. */
+/**
+ * The colour picker: a small modal with a row of swatches, None first, the project's own ringed; a swatch saves and
+ * closes (Escape or the backdrop closes it unchanged). Each swatch is named by its colour for assistive tech and a
+ * tooltip.
+ */
 function PickSheet({ route, close }: ModalRouteProps<Picked>) {
 	const { t } = useMessages(messages);
 	const { project, color: current } = route.value;
 	const marks = useHeld(MyMarks, {}, NO_READ);
 	const action = useAction();
+	const ready = marks.kind === "ready";
 	const choose = (color: Color | undefined) => {
 		if (marks.kind !== "ready") return;
 		const set = marks.held.plain.set;
@@ -114,30 +107,46 @@ function PickSheet({ route, close }: ModalRouteProps<Picked>) {
 			});
 	};
 	return (
-		<SheetFrame onClose={close} title={t("sheetTitle")}>
-			<RowNote>{t("sheetNote")}</RowNote>
-			<RowList>
-				<ChoiceRow
-					current={current === undefined}
-					disabled={marks.kind !== "ready"}
-					Icon={NoneDot}
-					name={t("none")}
-					onChoose={() => choose(undefined)}
-				/>
-				{COLORS.map((color) => (
-					<ChoiceRow
-						current={current === color}
-						data={{ "data-vantuh-project-color": color }}
-						disabled={marks.kind !== "ready"}
-						Icon={DOTS[color]}
-						key={color}
-						name={t(color)}
-						onChoose={() => choose(color)}
-					/>
-				))}
-			</RowList>
-			<ErrorLine text={action.error} />
-		</SheetFrame>
+		<Modal.Root
+			onOpenChange={(open) => {
+				if (!open) close();
+			}}
+			open
+		>
+			<Modal.Portal>
+				<Modal.Backdrop variant="blur" />
+				<Modal.Viewport>
+					<Modal.Popup className={styles.picker} data-vantuh-project-picker="">
+						<Modal.Title className={styles.pickerTitle}>{t("sheetTitle")}</Modal.Title>
+						<div className={styles.swatches}>
+							<button
+								aria-label={t("none")}
+								aria-pressed={current === undefined}
+								className={`${styles.swatch} ${styles.empty}`}
+								disabled={!ready}
+								onClick={() => choose(undefined)}
+								title={t("none")}
+								type="button"
+							/>
+							{COLORS.map((color) => (
+								<button
+									aria-label={t(color)}
+									aria-pressed={current === color}
+									className={`${styles.swatch} ${styles[color]}`}
+									data-vantuh-project-color={color}
+									disabled={!ready}
+									key={color}
+									onClick={() => choose(color)}
+									title={t(color)}
+									type="button"
+								/>
+							))}
+						</div>
+						<ErrorLine text={action.error} />
+					</Modal.Popup>
+				</Modal.Viewport>
+			</Modal.Portal>
+		</Modal.Root>
 	);
 }
 

@@ -1,21 +1,77 @@
-/* A project's tinted folder in the coding rail, and the colour sheet's dots. */
+/* A project's tinted folder in the coding rail, and the colour picker's swatches. */
 
 .tinted {
 	display: inline-flex;
 	color: var(--project-color);
 }
 
-.dot {
-	display: inline-block;
-	flex: none;
-	inline-size: 0.75rem;
-	block-size: 0.75rem;
-	border-radius: 50%;
-	background: var(--project-color);
+/* The picker: a small modal, its title above one row of swatches. */
+.picker {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium, 1rem);
+	inline-size: max-content;
+	max-inline-size: calc(100vw - 2rem);
+	padding: var(--semantic-dimension-space-padding-large, 1.25rem);
 }
 
+.pickerTitle {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.625rem;
+}
+
+.swatch {
+	inline-size: 1.75rem;
+	block-size: 1.75rem;
+	padding: 0;
+	border: none;
+	border-radius: 50%;
+	background: var(--project-color);
+	cursor: pointer;
+	transition: transform 80ms ease-out;
+}
+
+.swatch:hover:not(:disabled) {
+	transform: scale(1.12);
+}
+
+.swatch:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 2px;
+}
+
+/* The project's own colour: a ring in the surface's colour, then one in the text's. */
+.swatch[aria-pressed="true"] {
+	box-shadow:
+		0 0 0 2px var(--semantic-color-background-surface),
+		0 0 0 4px var(--semantic-color-text-primary);
+}
+
+/* None: an empty ring crossed by a slash. */
 .empty {
-	box-shadow: inset 0 0 0 var(--semantic-dimension-border-width-small) var(--semantic-color-border-primary);
+	--project-color: transparent;
+	box-shadow: inset 0 0 0 var(--semantic-dimension-border-width-medium, 2px) var(--semantic-color-border-primary);
+	background: linear-gradient(
+		135deg,
+		transparent calc(50% - 1px),
+		var(--semantic-color-border-primary) calc(50% - 1px),
+		var(--semantic-color-border-primary) calc(50% + 1px),
+		transparent calc(50% + 1px)
+	);
+}
+
+.empty[aria-pressed="true"] {
+	box-shadow:
+		inset 0 0 0 var(--semantic-dimension-border-width-medium, 2px) var(--semantic-color-border-primary),
+		0 0 0 2px var(--semantic-color-background-surface),
+		0 0 0 4px var(--semantic-color-text-primary);
 }
 
 .red {

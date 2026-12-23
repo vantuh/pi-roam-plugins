@@ -6,7 +6,6 @@ export const messages = projectsPlugin.messages({
 	en: {
 		menuItem: "Colour…",
 		sheetTitle: "Colour",
-		sheetNote: "Your own colour for this project: only you see it.",
 		none: "None",
 		red: "Red",
 		peach: "Orange",

@@ -4,8 +4,9 @@ Many projects at a glance: your own colour on each project, and a Projects dashb
 
 ## Colours
 
-- **Setting one.** A project's row menu in the coding rail (right click or ⋯) has **Colour…**, opening a sheet with None
-  and eight colours (the Catppuccin set the tags use). A choice saves and closes.
+- **Setting one.** A project's row menu in the coding rail (right click or ⋯) has **Colour…**, opening a small picker: one
+  row of swatches, None first, then eight colours (the Catppuccin set the tags use), the current one ringed. A swatch
+  saves and closes; Escape or the backdrop closes it unchanged.
 - **Rail.** The project's folder icon takes its colour (while the row is hovered, the rail shows its fold chevron
   instead, as for every place).
 - **Only yours.** The colour is a mark (`vantuh.projects.color`, a text: the colour's name, none stored for None): a
