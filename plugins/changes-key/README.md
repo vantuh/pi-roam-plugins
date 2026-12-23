@@ -21,6 +21,9 @@ Pressed again while the Changes pane is the one shown, it goes back to the chat:
 composer gets the focus (`back-to-chat.ts`, reading the area's `data-coding-area` and `data-pane-tab`). On a phone it
 only opens the pane.
 
+**Escape** while the Changes pane is shown goes back to the chat the same way (`escape-back.ts`); a menu, dialog or
+field (a review comment) keeps its own Escape.
+
 ## Changes open side by side
 
 pi.vcs starts its Changes pane in the Unified layout every time it mounts and has no setting for it, so
