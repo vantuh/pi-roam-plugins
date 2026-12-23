@@ -580,3 +580,20 @@ html [class*="_rows_card"] [class*="file-card-module_root"] {
 html p[class*="_rows_edge"] {
 	max-inline-size: none;
 }
+
+/*
+ * Elanor's data-viz colours (the cache and context popovers' bars and dots, any chart) onto the palette, each to the
+ * Catppuccin hue nearest its own: blue, peach, red, teal, green, yellow, pink, maroon, rosewater, then a grey.
+ */
+html:root:root {
+	--semantic-color-background-fill-data-viz-100: var(--ctp-blue);
+	--semantic-color-background-fill-data-viz-200: var(--ctp-peach);
+	--semantic-color-background-fill-data-viz-300: var(--ctp-red);
+	--semantic-color-background-fill-data-viz-400: var(--ctp-teal);
+	--semantic-color-background-fill-data-viz-500: var(--ctp-green);
+	--semantic-color-background-fill-data-viz-600: var(--ctp-yellow);
+	--semantic-color-background-fill-data-viz-700: var(--ctp-pink);
+	--semantic-color-background-fill-data-viz-800: var(--ctp-maroon);
+	--semantic-color-background-fill-data-viz-900: var(--ctp-rosewater);
+	--semantic-color-background-fill-data-viz-1000: var(--ctp-overlay1);
+}

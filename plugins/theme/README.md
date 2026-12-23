@@ -14,6 +14,7 @@ mono. A person's message spans the column, mantle with a 3px mauve stripe. A run
 duration in 12px mono, a failed count in a red badge. The sessions rail has a rule on its side, titles in full ink, the
 open one on surface0. The figures under the composer are mono. Every framed box in the transcript (a person's message, a
 run's line, a card) and an answer's prose start at the composer's edge, the words inside a box a step in; "Start of
-conversation" is centred on the whole column.
+conversation" is centred on the whole column. Elanor's data-viz colours (the cache and context popovers' bars and dots)
+are Catppuccin hues.
 
 It has no settings and no agent tools: the web facet only loads `theme.module.css`.
