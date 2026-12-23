@@ -1,0 +1,60 @@
+/* The toasts, stacked at the page's lower end. */
+
+.stack {
+	position: fixed;
+	inset-block-end: var(--semantic-dimension-space-padding-large, 1.5rem);
+	inset-inline-end: var(--semantic-dimension-space-padding-large, 1.5rem);
+	z-index: 1000;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small, 0.5rem);
+	max-inline-size: min(22rem, calc(100vw - 2rem));
+}
+
+.toast {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-control-gap-large, 0.5rem);
+	padding: var(--semantic-dimension-space-padding-medium, 0.75rem);
+	border: var(--semantic-dimension-border-width-default, 1px) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-surface);
+	box-shadow: var(--semantic-shadow-popup);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.open {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-inline-size: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.name {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.line {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.dismiss {
+	flex: none;
+	padding: 0.25rem;
+	border: 0;
+	background: none;
+	color: var(--semantic-color-icon-secondary);
+	cursor: pointer;
+}

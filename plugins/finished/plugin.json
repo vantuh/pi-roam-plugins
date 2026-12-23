@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.finished",
+	"version": "0.1.0",
+	"title": "Finished runs",
+	"description": "Tells you in the browser that a session's run has ended: a chime, and a toast for a session you aren't looking at.",
+	"icon": "task_alt",
+	"requires": ["pi.sessions"]
+}
