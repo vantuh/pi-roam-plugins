@@ -1,0 +1,54 @@
+/* The badge in the composer's footer and its menu. */
+
+.trigger {
+	max-inline-size: 16rem;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	letter-spacing: var(--semantic-typography-ui-tertiary-letter-spacing);
+}
+
+.name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.icon {
+	flex: none;
+	inline-size: 1em;
+	block-size: 1em;
+}
+
+.popup[data-vantuh-branch-popup] {
+	/* Elanor's popup takes the trigger's width at least: a short branch name would give a cramped list. */
+	--searchable-dropdown-popup-inline-size: 20rem;
+
+	max-inline-size: min(28rem, var(--available-width));
+}
+
+.list[data-vantuh-branch-list] {
+	/* Elanor keeps a scrollbar's room even when the list doesn't scroll: a few branches would end short of the edge. */
+	scrollbar-gutter: auto;
+}
+
+.item {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	min-inline-size: 0;
+}
+
+.where {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.note {
+	padding: var(--semantic-dimension-space-control-padding-block-small)
+		var(--semantic-dimension-space-control-padding-inline-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}

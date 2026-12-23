@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.branch",
+	"version": "0.1.0",
+	"title": "Git branch",
+	"description": "Shows the git branch where a conversation works in its composer's footer; switches and creates branches, or moves the conversation to the worktree that has one.",
+	"icon": "call_split",
+	"requires": ["pi.environments", "pi.files", "pi.sessions", "pi.transcript"]
+}
