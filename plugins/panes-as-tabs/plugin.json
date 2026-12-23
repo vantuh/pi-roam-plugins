@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.panes-as-tabs",
+	"version": "0.1.0",
+	"title": "Panes as tabs",
+	"icon": "tab",
+	"description": "Opens Terminals, Steps and Changes as a tab beside the chat, using the session's whole width, instead of a split beside or under it.",
+	"requires": ["pi.transcript"]
+}
