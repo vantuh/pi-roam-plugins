@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.pwa-sign-in",
+	"version": "0.1.0",
+	"title": "Paste a sign-in link",
+	"description": "Adds a field to the signed-out page to paste a sign-in link, so an app added to an iPhone's Home Screen (which keeps no storage of Safari's) can sign in."
+}
