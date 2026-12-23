@@ -1,10 +1,10 @@
 // Finished runs on the page: a page hold following the sessions whose agent works (`WorkingSessions`, page-wide). A
 // session that leaves the list and stays out of it for three seconds finished (a parent's report arrives a moment after
-// its subagents end, and a session working again within that time did not finish): two falling notes, and a toast when
-// it isn't the session on screen, a press on it opening the session.
+// its subagents end, and a session working again within that time did not finish): two falling notes, and a toast at the
+// top right when it isn't the session on screen, a press anywhere on it opening the session.
 
 import { defineFacet, PI_WORKSPACE, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CloseIcon, pageHold, useLinks, useMessages, useSelection } from "@earendil-works/pi-roam/v1/web";
+import { CloseIcon, pageHold, TaskAltIcon, useLinks, useMessages, useSelection } from "@earendil-works/pi-roam/v1/web";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -102,6 +102,7 @@ function Toasts({
 		<div aria-live="polite" className={styles.stack} data-vantuh-finished="">
 			{toasts.map((toast) => (
 				<div className={styles.toast} key={toast.session}>
+					<TaskAltIcon aria-hidden className={styles.icon} />
 					<button
 						aria-label={t("open", toast.name)}
 						className={styles.open}

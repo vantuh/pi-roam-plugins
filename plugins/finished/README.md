@@ -4,8 +4,9 @@ Ported from pi-durable-agent's `finished` extension. Tells you in the browser th
 
 - **Chime.** Two falling notes when a session stops working, the one on screen too. Browsers play sound only after the
   page has had a click or a key press.
-- **Toast.** For a session that isn't on screen (or when the tab is hidden): its name and "Finished", at the page's
-  lower end for eight seconds. A press opens the session; × dismisses it.
+- **Toast.** For a session that isn't on screen (or when the tab is hidden): a check, its name and "Finished", at the
+  page's top right (as pi-durable-agent's session alerts) for eight seconds. A press anywhere on it opens the session;
+  × dismisses it.
 
 A page hold follows the Selection of sessions whose agent works (`WorkingSessions`, `attention("working")`, anywhere in
 Pi). A session that leaves it and stays out for three seconds finished: a parent's report arrives a moment after its
