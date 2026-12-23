@@ -16,6 +16,7 @@ duration in 12px mono, a failed count in a red badge. The sessions rail has a ru
 open one on surface0. The figures under the composer are mono. The row's pieces hover and stay open on crust, as
 pi-durable-agent's status bar. Every framed box in the transcript (a person's message, a run's line, a card) and an
 answer's prose start at the composer's edge, the words inside a box a step in; "Start of conversation" is centred on the
-whole column. An answer's paragraphs span the column too, as its lists and tables do (Elanor caps a paragraph at 52rem). Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
+whole column. An answer's paragraphs span the column too, as its lists and tables do (Elanor caps a paragraph at 52rem). A Markdown table
+wears the soft frame, its header row on mantle in semibold, rows ruled in surface0, 6px 12px in every cell. Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
 
 It has no settings and no agent tools: the web facet only loads `theme.module.css`.

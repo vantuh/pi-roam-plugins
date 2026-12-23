@@ -642,3 +642,26 @@ html [data-chip-kind="mention"][data-mention-type="pi.prompt.skill"]:not([data-m
 html [data-chip-kind="mention"][data-mention-type="pi.prompt.skill"]:not([data-mention-unavailable]) > * {
 	color: inherit;
 }
+
+/*
+ * A Markdown table as pi-durable-agent's (components/ui/table.tsx): the soft (surface0) frame every box wears around
+ * its scroll box, the header row on the panel (mantle) fill in semibold, surface0 rules between rows, 6px 12px in
+ * every cell, the first and last columns too (Elanor sets those flush with the text). Elanor's table rules live in a
+ * cascade layer, so these unlayered ones win. shortcut: matches Elanor's generated class names.
+ */
+html [class*="markdown-module_root"] [class*="table-module_container"] {
+	border: 1px solid var(--ctp-surface0);
+}
+
+html [class*="markdown-module_root"] [class*="table-module_row"] {
+	border-color: var(--ctp-surface0);
+}
+
+html [class*="markdown-module_root"] [class*="table-module_cell"][class*="table-module_cell"] {
+	padding: 6px 12px;
+}
+
+html [class*="markdown-module_root"] thead [class*="table-module_cell"] {
+	background: var(--ctp-mantle);
+	font-weight: 600;
+}
