@@ -15,3 +15,23 @@ html [data-command-row="Share…"],
 html [data-command-row="Copy invite link…"] {
 	display: none;
 }
+
+/*
+ * The coding app stands the dock's line over the transcript's lower edge (with a fade behind it) and keeps room at the
+ * transcript's end for it while it holds the Share chip, hidden or not (`.dockLine:has([data-coding-here], …)`,
+ * `.conversation:has(.dockLine :is([data-coding-here], …))`). With the chip hidden that is an empty, faded band, and it
+ * comes and goes with the chip (presence and access loading as a session opens): the transcript's end moved under the
+ * list, which then stopped short of it by the band, its to-end button up. The line and its room only while it shows
+ * something: the subagents' bar or the elevated button. `.conversation`'s attribute twice: (0,3,1) over the coding
+ * app's (0,3,0). shortcut: matches the coding app's generated class names.
+ */
+html [class*="_coding_dockLine"]:not(:has([data-subagents-bar], [data-coding-elevated])) {
+	display: none;
+}
+
+html
+	[class*="_coding_conversation"][class*="_coding_conversation"]:not(
+		:has([data-subagents-bar], [data-coding-elevated])
+	) {
+	--transcript-dock-overlap: 0px;
+}
