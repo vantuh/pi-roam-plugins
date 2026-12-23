@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.limits",
+	"version": "0.1.0",
+	"title": "Usage limits",
+	"icon": "monitoring",
+	"description": "Shows the five-hour limit of a conversation's provider in its composer's footer, and every provider's limits in a popover: Anthropic, OpenCode Go and Kiro, from this machine's pi and Kiro sign-ins.",
+	"requires": ["pi.transcript", "pi.sessions", "pi.providers"]
+}

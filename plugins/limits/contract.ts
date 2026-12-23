@@ -1,0 +1,72 @@
+// `Limits {}` on the server: every provider's usage windows, for the Pi's owners. Tokens stay on the server: the page
+// gets only shares and reset times. Data only: every facet imports it.
+
+import { arr, bool, method, nul, num, obj, opt, Server, type Static, str, union } from "@earendil-works/pi-roam/v1";
+import { limitsPlugin } from "./plugin.ts";
+
+/** One rate-limit window: the share of its limit used (0 to 100) and, when the provider says, when it resets. */
+export const Bucket = obj({
+	label: str(),
+	/** The five-hour window: the one the footer shows. */
+	session: bool(),
+	pct: num(),
+	/** Epoch ms. */
+	resetsAt: union([num(), nul()]),
+});
+export type Bucket = Static<typeof Bucket>;
+
+/** One Anthropic limit-reset grant: a pack of resets that refill the limits it names. */
+export const ResetGrant = obj({
+	id: str(),
+	label: str(),
+	left: num(),
+	total: num(),
+	endsAt: union([num(), nul()]),
+	usable: bool(),
+	reason: union([str(), nul()]),
+});
+export type ResetGrant = Static<typeof ResetGrant>;
+
+/** A provider's windows; `error` instead when it could not be read (with its last reading, when there was one). */
+export const ProviderUsage = obj({
+	/** `anthropic`, `opencode-go` or `kiro`. */
+	id: str(),
+	name: str(),
+	buckets: arr(Bucket),
+	/** Only a provider granting resets (Anthropic) has the list, empty when there are none. */
+	resets: opt(arr(ResetGrant)),
+	error: opt(str()),
+});
+export type ProviderUsage = Static<typeof ProviderUsage>;
+
+export const UsageResult = obj({ providers: arr(ProviderUsage), at: num() });
+export type UsageResult = Static<typeof UsageResult>;
+
+/** Claude Code's own check on a grant id before it claims one. */
+export const GRANT_ID = /^[a-z0-9_-]{1,40}$/;
+
+export const Limits = limitsPlugin.remote("limits", {
+	version: 1,
+	params: {},
+	hostAddress: () => Server(),
+	// Owners only (`admitOwner`): the limits are the machine's accounts'.
+	admission: obj({}),
+	state: {},
+	methods: {
+		/** Every signed-in provider's windows; `fresh` reads again unless the last read is under 30 s old. */
+		read: method(obj({ fresh: opt(bool()) }), UsageResult),
+		/** Spends one reset of Anthropic grant `grant`. Irreversible: the page asks first. */
+		spendReset: method(obj({ grant: str({ min: 1, max: 40, pattern: "^[a-z0-9_-]+$" }) })),
+	},
+});
+
+/** Pi's provider id (an answer's `provider`) → the id of the reader that serves it. */
+const READERS: Readonly<Record<string, string>> = {
+	anthropic: "anthropic",
+	"opencode-go": "opencode-go",
+	"kiro-acp": "kiro",
+};
+
+export function readerFor(provider: string | undefined): string | undefined {
+	return provider === undefined ? undefined : READERS[provider];
+}

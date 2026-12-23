@@ -1,0 +1,25 @@
+# Usage limits
+
+Ported from pi-durable-agent's `usage-limits` extension. Shows the five-hour limit of a conversation's provider as a
+meter at the end of the session composer's footer, after the figures (`5h ▬ 13%`, warning above 70%, negative above 90%), and every provider's
+windows in a popover above it. Owners only.
+
+- **Which provider.** The one that wrote the conversation's newest answer (`anthropic`, `opencode-go`, `kiro-acp`);
+  before any answer, or for another provider, a gauge icon opens the popover.
+- **Popover.** Every signed-in provider's windows with their share and when they reset; the current provider framed.
+  Refresh reads again. Under Anthropic, **Limit resets: N** is a link opening a sheet of the grants, unused first, each
+  with **Use**, which asks again (a spend can't be undone).
+- **Refresh.** The page reads every five minutes and when the popover opens; the server keeps a reading four minutes
+  and skips a fresh read under 30 s old. A provider answering 429 is left alone five minutes and keeps its last reading.
+
+## Where the tokens come from
+
+Pi Roam's own model providers keep their credentials to themselves, so this reads the machine's other sign-ins, on the
+server, never sending a token to the page:
+
+- **Anthropic, OpenCode Go:** pi's sign-ins, `~/.pi/agent/auth.json` (`$PI_CODING_AGENT_DIR`). pi-ai resolves them with
+  the provider Pi Roam's providers plugin loads, so an expired OAuth token is refreshed as pi does and written back
+  under pi's own lock (`pi-auth.ts`). Sign in with `pi` once.
+- **Kiro:** `kiro-cli` (found through the login shell), its ACP `_kiro/account/getUsage` from 3.0, `/usage` before.
+
+The usage endpoints are undocumented: a change there shows as an error row.

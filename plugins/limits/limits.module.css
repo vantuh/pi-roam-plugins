@@ -1,0 +1,189 @@
+/* The meter in the composer's footer, in the look of the built-in figures, and its popover. */
+
+/*
+ * Its own flex item in the footer row (a part's entry has `display: contents`): after the row's details (where the
+ * conversation works, the figures), at the very end.
+ */
+.part {
+	display: inline-flex;
+	order: 1;
+}
+
+.trigger {
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+	padding-block: calc(
+		var(--semantic-dimension-space-control-padding-block-small) -
+		var(--semantic-dimension-border-width-default)
+	);
+	border: var(--semantic-dimension-border-width-default) solid transparent;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-ghost-neutral);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	letter-spacing: var(--semantic-typography-ui-tertiary-letter-spacing);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	.trigger:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.trigger:active,
+.trigger[data-popup-open] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.trigger:focus-visible {
+	border-color: var(--semantic-color-focus-ring);
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.icon {
+	align-self: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+.meter {
+	display: inline-flex;
+	align-self: center;
+}
+
+.track {
+	display: block;
+	inline-size: var(--semantic-dimension-size-x-large);
+	block-size: var(--semantic-dimension-size-xxx-small);
+}
+
+.track > span {
+	display: block;
+	block-size: 100%;
+}
+
+/* The popover's bar: the window's whole width, 6px tall, on a surface0 track (pi-durable-agent's). */
+.wideMeter {
+	display: block;
+	inline-size: 100%;
+}
+
+.wideTrack {
+	display: block;
+	inline-size: 100%;
+	block-size: 6px;
+	background: var(--ctp-surface0, var(--semantic-color-background-fill-secondary));
+}
+
+.wideTrack > span {
+	display: block;
+	block-size: 100%;
+}
+
+@media not (forced-colors: active) {
+	.neutral {
+		background: var(--semantic-color-background-fill-primary);
+	}
+}
+
+.panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	inline-size: min(18rem, 85vw);
+	max-block-size: 70vh;
+	overflow-y: auto;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-control-gap-large);
+}
+
+.title {
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+}
+
+.provider {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 0.75rem;
+	border: var(--semantic-dimension-border-width-default) solid
+		var(--ctp-surface1, var(--semantic-color-border-secondary));
+}
+
+.current {
+	border-color: var(--ctp-mauve, var(--semantic-color-focus-ring));
+}
+
+.name {
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+}
+
+.window {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.line {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	color: var(--semantic-color-text-primary);
+}
+
+.quiet {
+	color: var(--semantic-color-text-secondary);
+}
+
+.figure {
+	font-variant-numeric: tabular-nums;
+}
+
+.link {
+	align-self: flex-start;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--ctp-mauve, var(--semantic-color-focus-ring));
+	font: inherit;
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.link:hover:not(:disabled) {
+	text-decoration-color: currentColor;
+}
+
+.link:disabled {
+	color: var(--semantic-color-text-secondary);
+	text-decoration: none;
+	cursor: default;
+}
+
+/* No ring: the popover moves its focus here as it opens. A keyboard's focus shows as a solid underline instead. */
+.link:focus,
+.link:focus-visible {
+	outline: none;
+}
+
+.link:focus-visible {
+	text-decoration-color: currentColor;
+	text-decoration-thickness: 2px;
+}

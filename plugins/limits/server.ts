@@ -1,0 +1,119 @@
+// `Limits {}` on the server, for the Pi's owners. Tokens come from this machine's own sign-ins: pi's (`~/.pi/agent`,
+// resolved by pi-ai with the provider Pi Roam's providers plugin loads, so an expired OAuth token is refreshed as pi
+// does and written back under pi's lock: `pi-auth.ts`) and kiro-cli's. Pi Roam's own model providers
+// keep their credentials to themselves, so they aren't read.
+// A reading is kept four minutes (a page reads every five), and a fresh read is skipped while the last is under 30 s
+// old. A provider that fails keeps its last good reading with the reason; one that answered 429 is left alone five
+// minutes.
+
+import { defineFacet, invalid } from "@earendil-works/pi-roam/v1";
+import { admitOwner, createModels, defaultProviderAuthContext } from "@earendil-works/pi-roam/v1/server";
+import { ModelProviderTypes } from "@earendil-works/pi-roam/v1/server/providers";
+import { GRANT_ID, Limits, type ProviderUsage, type UsageResult } from "./contract.ts";
+import { PiAuthFile } from "./pi-auth.ts";
+import { collect, PROVIDERS, type ResolveAuth, spendAnthropicReset } from "./readers.ts";
+
+const CACHE_MS = 4 * 60_000;
+const MIN_FRESH_MS = 30_000;
+const BACKOFF_MS = 5 * 60_000;
+const READ_TIMEOUT_MS = 30_000;
+
+export default defineFacet((host) => {
+	host.serve(
+		Limits,
+		(_params, _principal, _admitted, self) => {
+			const types = self.registry(ModelProviderTypes);
+			// pi-ai over pi's sign-ins, each provider loaded at its first use.
+			const models = createModels({ credentials: new PiAuthFile(), authContext: defaultProviderAuthContext() });
+			const loaded = new Set<string>();
+			const resolveAuth: ResolveAuth = async (provider, signal) => {
+				if (!loaded.has(provider)) {
+					const type = [...types.value.values()].find((item) => item.value.providerType === provider);
+					if (type === undefined) return undefined;
+					models.setProvider(await type.value.load());
+					loaded.add(provider);
+				}
+				return (await models.getAuth(provider, { signal }))?.auth;
+			};
+			const keep = keeper();
+			let cache: UsageResult | undefined;
+			let inflight: Promise<UsageResult> | undefined;
+			// Bumped by a spend: a reading already running then is stale.
+			let generation = 0;
+			const load = (): Promise<UsageResult> => {
+				const started = generation;
+				inflight ??= keep((skip) => collect(resolveAuth, AbortSignal.timeout(READ_TIMEOUT_MS), skip))
+					.then((providers) => {
+						const result = { providers, at: Date.now() };
+						if (started === generation) cache = result;
+						return result;
+					})
+					.finally(() => {
+						inflight = undefined;
+					});
+				return inflight;
+			};
+			return {
+				read: async ({ fresh }) => {
+					const age = cache === undefined ? Number.POSITIVE_INFINITY : Date.now() - cache.at;
+					if (cache !== undefined && age < (fresh === true ? MIN_FRESH_MS : CACHE_MS)) return cache;
+					return load();
+				},
+				spendReset: async ({ grant }) => {
+					if (!GRANT_ID.test(grant)) throw invalid("args", "limits: not a reset grant id");
+					try {
+						await spendAnthropicReset(resolveAuth, AbortSignal.timeout(READ_TIMEOUT_MS), grant);
+					} catch (error) {
+						throw invalid("args", `limits: ${error instanceof Error ? error.message : String(error)}`);
+					} finally {
+						// Spent or not, the limits and the grants on screen may have changed: read again.
+						cache = undefined;
+						inflight = undefined;
+						generation += 1;
+					}
+					return null;
+				},
+			};
+		},
+		{ admit: admitOwner },
+	);
+});
+
+/**
+ * Remembers each provider's last good reading: one that fails keeps showing it, with the reason; one that answered
+ * 429 isn't asked again for a while.
+ */
+function keeper(now: () => number = Date.now) {
+	const good = new Map<string, ProviderUsage>();
+	const failure = new Map<string, string>();
+	const until = new Map<string, number>();
+	return async (read: (skip: readonly string[]) => Promise<ProviderUsage[]>): Promise<ProviderUsage[]> => {
+		const backedOff = PROVIDERS.filter((each) => (until.get(each.id) ?? 0) > now()).map((each) => each.id);
+		const fresh = await read(backedOff);
+		for (const reading of fresh) {
+			if (reading.error === undefined) {
+				good.set(reading.id, reading);
+				failure.delete(reading.id);
+			} else {
+				failure.set(reading.id, reading.error);
+				if (reading.error === "HTTP 429") until.set(reading.id, now() + BACKOFF_MS);
+			}
+		}
+		const out: ProviderUsage[] = [];
+		for (const { id, name } of PROVIDERS) {
+			const reading = fresh.find((each) => each.id === id);
+			const last = good.get(id);
+			const error = failure.get(id);
+			if (reading !== undefined && reading.error === undefined) out.push(reading);
+			else if (reading !== undefined || backedOff.includes(id)) {
+				const reason = error === "HTTP 429" ? "Rate limited (HTTP 429)" : (error ?? "Unavailable");
+				out.push(
+					last === undefined
+						? { id, name, buckets: [], error: reason }
+						: { ...last, error: `${reason}, showing the last reading` },
+				);
+			}
+		}
+		return out;
+	};
+}
