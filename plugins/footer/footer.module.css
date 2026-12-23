@@ -5,7 +5,7 @@
  * become `display: contents` too, so every piece is an item of the row, placed by `order`:
  *
  *   start:  model pickers, git branch (vantuh.branch)
- *   middle: tok/s (vantuh.speed), cache hit, context
+ *   middle: tok/s (vantuh.speed), cache hit, context (the built-in one or vantuh.context's)
  *   end:    where it works, usage limits (vantuh.limits)
  *
  * The middle and the end each start with an automatic margin, so the free room splits between the two gaps and the
@@ -43,7 +43,8 @@
 	margin-inline-start: auto;
 }
 
-[data-composer-figures] [data-figure="context"] {
+[data-composer-figures] [data-figure="context"],
+[data-composer-footer] [data-vantuh-context] {
 	order: 5;
 }
 

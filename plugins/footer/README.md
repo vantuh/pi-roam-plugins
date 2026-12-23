@@ -4,7 +4,7 @@ Lays out the row under the session composer, with no settings and no agent tools
 `footer.module.css`):
 
 - **Start:** the model and thinking pickers, then the git branch (`vantuh.branch`).
-- **Middle:** tok/s (`vantuh.speed`), the cache hit rate, the context.
+- **Middle:** tok/s (`vantuh.speed`), the cache hit rate, the context (the built-in figure, or `vantuh.context`'s in its place).
 - **End:** where the conversation works (the computer icon), then the usage limits (`vantuh.limits`).
 
 The cost figure (the dollars) is hidden. Turn the plugin off on the Plugins page for the built-in row again.

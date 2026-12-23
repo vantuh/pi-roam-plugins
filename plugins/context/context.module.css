@@ -1,0 +1,272 @@
+/* The context figure in the composer's footer, in the look of the built-in figures, and its popover. */
+
+/*
+ * While this figure shows, the built-in context figure goes: one figure of the context in the row. Without this one
+ * (no Configure, nothing sent yet) the built-in one stays. Attribute selectors: CSS-module scoping renames nothing.
+ */
+[data-composer-footer]:has([data-vantuh-context]) [data-figure="context"] {
+	display: none;
+}
+
+/* Its own flex item in the footer row (a part's entry has `display: contents`). */
+.part {
+	display: inline-flex;
+}
+
+.trigger {
+	display: inline-flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
+	padding-block: calc(
+		var(--semantic-dimension-space-control-padding-block-small) -
+		var(--semantic-dimension-border-width-default)
+	);
+	border: var(--semantic-dimension-border-width-default) solid transparent;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-ghost-neutral);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	letter-spacing: var(--semantic-typography-ui-tertiary-letter-spacing);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	.trigger:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.trigger:active,
+.trigger[data-popup-open] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.trigger:focus-visible {
+	border-color: var(--semantic-color-focus-ring);
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+.meter {
+	display: inline-flex;
+	align-self: center;
+}
+
+.track {
+	display: block;
+	inline-size: var(--semantic-dimension-size-x-large);
+	block-size: var(--semantic-dimension-size-xxx-small);
+}
+
+.wideTrack {
+	display: block;
+	inline-size: 8rem;
+	block-size: 6px;
+	background: var(--ctp-surface0, var(--semantic-color-background-fill-secondary));
+}
+
+.track > span,
+.wideTrack > span {
+	display: block;
+	block-size: 100%;
+}
+
+@media not (forced-colors: active) {
+	.neutral {
+		background: var(--ctp-mauve, var(--semantic-color-background-fill-primary));
+	}
+}
+
+/*
+ * The popover, as pi-durable-agent's: on mantle (the surface) with a surface0 edge, where Elanor's popover sits on the
+ * canvas; as wide as the room lets it up to 42rem, its height capped with a scroll. The class twice: above Elanor's.
+ */
+.popup.popup {
+	background: var(--semantic-color-background-surface);
+	border-color: var(--ctp-surface0, var(--semantic-color-border-edge));
+	inline-size: min(42rem, 92vw);
+	max-inline-size: min(42rem, var(--available-width, 92vw));
+	max-block-size: 70vh;
+	overflow-y: auto;
+}
+
+.detail {
+	--accent: var(--ctp-mauve, var(--semantic-color-background-fill-primary));
+
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+	font-size: 0.8125rem;
+	line-height: 1.5;
+	color: var(--semantic-color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.srOnly {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.head {
+	display: grid;
+	grid-template-columns: 5rem 1fr;
+	row-gap: 0.25rem;
+	margin: 0;
+}
+
+.head dt {
+	color: var(--semantic-color-text-tertiary, var(--semantic-color-text-secondary));
+}
+
+.head dd {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+}
+
+.fill {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.group {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+}
+
+.groupHead {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin: 0 0 0.25rem;
+	font: inherit;
+	color: var(--semantic-color-text-tertiary, var(--semantic-color-text-secondary));
+}
+
+.swatch {
+	flex: none;
+	align-self: center;
+	inline-size: 0.625rem;
+	block-size: 0.625rem;
+	background: var(--accent);
+}
+
+.groupTitle {
+	text-transform: uppercase;
+}
+
+.total {
+	margin-inline-start: auto;
+	color: var(--semantic-color-text-primary);
+}
+
+/* A row: its name, a preview of its text, a bar of its share of the biggest row, its tokens. */
+.row {
+	display: grid;
+	grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) 4rem 3.5rem;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.name {
+	overflow: hidden;
+	color: var(--semantic-color-text-primary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.preview {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bar {
+	display: flex;
+	block-size: 0.375rem;
+	overflow: hidden;
+	background: var(--ctp-surface0, var(--semantic-color-background-fill-secondary));
+}
+
+.bar > span {
+	background: var(--accent);
+}
+
+.tokens {
+	text-align: end;
+}
+
+.fold > summary {
+	list-style: none;
+	cursor: pointer;
+}
+
+/* No ring on a click; a keyboard's focus gets a mauve one. */
+.fold > summary:focus {
+	outline: none;
+}
+
+.fold > summary:focus-visible {
+	outline: var(--semantic-dimension-border-width-default) solid var(--accent);
+}
+
+.fold > summary::-webkit-details-marker {
+	display: none;
+}
+
+/* The folded row's name starts with a chevron that turns as it opens. */
+.fold > summary > .name::before {
+	content: "›";
+	display: inline-block;
+	inline-size: 1ch;
+	margin-inline-end: 0.5ch;
+	color: var(--semantic-color-text-secondary);
+	transition: transform var(--semantic-transition-feedback, 0.15s);
+}
+
+.fold[open] > summary > .name::before {
+	transform: rotate(90deg);
+}
+
+@media (hover: hover) {
+	.fold > summary:hover {
+		background: color-mix(
+			in oklab,
+			var(--ctp-surface0, var(--semantic-color-background-fill-secondary)) 50%,
+			transparent
+		);
+	}
+}
+
+.children {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	margin-block-start: 0.25rem;
+	padding-inline-start: 1rem;
+}
+
+.note {
+	margin: 0;
+	color: var(--semantic-color-text-tertiary, var(--semantic-color-text-secondary));
+}
+
+/* A narrow popover drops the previews. */
+@media (max-width: 40rem) {
+	.row {
+		grid-template-columns: minmax(0, 1fr) 4rem 3.5rem;
+	}
+
+	.preview {
+		display: none;
+	}
+}
