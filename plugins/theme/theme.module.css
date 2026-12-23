@@ -295,10 +295,12 @@ html:root:root {
 	--semantic-shadow-popup: 0 10px 15px -3px var(--ctp-shadow), 0 4px 6px -4px var(--ctp-shadow);
 	--semantic-shadow-sticky: 0 4px 6px -4px var(--ctp-shadow);
 
-	/* pi-durable-agent: system sans for the chrome and prose, JetBrains Mono for code. */
+	/* pi-durable-agent: system sans for the chrome and prose, JetBrains Mono for code. The Nerd Font's Mono build first:
+	   the one installed here, with the prompt's powerline and icon glyphs in one cell each (the terminal's too). */
 	--semantic-font-family-ui: ui-sans-serif, system-ui, -apple-system, sans-serif;
 	--semantic-font-family-prose: ui-sans-serif, system-ui, -apple-system, sans-serif;
-	--semantic-font-family-code: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+	--semantic-font-family-code:
+		"JetBrainsMono Nerd Font Mono", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
 	/* Square corners; `full` stays round for pills and switch knobs. */
 	--primitive-dimension-radius-100: 0;
