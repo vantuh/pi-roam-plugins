@@ -11,3 +11,14 @@ the focus back in its field (`data-terminal-input`), as the redraw takes it away
 this plugin's own that never opens (`opens: "open"`): only its `commands` component, once per session view.
 
 A change of the slot in Pi Roam (another version or name) leaves the panes placed as the app places them, nothing worse.
+
+## Escape leaves Steps
+
+Escape while the Steps tab is the one shown goes back to the chat: the chat's tab is pressed and the composer gets the
+focus (`back-to-chat.ts`, the same as the Terminal and Open changes keys use, reading the area's `data-coding-area` and
+`data-pane-tab`). The Steps tab stays open behind it.
+
+Escape that something else takes first is left alone: an open menu, popup or sheet (`role="dialog"`, `menu`,
+`listbox`), a key already handled, or one typed into a field. With two session views side by side only the one the key
+was pressed in goes back. On a phone (chips, no tab) it does nothing. It is a window `keydown` listener (`steps-escape.ts`)
+mounted by the same hidden entry as the area's watch.

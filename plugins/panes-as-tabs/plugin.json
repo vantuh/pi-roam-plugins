@@ -4,6 +4,6 @@
 	"version": "0.1.0",
 	"title": "Panes as tabs",
 	"icon": "tab",
-	"description": "Opens Terminals, Steps and Changes as a tab beside the chat, using the session's whole width, instead of a split beside or under it.",
+	"description": "Opens Terminals, Steps and Changes as a tab beside the chat, using the session's whole width, instead of a split beside or under it. Escape on the Steps tab goes back to the chat.",
 	"requires": ["pi.transcript"]
 }
