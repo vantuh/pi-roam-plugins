@@ -192,7 +192,7 @@ function BranchMenu({
 					<span className={styles.name}>{label}</span>
 				</SearchableDropdown.Trigger>
 				<SearchableDropdown.Portal>
-					<SearchableDropdown.Positioner>
+					<SearchableDropdown.Positioner align="center">
 						<SearchableDropdown.Popup
 							aria-label={t("branches")}
 							className={styles.popup}

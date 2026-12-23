@@ -60,3 +60,13 @@
 [data-composer-footer] [data-vantuh-limits] {
 	order: 7;
 }
+
+/*
+ * The cache figure's popover centred over the figure, as context's and the branch's are (their plugins ask for
+ * `align="center"`). The built-in figure asks for `end` and takes no prop, so its positioner is moved by half of what
+ * the popup is wider than the figure: `--anchor-width` is the figure's width, Base UI's own variable. Only while it
+ * stands at `end`: when there is no room and Base UI picks another alignment, its own placement stays.
+ */
+[data-align="end"]:has(> [data-figure-detail="cache"]) {
+	translate: calc(50% - var(--anchor-width) / 2) 0;
+}

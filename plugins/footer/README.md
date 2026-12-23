@@ -15,3 +15,5 @@ with an automatic margin. When a piece is missing (no branch outside a repositor
 others keep their places. The selectors are the transcript's `data-` marks (`data-composer-footer`,
 `data-composer-figures`, `data-figure`) and the providers' `data-providers-picker`: a change of those in Pi Roam shows
 here as the built-in order again.
+
+The cache figure's popover opens centred over the figure, as the context's and the branch's do.
