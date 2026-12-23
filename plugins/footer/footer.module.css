@@ -1,0 +1,54 @@
+/*
+ * The row under the session composer (`[data-composer-footer]`, a flex row). Built in, it holds the plugins' footer
+ * parts (each part's entry has `display: contents`, so a part's own element is the row's item), then the pickers, then
+ * a group of where the conversation works and the figures (context, cache, cost). Here that group and the figures
+ * become `display: contents` too, so every piece is an item of the row, placed by `order`:
+ *
+ *   start:  model pickers, git branch (vantuh.branch)
+ *   middle: tok/s (vantuh.speed), cache hit, context
+ *   end:    where it works, usage limits (vantuh.limits)
+ *
+ * The middle and the end each start with an automatic margin, so the free room splits between the two gaps and the
+ * middle group stands between the start and the end. The cost figure is hidden. Attribute selectors only, so CSS-module
+ * scoping renames nothing.
+ */
+
+[data-composer-footer] > div:has(> [data-composer-figures]),
+[data-composer-footer] [data-composer-figures] {
+	display: contents;
+}
+
+[data-composer-footer] > div:has([data-providers-picker]) {
+	order: 1;
+}
+
+[data-composer-footer] [data-vantuh-branch] {
+	order: 2;
+}
+
+[data-composer-footer] [data-vantuh-speed] {
+	order: 3;
+	margin-inline-start: auto;
+}
+
+[data-composer-figures] [data-figure="cache"] {
+	order: 4;
+}
+
+[data-composer-figures] [data-figure="context"] {
+	order: 5;
+}
+
+[data-composer-figures] [data-figure="cost"] {
+	display: none;
+}
+
+/* Where the conversation works: the group's pieces other than the figures. */
+[data-composer-footer] > div:has(> [data-composer-figures]) > :not([data-composer-figures]) {
+	order: 6;
+	margin-inline-start: auto;
+}
+
+[data-composer-footer] [data-vantuh-limits] {
+	order: 7;
+}

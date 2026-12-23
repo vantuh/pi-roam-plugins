@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.footer",
+	"version": "0.1.0",
+	"title": "Composer footer layout",
+	"description": "Lays out the row under the session composer: the model pickers and the branch at the start; tok/s, cache hit and context in the middle; where it works and the usage limits at the end. The cost (the dollars) is hidden.",
+	"requires": ["pi.transcript"]
+}
