@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.changes-key",
+	"version": "0.1.0",
+	"title": "Open changes command",
+	"icon": "call_split",
+	"description": "Adds the command Open changes, which shows the session's Changes pane, so a key (Cmd+A G in keybindings.json) can open it.",
+	"requires": ["pi.transcript", "pi.vcs"]
+}
