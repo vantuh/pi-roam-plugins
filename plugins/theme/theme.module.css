@@ -535,3 +535,16 @@ html [class*="_rail_line"] [class*="_rail_name"] {
 html [class*="_rail_line"]:has([data-active]) {
 	background: var(--ctp-surface0);
 }
+
+/*
+ * The figures under the composer (tok/s, cache, context, the branch, the usage limits) in 12px mono, as
+ * pi-durable-agent's footer draws its numbers. The pickers keep sans: they show models' names, not their ids.
+ */
+html [data-composer-footer]
+	:is([data-figure], [data-vantuh-speed], [data-vantuh-branch], [data-vantuh-context], [data-vantuh-limits]),
+html
+	[data-composer-footer]
+	:is([data-figure], [data-vantuh-speed], [data-vantuh-branch], [data-vantuh-context], [data-vantuh-limits])
+	* {
+	font-family: var(--semantic-font-family-code);
+}
