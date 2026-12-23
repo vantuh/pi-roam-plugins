@@ -1,0 +1,10 @@
+/* The figure in the composer's footer, in the look of the built-in figures. */
+
+.speed {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	letter-spacing: var(--semantic-typography-ui-tertiary-letter-spacing);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	cursor: default;
+}

@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.speed",
+	"version": "0.1.0",
+	"title": "Tokens per second",
+	"icon": "bolt",
+	"description": "Shows the output speed of a conversation's last answer in the composer's footer: 42 tok/s.",
+	"requires": ["pi.transcript", "pi.sessions"]
+}
