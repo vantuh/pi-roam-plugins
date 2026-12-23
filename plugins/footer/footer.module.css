@@ -35,6 +35,14 @@
 	order: 4;
 }
 
+/*
+ * No tok/s yet (a new session before its first long enough answer): the cache figure starts the middle instead, or the
+ * middle would sit right after the branch until the speed shows.
+ */
+[data-composer-footer]:not(:has([data-vantuh-speed])) [data-figure="cache"] {
+	margin-inline-start: auto;
+}
+
 [data-composer-figures] [data-figure="context"] {
 	order: 5;
 }
