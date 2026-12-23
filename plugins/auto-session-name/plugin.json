@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.auto-session-name",
+	"version": "0.1.0",
+	"title": "Session names",
+	"description": "Names a session from what it was about once its first run ends, with the session's own model, instead of its first message.",
+	"icon": "auto_awesome",
+	"requires": ["pi.sessions", "pi.harness"]
+}
