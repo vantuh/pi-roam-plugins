@@ -6,4 +6,6 @@ sans, code uses JetBrains Mono when installed, corners are square, and a run's l
 · 1 step") is framed as pi-durable-agent frames a turn's activity. The composer's box is pi-durable-agent's too: crust behind a
 surface1 frame that turns mauve while you write, Send a filled mauve square, Stop a red tint.
 
+A person's message spans the column, mantle with a 3px mauve stripe.
+
 It has no settings and no agent tools: the web facet only loads `theme.module.css`.

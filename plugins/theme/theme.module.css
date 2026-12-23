@@ -329,6 +329,26 @@ html [class*="_column_column"] {
 }
 
 /*
+ * A person's message spans the column too, as pi-durable-agent's does: one bubble row as wide as the conversation,
+ * marked by a mauve bar at its start instead of sitting at an edge. Elanor's message rules live in a cascade layer,
+ * so these unlayered ones win whatever their specificity.
+ * shortcut: matches Elanor's generated class name; `data-transcript-user` is the transcript's own hook.
+ */
+html article[data-transcript-user] {
+	grid-template-areas: "bubble" "footer";
+	grid-template-columns: minmax(0, 1fr);
+}
+
+html article[data-transcript-user] > [class*="message-module_bubble"] {
+	max-inline-size: none;
+	/* pi-durable-agent's user-message.tsx: panel (mantle) fill, a 3px accent stripe, 8px 12px 8px 16px inside. */
+	border-inline-start: 3px solid var(--ctp-mauve);
+	background: var(--ctp-mantle);
+	padding-block: 8px;
+	padding-inline: 13px 12px;
+}
+
+/*
  * A run's line in the transcript ("Ran a command · 1 step", the transcript's `data-transcript-activity`) framed, as
  * pi-durable-agent frames a turn's activity: Elanor's Ticker line already draws its hover and pressed fills on a
  * `::before` reaching past the text; that box gets the frame too, so the text keeps its keyline inside it.
