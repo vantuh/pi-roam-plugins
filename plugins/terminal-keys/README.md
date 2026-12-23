@@ -8,6 +8,10 @@ Adds **Terminal (new if none)** to the command menu, with no default key; the Pi
 }
 ```
 
+The file is kept in the dotfiles: edit `~/dotfiles/home/dot_config/pi/server/default/keybindings.json` and run
+`chezmoi apply`, never the applied copy in `~/.config/pi/server/default/` (Pi Roam reads it live). All of the Pi's keys
+sit behind one `Cmd+A` prefix there.
+
 - It shows the session's Terminals pane (its newest running terminal, as Open terminal does). Where the session has
   no terminal it presses the pane's New terminal for you instead of leaving the empty state; where the pane shows a
   terminal that ended, its Start again (a new terminal in its place, the ended one removed). Then the focus goes into

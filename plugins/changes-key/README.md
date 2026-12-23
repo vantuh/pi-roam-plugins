@@ -9,6 +9,10 @@ the Terminals pane. It has no default key; the Pi's `keybindings.json` binds it:
 }
 ```
 
+The file is kept in the dotfiles: edit `~/dotfiles/home/dot_config/pi/server/default/keybindings.json` and run
+`chezmoi apply`, never the applied copy in `~/.config/pi/server/default/` (Pi Roam reads it live). All of the Pi's keys
+sit behind one `Cmd+A` prefix there.
+
 `pi.vcs` declares no command for its pane, so the command is handled by a side entry of this plugin's own that never
 opens (`opens: "open"`): only its `commands` component is used, mounted in the session view's command scope, where it
 opens pi.vcs's entry by its token (`ChangesPaneToken`).
