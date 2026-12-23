@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.no-share",
+	"version": "0.1.0",
+	"title": "Hide sharing",
+	"description": "Hides Share and Invite from the page: the session's Share chip, Share in the rail's menu, the Share section in Settings and the Share and invite link commands. Access itself stays as it is."
+}

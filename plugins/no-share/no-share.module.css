@@ -1,0 +1,17 @@
+/*
+ * Hides sharing from a Pi used alone. Only the controls go: roles, invites and the tools stay.
+ * Each selector is a data attribute the built-in plugins set (coding, things, commands).
+ * Unlayered, so it wins over Elanor's `@layer elanor.components` without !important.
+ */
+
+/* The session dock's chip: "Invite people to this session", who else is here, and its Share sheet. */
+html [data-coding-here],
+/* Share in a rail row's menu. */
+html [data-coding-action="pi.coding.share"],
+/* The Share section of a place's or a thing's Settings (people with access, Add people, invite links). */
+html [data-things-share-actions],
+/* The command palette's Share… and Copy invite link… (by their English titles). */
+html [data-command-row="Share…"],
+html [data-command-row="Copy invite link…"] {
+	display: none;
+}
