@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.dictation",
+	"version": "0.1.0",
+	"title": "Dictation",
+	"icon": "keyboard",
+	"description": "A mic beside Send: the browser records, and this machine transcribes with transcribe-cpp (a Handy whisper or parakeet GGUF on Metal). No audio leaves the machine.",
+	"requires": ["pi.transcript", "pi.preferences"]
+}

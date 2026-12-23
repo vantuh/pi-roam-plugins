@@ -1,0 +1,259 @@
+// Dictation on the page: a mic beside Send in every composer (the owner's: `Dictation` admits only them). A press starts
+// recording (a rising tone; the model loads meanwhile), a second stops it (a falling tone): the take is resampled to
+// 16 kHz mono PCM, sent in parts and transcribed on the server, and the words go in at the caret. It never sends.
+// A failure says why above the mic for a few seconds. "Your settings" gets the language spoken and the model.
+
+import { IconButton } from "@earendil-works/elanor-react";
+import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import {
+	PreferenceChoice,
+	type PreferenceControlProps,
+	preferenceView,
+	usePreference,
+} from "@earendil-works/pi-roam/v1/web/preferences";
+import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useEffect, useRef, useState } from "react";
+import { ChosenModel, Dictation, type Language, type ModelChoice, SpokenLanguage } from "./contract.ts";
+import styles from "./dictation.module.css";
+import { messages } from "./messages.ts";
+import { MicIcon } from "./mic-icon.tsx";
+import { dictationPlugin } from "./plugin.ts";
+import { beep, microphone, partsOf, recorderType, supportsRecording, toPcm } from "./record.ts";
+
+export default defineFacet((_host, self) => {
+	composerPart(self, { slot: "controls", part: dictationPlugin.id("mic"), component: Mic });
+	preferenceView(self, {
+		preference: SpokenLanguage,
+		title: messages.message("language"),
+		group: messages.message("group"),
+		description: messages.message("languageLine"),
+		component: LanguageRow,
+	});
+	preferenceView(self, {
+		preference: ChosenModel,
+		title: messages.message("model"),
+		group: messages.message("group"),
+		description: messages.message("modelLine"),
+		component: ModelRow,
+	});
+	self.contribute(Translations, messages.translations);
+});
+
+const NO_READ = [] as const;
+
+/** A warm-up that answers sooner than this found the model loaded: saying so would only flicker. */
+const LOADING_SHOWN_AFTER_MS = 300;
+/** How long a failure stays said. */
+const NOTICE_MS = 6000;
+
+type Mode = "idle" | "recording" | "transcribing";
+
+/** The mic; nothing for anyone but an owner. */
+function Mic({ insert, focus }: ComposerButtonProps) {
+	const { t } = useMessages(messages);
+	const hold = useHeld(Dictation, {}, NO_READ);
+	const dictation = hold.kind === "ready" ? hold.held.plain : undefined;
+	const [language] = usePreference(SpokenLanguage);
+	const [model] = usePreference(ChosenModel);
+	const [mode, setMode] = useState<Mode>("idle");
+	const [loading, setLoading] = useState(false);
+	const [notice, setNotice] = useState<string | undefined>(undefined);
+	const recorder = useRef<MediaRecorder | null>(null);
+	const stream = useRef<MediaStream | null>(null);
+	const chunks = useRef<Blob[]>([]);
+	const { overlap } = useAction(dictation);
+	// The composer's handlers of the moment: a take that ends after a re-render writes to the composer as it is now.
+	const live = useRef({ insert, focus, language, model });
+	live.current = { insert, focus, language, model };
+
+	useEffect(() => {
+		if (notice === undefined) return;
+		const timer = setTimeout(() => setNotice(undefined), NOTICE_MS);
+		return () => clearTimeout(timer);
+	}, [notice]);
+
+	const stopTracks = () => {
+		for (const track of stream.current?.getTracks() ?? []) track.stop();
+		stream.current = null;
+	};
+
+	// Leaving drops a take in flight: nothing comes back to a mic that is gone.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: on unmount only.
+	useEffect(
+		() => () => {
+			const current = recorder.current;
+			recorder.current = null;
+			if (current !== null) {
+				current.onstop = null;
+				current.stop();
+			}
+			stopTracks();
+		},
+		[],
+	);
+
+	if (dictation === undefined) return null;
+
+	const fail = (error: unknown) => {
+		setMode("idle");
+		setLoading(false);
+		setNotice(error instanceof Error ? error.message : String(error));
+	};
+
+	/** The take, sent and transcribed; its words in at the caret. Throws why it failed. */
+	const finish = async () => {
+		const taken = chunks.current;
+		chunks.current = [];
+		const first = taken[0];
+		if (first === undefined) throw new Error(t("nothing"));
+		const pcm = await toPcm(new Blob(taken, { type: first.type }));
+		if (pcm === undefined) throw new Error(t("tooShort"));
+		const id = crypto.randomUUID();
+		const { language: said, model: chosen } = live.current;
+		const answer = await overlap(async (ctx) => {
+			for (const [seq, part] of partsOf(pcm).entries()) await dictation.audio({ id, seq, pcm: part }, ctx);
+			return dictation.transcribe({ id, language: said, model: chosen }, ctx);
+		});
+		if (answer.kind === "failed") throw new Error(answer.error);
+		const text = answer.value.text;
+		if (text !== "") {
+			live.current.insert(text);
+			live.current.focus();
+		}
+	};
+
+	const start = async () => {
+		if (!supportsRecording()) {
+			setNotice(t("unsupported"));
+			return;
+		}
+		let media: MediaStream;
+		try {
+			media = await microphone();
+		} catch (error) {
+			setNotice(t("noMic", error instanceof Error ? error.message : String(error)));
+			return;
+		}
+		stream.current = media;
+		chunks.current = [];
+		const type = recorderType();
+		const next = new MediaRecorder(media, type === undefined ? undefined : { mimeType: type });
+		next.ondataavailable = (event) => {
+			if (event.data.size > 0) chunks.current.push(event.data);
+		};
+		next.onstop = () => {
+			stopTracks();
+			setMode("transcribing");
+			finish()
+				.then(() => setMode("idle"))
+				.catch(fail);
+		};
+		recorder.current = next;
+		next.start();
+		beep(true);
+		setMode("recording");
+		setNotice(undefined);
+		// The model loads while the person speaks.
+		const showing = setTimeout(() => setLoading(true), LOADING_SHOWN_AFTER_MS);
+		const wanted = live.current.model;
+		void overlap((ctx) => dictation.warm({ model: wanted }, ctx)).then((answer) => {
+			clearTimeout(showing);
+			setLoading(false);
+			if (answer.kind === "failed") setNotice(answer.error);
+		});
+	};
+
+	const press = () => {
+		if (mode === "idle") void start();
+		else if (mode === "recording") {
+			beep(false);
+			const current = recorder.current;
+			recorder.current = null;
+			current?.stop();
+		}
+	};
+
+	const name =
+		mode === "recording"
+			? t("stop")
+			: mode === "transcribing"
+				? t("transcribing")
+				: loading
+					? t("loading")
+					: t("start");
+	return (
+		<span className={styles.wrap} data-vantuh-dictation={mode}>
+			<IconButton
+				aria-label={name}
+				aria-pressed={mode === "recording"}
+				className={
+					mode === "recording" ? styles.recording : mode === "transcribing" || loading ? styles.waiting : undefined
+				}
+				disabled={mode === "transcribing"}
+				hierarchy="tertiary"
+				onClick={press}
+				semantic={mode === "recording" ? "negative" : "neutral"}
+				title={name}
+			>
+				<MicIcon />
+			</IconButton>
+			{notice === undefined ? null : (
+				<span className={styles.notice} role="alert">
+					{notice}
+				</span>
+			)}
+		</span>
+	);
+}
+
+const LANGUAGES: readonly Language[] = ["uk", "en", "auto"];
+
+function LanguageRow(named: PreferenceControlProps) {
+	const [language, set] = usePreference(SpokenLanguage);
+	const { t } = useMessages(messages);
+	return (
+		<PreferenceChoice
+			data={{ "data-preference-choice": SpokenLanguage.name }}
+			onPick={set}
+			options={LANGUAGES.map((value) => ({ value, label: t(value) }))}
+			value={language}
+			{...named}
+		/>
+	);
+}
+
+/** The first found, then every model on the server's machine (an owner's list; anyone else sees the default alone). */
+const FIRST = "";
+
+function ModelRow(named: PreferenceControlProps) {
+	const [model, set] = usePreference(ChosenModel);
+	const { t } = useMessages(messages);
+	const hold = useHeld(Dictation, {}, NO_READ);
+	const dictation = hold.kind === "ready" ? hold.held.plain : undefined;
+	const [found, setFound] = useState<readonly ModelChoice[]>([]);
+	const { overlap } = useAction(dictation);
+	useEffect(() => {
+		if (dictation === undefined) return;
+		let alive = true;
+		void overlap((ctx) => dictation.models({}, ctx)).then((answer) => {
+			if (alive && answer.kind === "done") setFound(answer.value);
+		});
+		return () => {
+			alive = false;
+		};
+	}, [dictation, overlap]);
+	const options = [
+		{ value: FIRST, label: found.length === 0 ? t("noModels") : t("firstFound") },
+		...found.map((each) => ({ value: each.path, label: t("size", each.name, each.megabytes) })),
+	];
+	return (
+		<PreferenceChoice
+			data={{ "data-preference-choice": ChosenModel.name }}
+			onPick={(value, ctx) => set(value === FIRST ? null : value, ctx)}
+			options={options}
+			value={model ?? FIRST}
+			{...named}
+		/>
+	);
+}
