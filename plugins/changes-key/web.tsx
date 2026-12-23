@@ -1,12 +1,19 @@
 // Open changes: the Changes pane (pi.vcs) in the session view around the focus. The vcs plugin declares no command for
 // its pane, so this plugin does, as a side entry's `commands` (mounted in the session view's command scope, inside its
 // side area), and opens pi.vcs's own entry by its token. The entry itself never opens: `opens: "open"` keeps it out
-// of the area's "+" menu, and nothing opens its token. No default key: keybindings.json gives it one.
+// of the area's "+" menu, and nothing opens its token. No default key: keybindings.json gives it one. Pressed again
+// while the Changes pane is the one shown, it goes back to the chat (`back-to-chat.ts`).
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { CallSplitIcon, type Command, command, useCommand } from "@earendil-works/pi-roam/v1/web";
-import { SessionParts, sidePart, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
+import {
+	SessionParts,
+	type SideCommandsProps,
+	sidePart,
+	useSessionSide,
+} from "@earendil-works/pi-roam/v1/web/transcript";
 import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
+import { backToChat } from "./back-to-chat.ts";
 import { messages } from "./messages.ts";
 import { changesKeyPlugin } from "./plugin.ts";
 
@@ -16,6 +23,9 @@ export const OpenChanges: Command = {
 	title: messages.message("openChanges"),
 	icon: CallSplitIcon,
 };
+
+/** The Changes pane's id, as the session area names it. */
+const CHANGES = "side:pi.vcs.changes";
 
 /** The hidden entry's token: only its `commands` matter. */
 const CommandsEntry = changesKeyPlugin.sidePart<undefined>("commands");
@@ -36,8 +46,15 @@ export default defineFacet((_host, self) => {
 });
 
 /** The handler of Open changes in one session view. */
-function ChangesCommands() {
+function ChangesCommands({ session }: SideCommandsProps<undefined>) {
 	const side = useSessionSide();
-	useCommand(OpenChanges, side === undefined ? undefined : () => side.open(ChangesPaneToken));
+	useCommand(
+		OpenChanges,
+		side === undefined
+			? undefined
+			: () => {
+					if (!backToChat(session, CHANGES)) side.open(ChangesPaneToken);
+				},
+	);
 	return null;
 }

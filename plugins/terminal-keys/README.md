@@ -21,3 +21,7 @@ The command and the watch are a side entry of this plugin's own that never opens
 itself, so the rest reads its `data-` marks and presses its buttons (`data-terminals-empty`, `data-terminals-new`,
 `data-terminals-again`, `data-terminal-state`, `data-terminal-input`, `data-terminals-kill`) and the area's tab ×
 (`data-pane-close`). A change of them in Pi Roam leaves the pane as it behaves on its own, nothing worse.
+
+Pressed again while the Terminals pane is the one shown, it goes back to the chat: the chat's tab is pressed and the
+composer gets the focus (`back-to-chat.ts`, reading the area's `data-coding-area` and `data-pane-tab`). On a phone it
+only opens the pane.

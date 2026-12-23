@@ -12,3 +12,7 @@ the Terminals pane. It has no default key; the Pi's `keybindings.json` binds it:
 `pi.vcs` declares no command for its pane, so the command is handled by a side entry of this plugin's own that never
 opens (`opens: "open"`): only its `commands` component is used, mounted in the session view's command scope, where it
 opens pi.vcs's entry by its token (`ChangesPaneToken`).
+
+Pressed again while the Changes pane is the one shown, it goes back to the chat: the chat's tab is pressed and the
+composer gets the focus (`back-to-chat.ts`, reading the area's `data-coding-area` and `data-pane-tab`). On a phone it
+only opens the pane.
