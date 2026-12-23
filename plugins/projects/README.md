@@ -27,6 +27,9 @@ by name), in its colour, opening its last active session (the project while it h
 - how many requests of the Inbox wait for you there (its place or its session);
 - how many terminals run in its sessions, on every machine you may use.
 
+**Escape** goes back to the page you came from (Back), when that page is Pi's; a menu, dialog or field keeps its own
+Escape.
+
 ## Limits
 
 - Terminals: the terminals plugin keeps `MachineTerminals` in its own `own.ts`, so `terminals-mirror.ts` declares it

@@ -44,6 +44,7 @@ export function Dashboard(_props: AppProps) {
 	const waiting = useWaiting();
 	const { pointers: terminals, readers } = useRunningTerminals();
 	const action = useAction();
+	useEscapeBack();
 	return (
 		<div className={styles.page}>
 			{readers}
@@ -260,4 +261,37 @@ function MachineReader({
 		onRead(machine, running);
 	}, [rows, machine, onRead]);
 	return null;
+}
+
+/** Something open above the dashboard that Escape belongs to. */
+const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
+/** Whether `target` takes typed keys. */
+function typing(target: EventTarget | null): boolean {
+	return (
+		target instanceof HTMLElement &&
+		(target.isContentEditable || target.closest("input, textarea, select, [data-terminal-input]") !== null)
+	);
+}
+
+/**
+ * Escape goes back to the page the person came from (Back), as long as that page is Pi's: the Navigation API's
+ * `canGoBack` (same-origin entries only) where the browser has it, else any history entry. The listener sits on the
+ * window, bubbling, so a key already taken (a menu, a popup, a sheet), typed into a field, or pressed while a dialog or
+ * menu is open is left alone.
+ */
+function useEscapeBack(): void {
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+			if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+			if (typing(event.target) || document.querySelector(OVERLAY) !== null) return;
+			const navigation = (window as { navigation?: { readonly canGoBack: boolean } }).navigation;
+			if (navigation === undefined ? window.history.length <= 1 : !navigation.canGoBack) return;
+			event.preventDefault();
+			window.history.back();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
 }
