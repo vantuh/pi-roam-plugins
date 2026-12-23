@@ -1,0 +1,333 @@
+/*
+ * The Changes pane (pi.vcs) in the look of pi-durable-agent's git-history: its Pierre diff with the `diff-roles` theme
+ * (web/src/ui/diff/pierre.ts) and its file tree (extensions/git-history/web/file-tree.css).
+ *
+ * - The diff sits on the panel (mantle) in 12px mono at a 1.25rem line. A changed line is the panel mixed with green or
+ *   red in lab (80% panel in the dark flavours, 88% in Latte, as Pierre mixes), its numbers a step lighter (85%, 91%)
+ *   and in the hue, a 4px bar of the hue down its left edge instead of a +/- sign (Pierre's `bars` indicators). A
+ *   changed word is the hue at 20% (15% in Latte). The side with no partner line is the panel 8% towards the ink.
+ * - The gutter is Pierre's: numbers in a 6ch column with a 2px panel gap before the code. A split side with nothing
+ *   across from it is Pierre's buffer: a solid gutter, the code's part hatched at -45deg. Long lines are cut, not
+ *   ellipsised; no rule between the halves.
+ * - A hunk's line is Pierre's `metadata` separator: 32px, raised (surface0), its text in sans and muted, starting where
+ *   the code starts.
+ * - The files are one list on the panel, as git-history's: no card around each, a soft rule over each header, 8px of
+ *   panel under its last line.
+ * - A selected line, and a number under the pointer, take blue (Pierre's modified colour) the way a change takes its hue.
+ * - A file's header is git-history's: 36px, mono, on the panel, a soft rule above, the whole path in ink, the counts
+ *   green and red; it stays at the top while its diff scrolls past.
+ * - The file tree and the commits are on the panel; the picked row is raised with an accent (mauve) ring inside, as
+ *   git-history marks the commit it shows. A file's status is its letter in the hue, no wash under it.
+ *
+ * Selectors are elements, attributes and pi.vcs's own `data-vcs-*` hooks; where pi.vcs gives none, a `[class*=…]`
+ * on its CSS module's generated name (`chord_<hash>_vcs_<class>`). shortcut: those break if pi.vcs renames a class.
+ */
+
+/* Pierre mixes differently per scheme: the dark flavours, then Latte. */
+html:root {
+	--chg-line: 80%;
+	--chg-gutter: 85%;
+	--chg-word: 20%;
+	--chg-buffer: 92%;
+}
+
+html:root[data-color-scheme="light"] {
+	--chg-line: 88%;
+	--chg-gutter: 91%;
+	--chg-word: 15%;
+}
+
+@media (prefers-color-scheme: light) {
+	html:root:not([data-color-scheme]) {
+		--chg-line: 88%;
+		--chg-gutter: 91%;
+		--chg-word: 15%;
+	}
+}
+
+/* The diff: the panel, 12px mono at Pierre's line. */
+html [data-vcs-diff] {
+	background: var(--ctp-mantle);
+	color: var(--ctp-text);
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+	line-height: 1.25rem;
+}
+
+/* Pierre's gutter: wide enough for 4 digits and the bar, a 2px gap of panel before the code; no sign column. */
+html [data-vcs-diff] [class*="_vcs_row"] {
+	grid-template-columns: 6ch 6ch 0.5ch auto;
+}
+
+html [data-vcs-diff] [class*="_vcs_half"] {
+	grid-template-columns: 6ch 0.5ch auto;
+}
+
+html [data-vcs-diff] [class*="_vcs_number"] {
+	padding: 0 0.75ch 0 0;
+	border-inline-end: 2px solid var(--ctp-mantle);
+	color: var(--ctp-subtext1);
+}
+
+/* Pierre scrolls a long line; a half here cuts it, at least without the ellipsis. */
+html [data-vcs-diff] [class*="_vcs_half"] [class*="_vcs_code"] {
+	text-overflow: clip;
+}
+
+/* No rule between the halves: the buffer's hatch and the bars tell them apart. */
+html [data-vcs-diff] [class*="_vcs_half"] + [class*="_vcs_half"] {
+	border-inline-start: none;
+}
+
+/* Changed lines and their bar; the hue rides on `--chg-hue` so add, remove and selected share one set of rules. */
+html [data-vcs-diff] [data-change="add"] {
+	--chg-hue: var(--ctp-green);
+}
+
+html [data-vcs-diff] [data-change="remove"] {
+	--chg-hue: var(--ctp-red);
+}
+
+html [data-vcs-diff] [data-change="add"],
+html [data-vcs-diff] [data-change="remove"] {
+	background: color-mix(in lab, var(--ctp-mantle) var(--chg-line), var(--chg-hue));
+	box-shadow: inset 4px 0 0 var(--chg-hue);
+}
+
+html [data-vcs-diff] [data-change="add"] > [class*="_vcs_number"],
+html [data-vcs-diff] [data-change="remove"] > [class*="_vcs_number"] {
+	background: color-mix(in lab, var(--ctp-mantle) var(--chg-gutter), var(--chg-hue));
+	color: var(--chg-hue);
+}
+
+/* The bar on the first number's edge stays visible over that number's own fill. */
+html [data-vcs-diff] [data-change="add"] > [class*="_vcs_number"]:first-child,
+html [data-vcs-diff] [data-change="remove"] > [class*="_vcs_number"]:first-child {
+	box-shadow: inset 4px 0 0 var(--chg-hue);
+}
+
+/* Bars, not signs: the column stays so the code keeps its place. */
+html [data-vcs-diff] [class*="_vcs_sign"] {
+	visibility: hidden;
+}
+
+html [data-vcs-diff] [data-change="add"] [class*="_vcs_word"],
+html [data-vcs-diff] [data-change="remove"] [class*="_vcs_word"] {
+	background: color-mix(in srgb, var(--chg-hue) var(--chg-word), transparent);
+	border-radius: 0;
+}
+
+/* A split side with nothing across from it: Pierre's buffer, a solid gutter and the code's part hatched. */
+html [data-vcs-diff] [data-change="empty"] {
+	--chg-buf: color-mix(in lab, var(--ctp-mantle) var(--chg-buffer), var(--ctp-text));
+	background-color: var(--ctp-mantle);
+	background-image:
+		linear-gradient(
+			to right,
+			var(--chg-buf) 0 calc(6ch - 2px),
+			var(--ctp-mantle) calc(6ch - 2px) 6ch,
+			transparent 6ch
+		), repeating-linear-gradient(-45deg, transparent 0 4.24px, var(--chg-buf) 4.24px 5.66px);
+	background-size:
+		100% 100%,
+		8px 8px;
+	background-position:
+		0 0,
+		5px 0;
+	opacity: 1;
+}
+
+/* Selected lines and the number under the pointer: blue, mixed as a change is. */
+html [data-vcs-diff] [data-change][data-selected] {
+	--chg-hue: var(--ctp-blue);
+	background: color-mix(in lab, var(--ctp-mantle) var(--chg-line), var(--ctp-blue));
+}
+
+html [data-vcs-diff] button[class*="_vcs_number"]:hover {
+	background: color-mix(in lab, var(--ctp-mantle) var(--chg-gutter), var(--ctp-blue));
+	color: var(--ctp-blue);
+}
+
+/* A hunk's line: Pierre's metadata separator, 32px, its words in sans from where the code starts. */
+html [data-vcs-diff] [data-vcs-hunk] {
+	align-items: center;
+	min-block-size: 32px;
+	padding-block: 0;
+	padding-inline-start: 12.5ch;
+	background: var(--ctp-surface0);
+	color: var(--ctp-subtext1);
+}
+
+html [data-vcs-diff][data-vcs-diff="split"] [data-vcs-hunk] {
+	padding-inline-start: 6.5ch;
+}
+
+html [data-vcs-diff] [data-vcs-hunk] > span {
+	font-family: var(--semantic-font-family-ui);
+}
+
+html [data-vcs-diff] [data-vcs-hunk] [class*="_vcs_hunkSection"] {
+	color: var(--ctp-subtext0);
+}
+
+/* The files: one list on the panel, beside the tree with no gap of canvas. */
+html [data-vcs-diffs] {
+	background: var(--ctp-mantle);
+}
+
+html [class$="_vcs_split"] {
+	gap: 0;
+}
+
+html [class*="_vcs_files"] {
+	gap: 0;
+}
+
+/* A file: no card, a soft rule over its header, 8px of panel under its last line. */
+html section[data-vcs-file] {
+	border: none;
+	border-block-start: 1px solid var(--ctp-surface0);
+	background: var(--ctp-mantle);
+}
+
+html section[data-vcs-file] [data-vcs-diff] {
+	padding-block-end: 8px;
+}
+
+html section[data-vcs-file] > header {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	min-block-size: 36px;
+	padding-inline: 12px;
+	border-block-end-color: var(--ctp-surface0);
+	background: var(--ctp-mantle);
+}
+
+html section[data-vcs-file] > header :is([class*="_vcs_fileLabel"], [class*="_vcs_status"]) {
+	font-size: 12px;
+}
+
+html section[data-vcs-file] > header :is([class*="_vcs_allLines"], [class*="_vcs_viewed"]) {
+	font-size: 12px;
+}
+
+html section[data-vcs-file] > header [class*="_vcs_filePath"]:hover [class*="_vcs_name"] {
+	text-decoration: none;
+	color: var(--ctp-subtext1);
+}
+
+html section[data-vcs-file] > header [class*="_vcs_folder"] {
+	color: var(--ctp-text);
+}
+
+html :is(section[data-vcs-file], [data-vcs-tree-file]) [class*="_vcs_counts"] {
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+html [class*="_vcs_counts"] > [class*="_vcs_added"] {
+	color: var(--ctp-green);
+}
+
+html [class*="_vcs_counts"] > [class*="_vcs_removed"] {
+	color: var(--ctp-red);
+}
+
+/* A file's status: its letter in the hue, as a tag wears its colour; modified is Pierre's changed (yellow). */
+html [class*="_vcs_status"][data-status] {
+	background: transparent;
+	color: var(--ctp-yellow);
+}
+
+html [class*="_vcs_status"][data-status="added"] {
+	color: var(--ctp-green);
+}
+
+html [class*="_vcs_status"][data-status="deleted"] {
+	color: var(--ctp-red);
+}
+
+html [class*="_vcs_status"][data-status="renamed"],
+html [class*="_vcs_status"][data-status="copied"] {
+	color: var(--ctp-blue);
+}
+
+/* The navigator (commits and the file tree) on the panel, its rule soft. */
+html nav[class$="_vcs_navigator"] {
+	background: var(--ctp-mantle);
+	border-color: var(--ctp-surface0);
+}
+
+/* The tree's rows: mono 12px, raised under the pointer, the shown file raised with the accent ring inside. */
+html :is([data-vcs-tree-file], [data-vcs-tree-folder]) {
+	padding-inline: min(30%, calc(8px + var(--vcs-depth, 0) * 1.25rem)) 8px;
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+	border-radius: 0;
+}
+
+/* git-history's 30px rows; a phone keeps pi.vcs's larger touch rows. */
+@media (width >= 48rem) {
+	html :is([data-vcs-tree-file], [data-vcs-tree-folder]) {
+		min-block-size: 30px;
+	}
+}
+
+html :is([data-vcs-tree-file], [data-vcs-tree-folder]):hover {
+	background: var(--ctp-surface0);
+}
+
+html [data-vcs-tree-file][aria-current="true"] {
+	background: var(--ctp-surface0);
+	box-shadow: inset 0 0 0 1px var(--ctp-mauve);
+}
+
+html [data-vcs-tree-folder] [class*="_vcs_treeChevron"] {
+	color: var(--ctp-subtext1);
+}
+
+/* git-history's tree names a folder only, no count of its files. */
+html [data-vcs-tree-folder] [class*="_vcs_treeCount"] {
+	display: none;
+}
+
+/* The summary over the tree in git-history's meta line: 12px mono, muted. */
+html [class*="_vcs_navigatorSummary"],
+html [class*="_vcs_navigatorSummary"] * {
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+	font-weight: 400;
+}
+
+html [class*="_vcs_navigatorSummary"] {
+	color: var(--ctp-subtext1);
+}
+
+/* The commits: git-history's rows, ruled apart, the title in ink, sha and who/when in faint mono. */
+html button[class*="_vcs_revision"] {
+	padding: 8px 12px;
+	border-block-end: 1px solid var(--ctp-surface0);
+	border-radius: 0;
+}
+
+html button[class*="_vcs_revision"]:hover {
+	background: var(--ctp-surface0);
+}
+
+html button[class*="_vcs_revision"][data-picked] {
+	background: var(--ctp-surface0);
+	box-shadow: inset 0 0 0 1px var(--ctp-mauve);
+}
+
+html button[class*="_vcs_revision"] [class*="_vcs_revisionTitle"] {
+	color: var(--ctp-text);
+	font-weight: 500;
+}
+
+html button[class*="_vcs_revision"] :is([class*="_vcs_sha"], [class*="_vcs_revisionMeta"]) {
+	color: var(--ctp-subtext0);
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+}

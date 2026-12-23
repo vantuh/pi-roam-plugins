@@ -19,4 +19,15 @@ answer's prose start at the composer's edge, the words inside a box a step in; "
 whole column. An answer's paragraphs span the column too, as its lists and tables do (Elanor caps a paragraph at 52rem). A Markdown table
 wears the soft frame, its header row on mantle in semibold, rows ruled in surface0, 6px 12px in every cell. Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
 
-It has no settings and no agent tools: the web facet only loads `theme.module.css`.
+The Changes pane (pi.vcs) wears pi-durable-agent's git-history look (`changes.module.css`): its Pierre diff on the
+panel (mantle) in 12px mono, a changed line the panel mixed with green or red as Pierre mixes (80% panel in Mocha, 88%
+in Latte), its numbers a step lighter and in the hue, a 4px bar of the hue instead of the +/- sign, changed words the hue
+at 20% (15% in Latte), a hunk's line raised (surface0) with muted text. A file's header is git-history's sticky 36px
+row, the path in ink, the counts green and red; a file's status is its letter in a hue (modified yellow, added green,
+deleted red, renamed blue). The file tree and the commits sit on the panel, the picked one raised with a mauve ring.
+A selected line takes blue. The gutter is Pierre's (numbers in 6ch, a 2px panel gap before the code), a split side with
+no partner line is hatched as Pierre's buffer, a hunk's line is 32px with its words in sans from the code's column, and
+the files are one list on the panel (no card each, a soft rule over each header, the header in 12px). The tree has
+git-history's 30px rows and deeper indent, no file count on a folder, its summary in 12px mono.
+
+It has no settings and no agent tools: the web facet only loads `theme.module.css` and `changes.module.css`.
