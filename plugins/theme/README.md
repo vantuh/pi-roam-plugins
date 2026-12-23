@@ -2,6 +2,8 @@
 
 Restyles Pi Roam with pi-durable-agent's look. It maps Elanor's design tokens onto Catppuccin. Pi Roam's own
 Appearance choice still switches it: Dark is Mocha, Light is Latte, System follows the OS. Chrome and prose use system
-sans, code uses JetBrains Mono when installed, and corners are square.
+sans, code uses JetBrains Mono when installed, corners are square, and a run's line in the transcript ("Ran a command
+· 1 step") is framed as pi-durable-agent frames a turn's activity. The composer's box is pi-durable-agent's too: crust behind a
+surface1 frame that turns mauve while you write, Send a filled mauve square, Stop a red tint.
 
 It has no settings and no agent tools: the web facet only loads `theme.module.css`.

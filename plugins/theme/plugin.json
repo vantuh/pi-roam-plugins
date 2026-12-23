@@ -3,5 +3,5 @@
 	"name": "vantuh.theme",
 	"version": "0.1.0",
 	"title": "Catppuccin theme",
-	"description": "Restyles Pi Roam with pi-durable-agent's look: Catppuccin Mocha and Latte, system sans, square corners."
+	"description": "Restyles Pi Roam with pi-durable-agent's look: Catppuccin Mocha and Latte, system sans, square corners, framed run lines."
 }

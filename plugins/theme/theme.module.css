@@ -325,3 +325,59 @@ html aside[class*="_coding_sidebar"] {
 html [class*="_column_column"] {
 	max-inline-size: none;
 }
+
+/*
+ * A run's line in the transcript ("Ran a command · 1 step", the transcript's `data-transcript-activity`) framed, as
+ * pi-durable-agent frames a turn's activity: Elanor's Ticker line already draws its hover and pressed fills on a
+ * `::before` reaching past the text; that box gets the frame too, so the text keeps its keyline inside it.
+ */
+html [data-transcript-activity]::before {
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+/*
+ * The composer's box as pi-durable-agent's: sunken (crust) behind a surface1 frame that turns mauve while you write in
+ * it, the same on hover (Elanor lightens it). The box is Elanor's `Composer.InputGroup`, marked by the transcript's
+ * `data-composer-field`; this stylesheet is unlayered, so it wins over Elanor's `@layer elanor.components`.
+ */
+html [data-composer-field] {
+	background: var(--ctp-crust);
+	border-color: var(--ctp-surface1);
+	transition: border-color var(--semantic-transition-feedback);
+}
+
+html [data-composer-field]:hover {
+	background: var(--ctp-crust);
+}
+
+html [data-composer-field]:focus-within {
+	border-color: var(--ctp-mauve);
+}
+
+/* Send: a filled mauve square with the arrow in crust; faded while there is nothing to send. */
+html [data-composer-send] {
+	background: var(--ctp-mauve);
+	color: var(--ctp-crust);
+}
+
+html [data-composer-send]:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--ctp-mauve) 88%, var(--ctp-crust));
+	color: var(--ctp-crust);
+}
+
+html [data-composer-send]:disabled {
+	background: var(--ctp-mauve);
+	color: var(--ctp-crust);
+	opacity: 0.4;
+}
+
+/* Stop: a red tint with a red square, as pi-durable-agent's. */
+html [data-composer-stop] {
+	background: color-mix(in srgb, var(--ctp-red) 20%, transparent);
+	color: var(--ctp-red);
+}
+
+html [data-composer-stop]:hover {
+	background: color-mix(in srgb, var(--ctp-red) 30%, transparent);
+	color: var(--ctp-red);
+}
