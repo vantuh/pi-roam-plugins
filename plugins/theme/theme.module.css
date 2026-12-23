@@ -519,3 +519,19 @@ html [data-transcript-activity] [class*="_rows_extra"][data-semantic="negative"]
 html [data-transcript-activity] [class*="_rows_extra"][data-semantic="negative"]::before {
 	content: none;
 }
+
+/*
+ * The sessions rail as pi-durable-agent's sidebar: a rule on the side it shares with the conversation, titles in full
+ * ink, the open one on a raised (surface0) fill. shortcut: matches the coding app's generated class names.
+ */
+html aside[class*="_coding_sidebar"] {
+	border-inline-end: 1px solid var(--ctp-surface0);
+}
+
+html [class*="_rail_line"] [class*="_rail_name"] {
+	color: var(--ctp-text);
+}
+
+html [class*="_rail_line"]:has([data-active]) {
+	background: var(--ctp-surface0);
+}

@@ -11,6 +11,7 @@ file (edit, write), pink for a thought, mauve while running, red when failed.
 Sizes and boxes follow pi-durable-agent's `docs/theme.md`: 15px body, prose and composer (prose at 1.625), 12px metadata
 at a regular weight. Inline code is 0.88em on a framed surface0 chip; a fenced block is crust in a soft frame, 12px
 mono. A person's message spans the column, mantle with a 3px mauve stripe. A run's line puts its chevron first, its
-duration in 12px mono, a failed count in a red badge.
+duration in 12px mono, a failed count in a red badge. The sessions rail has a rule on its side, titles in full ink, the
+open one on surface0.
 
 It has no settings and no agent tools: the web facet only loads `theme.module.css`.
