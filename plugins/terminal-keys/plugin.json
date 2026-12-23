@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.terminal-keys",
+	"version": "0.1.0",
+	"title": "Terminal key",
+	"icon": "terminal",
+	"description": "Adds the command Terminal (Cmd+A T in keybindings.json): the Terminals pane, a new terminal at once when it has none, the focus in it. A terminal that ends (Ctrl+D) is removed and its tab closes.",
+	"requires": ["pi.transcript", "pi.terminals"]
+}
