@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "diff.side-by-side",
+	"version": "0.1.0",
+	"title": "Side-by-side edits",
+	"description": "Shows an edit's Changes in the steps view side by side: the old lines on the left, the new on the right.",
+	"icon": "difference",
+	"requires": ["pi.tools", "pi.transcript"]
+}

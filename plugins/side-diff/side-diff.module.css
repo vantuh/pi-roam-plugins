@@ -1,0 +1,124 @@
+/*
+ * An edit's Changes side by side, with the look of pi.tools' code block (`code-block.module.css`): a label's row with
+ * Copy, then one grid of four columns (old number, old code, new number, new code); each side's code wraps in its half.
+ * Removed lines on the negative fill, added on the positive, a side with no partner line left blank on a quiet fill.
+ * Elanor's tokens only.
+ */
+
+.section {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.head {
+	display: flex;
+	margin-block-end: var(--semantic-dimension-space-gap-x-small);
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.label {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.label[data-negative] {
+	color: var(--semantic-color-text-negative);
+}
+
+.grid {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+	min-inline-size: 0;
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-media);
+	font: var(--semantic-typography-code-secondary);
+	tab-size: 2;
+}
+
+.grid[data-cut] {
+	mask-image: linear-gradient(to bottom, black calc(100% - 3lh), transparent);
+}
+
+.number,
+.code {
+	min-block-size: 1lh;
+}
+
+.number {
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	color: var(--semantic-color-text-secondary);
+	text-align: end;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.code {
+	padding-inline-end: var(--semantic-dimension-space-padding-x-small);
+	font: inherit;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* The new side starts after a rule, so the halves read apart. */
+.code + .number {
+	border-inline-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+[data-diff="remove"] {
+	background: var(--semantic-color-background-fill-secondary-negative);
+	color: var(--semantic-color-text-on-secondary-fill-negative);
+}
+
+[data-diff="add"] {
+	background: var(--semantic-color-background-fill-secondary-positive);
+	color: var(--semantic-color-text-on-secondary-fill-positive);
+}
+
+[data-diff="empty"] {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.gap {
+	grid-column: 1 / -1;
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	color: var(--semantic-color-text-secondary);
+}
+
+.lineLink {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-decoration-line: underline;
+	text-decoration-style: dotted;
+	text-underline-offset: 0.2em;
+	cursor: pointer;
+}
+
+.lineLink:hover {
+	text-decoration-style: solid;
+}
+
+.error {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-x-small);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary-negative);
+	color: var(--semantic-color-text-on-secondary-fill-negative);
+	font: var(--semantic-typography-code-secondary);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.toggle {
+	align-self: flex-start;
+	margin-block: var(--semantic-dimension-space-gap-xx-small) var(--semantic-dimension-space-gap-small);
+	padding-inline: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
