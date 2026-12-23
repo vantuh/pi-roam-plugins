@@ -597,3 +597,15 @@ html:root:root {
 	--semantic-color-background-fill-data-viz-900: var(--ctp-rosewater);
 	--semantic-color-background-fill-data-viz-1000: var(--ctp-overlay1);
 }
+
+/*
+ * The footer's pieces (pickers, branch, figures, where it works, limits) hover and stay open on the sunken (crust)
+ * fill, as pi-durable-agent's status bar (sessions-status.tsx: `hover:bg-sunken aria-expanded:bg-sunken`) instead of
+ * a tint of the text. The variables are inherited, so only the row's own pieces change; popups are portalled out.
+ */
+html [data-composer-footer] {
+	--semantic-color-background-fill-ghost-hover: var(--ctp-crust);
+	--semantic-color-background-fill-ghost-active: var(--ctp-crust);
+	--semantic-color-background-fill-ghost-neutral-hover: var(--ctp-crust);
+	--semantic-color-background-fill-ghost-neutral-active: var(--ctp-crust);
+}
