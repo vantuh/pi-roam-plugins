@@ -479,3 +479,43 @@ html [data-code-snippet][data-variant="block"] pre {
 	padding-block: 10px;
 	padding-inline-start: 12px;
 }
+
+/*
+ * A run's line laid out as pi-durable-agent's activity-group.tsx: the chevron first, then the summary, the duration in
+ * 12px mono last; a failed count is a red badge (a 15% tint inside a 40% frame) instead of red words. Elanor's Ticker
+ * keeps its chevron and duration in one end box: `display: contents` hands both to the line, `order` puts the chevron
+ * first. shortcut: matches Elanor's and the transcript's generated class names.
+ */
+html [data-transcript-activity] {
+	gap: 10px;
+}
+
+html [data-transcript-activity] > [class*="ticker-module_end"] {
+	display: contents;
+}
+
+html [data-transcript-activity] > [class*="ticker-module_end"] > svg:last-child {
+	order: -1;
+}
+
+html [data-transcript-activity] > [class*="ticker-module_end"] > span {
+	color: var(--ctp-subtext0);
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+html [data-transcript-activity] [class*="_rows_extra"][data-semantic="negative"] {
+	margin-inline-start: 10px;
+	padding-inline: 8px;
+	border: 1px solid color-mix(in oklab, var(--ctp-red) 40%, transparent);
+	background: color-mix(in oklab, var(--ctp-red) 15%, transparent);
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+	line-height: 18px;
+}
+
+html [data-transcript-activity] [class*="_rows_extra"][data-semantic="negative"]::before {
+	content: none;
+}
