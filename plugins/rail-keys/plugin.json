@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.rail-keys",
+	"version": "0.1.0",
+	"title": "Sidebar cursor",
+	"icon": "menu",
+	"description": "Adds the command Sessions cursor (Cmd+A S in keybindings.json): the focus on the sidebar's current session, Up and Down step through the sessions and show each, Enter goes to its composer, Escape goes back.",
+	"requires": ["pi.coding"]
+}
