@@ -20,3 +20,9 @@ opens pi.vcs's entry by its token (`ChangesPaneToken`).
 Pressed again while the Changes pane is the one shown, it goes back to the chat: the chat's tab is pressed and the
 composer gets the focus (`back-to-chat.ts`, reading the area's `data-coding-area` and `data-pane-tab`). On a phone it
 only opens the pane.
+
+## Changes open side by side
+
+pi.vcs starts its Changes pane in the Unified layout every time it mounts and has no setting for it, so
+`split-changes.ts` presses the pane's Split item (`data-vcs-layout="split"`) once when it appears in the session's
+frame. Picking Unified by hand afterwards stays until the pane opens again.

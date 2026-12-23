@@ -16,6 +16,7 @@ import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
 import { backToChat } from "./back-to-chat.ts";
 import { messages } from "./messages.ts";
 import { changesKeyPlugin } from "./plugin.ts";
+import { useSplitChanges } from "./split-changes.ts";
 
 /** Open changes. */
 export const OpenChanges: Command = {
@@ -48,6 +49,7 @@ export default defineFacet((_host, self) => {
 /** The handler of Open changes in one session view. */
 function ChangesCommands({ session }: SideCommandsProps<undefined>) {
 	const side = useSessionSide();
+	useSplitChanges(session);
 	useCommand(
 		OpenChanges,
 		side === undefined
