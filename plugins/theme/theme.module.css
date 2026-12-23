@@ -548,3 +548,35 @@ html
 	* {
 	font-family: var(--semantic-font-family-code);
 }
+
+/*
+ * One left edge and one keyline down the transcript, as pi-durable-agent's column has. Every framed box hangs out of
+ * the column's text as far as the composer and a run's line do (16px, less in a narrow column: the rows' own
+ * `--line-reach` reckoning), so its words stand on the prose's keyline: a person's message (3px stripe and 13px
+ * inside), a card (Plugin changes, a lone tool call). An answer's prose and its foot hang out as far too: they start at
+ * the boxes' edge, as in pi-durable-agent, where the words inside a box sit a step in from the prose.
+ * shortcut: matches the transcript's generated class names.
+ */
+html article[data-transcript-user],
+html article[class*="_rows_answer"],
+html [class*="_rows_card"] {
+	--hang: min(
+		var(--semantic-dimension-space-padding-x-large),
+		var(--transcript-column-padding, var(--semantic-dimension-space-padding-x-large))
+	);
+	margin-inline: calc(-1 * var(--hang));
+}
+
+html article[data-transcript-user] > [class*="message-module_bubble"] {
+	padding-inline-start: calc(var(--hang) - 3px);
+}
+
+html [class*="_rows_card"] [class*="file-card-module_root"] {
+	max-inline-size: none;
+	padding-inline: var(--hang);
+}
+
+/* "Start of conversation" centred on the whole column, not on the first 832px of it (Elanor's Text caps a `p`). */
+html p[class*="_rows_edge"] {
+	max-inline-size: none;
+}
