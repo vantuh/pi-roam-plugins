@@ -3,6 +3,8 @@
 .wrap {
 	position: relative;
 	display: inline-flex;
+	/* A little air before Send, as pi-durable-agent's mic has (mr-1). */
+	margin-inline-end: 0.25rem;
 }
 
 .recording {

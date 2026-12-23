@@ -187,6 +187,8 @@ function Mic({ insert, focus }: ComposerButtonProps) {
 			<IconButton
 				aria-label={name}
 				aria-pressed={mode === "recording"}
+				// As big as Send, Stop and Attach (Elanor gives them `density="default"`).
+				density="default"
 				className={
 					mode === "recording" ? styles.recording : mode === "transcribing" || loading ? styles.waiting : undefined
 				}
