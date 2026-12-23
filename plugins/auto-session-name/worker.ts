@@ -10,7 +10,6 @@ import { type Context, contribute, defineFacet, reportError, type SessionId } fr
 import { conversationId, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import {
 	type Api,
-	type AssistantMessage,
 	chord,
 	defineExtension,
 	type EntryRecord,
@@ -24,7 +23,12 @@ import {
 	WorkerBusy,
 	WorkerRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
-import { HarnessPlugins, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
+import {
+	HarnessPlugins,
+	type OpenHarness,
+	SessionHarness,
+	SessionSettings,
+} from "@earendil-works/pi-roam/v1/worker/harness";
 import { Namer } from "./own.ts";
 import { autoNamePlugin } from "./plugin.ts";
 import { buildTitleTranscript, firstMessageName, parseGeneratedSessionTitle, type Turn } from "./title.ts";
@@ -51,6 +55,7 @@ export default defineFacet((host) => {
 	contribute(host, autoNamePlugin.id("worker"), (self) => {
 		const session = self.registry(WorkerRuntime).value.session;
 		const settings = self.registry(SessionSettings);
+		const harness = self.registry(SessionHarness);
 		// A naming under way keeps the worker alive.
 		const busy = self.writable(0);
 		self.contribute(WorkerBusy, busy);
@@ -67,7 +72,7 @@ export default defineFacet((host) => {
 							busy.set(busy.value + 1);
 							// Read now: `models` is the harness's at this access.
 							const models = api.models;
-							void autoName(session, api, models, context)
+							void autoName(session, api, harness.value, models, context)
 								.catch((error: unknown) => {
 									// An unnamed session is better than a misleading name; a cancellation is no failure.
 									if (context.abortSignal?.aborted !== true)
@@ -90,28 +95,36 @@ export default defineFacet((host) => {
 });
 
 /** Names `session` from the conversation `api` reads, if it still has its first message's name (the file's head). */
-async function autoName(session: SessionId, api: RunEndApi, models: Models, context: Context): Promise<void> {
+async function autoName(
+	session: SessionId,
+	api: RunEndApi,
+	harness: OpenHarness | undefined,
+	models: Models,
+	context: Context,
+): Promise<void> {
 	const current = await chord(async (ctx) => (await ctx.get(Namer, { session })).name({}, ctx), context);
-	const { first, turns, last } = await readConversation(api, context);
+	const { first, turns } = await readConversation(api, context);
 	const expected = firstMessageName(first ?? "");
 	// Named by hand or already by us, or the first message's name hasn't landed yet: nothing to do now.
 	if (expected === "" || current !== expected) return;
-	if (last === undefined) return;
-	const model = models.getModel(last.provider, last.model);
-	if (model === undefined) return;
+	// The conversation's agent's model, as the harness asks `Models` for it: under its model provider's id (an
+	// answer's `provider` is pi-ai's provider, such as `anthropic`, which `Models` doesn't know).
+	const ref = (await (await harness?.durable.conversation(api.conversationId, context))?.agent(context))?.model;
+	if (ref === undefined) throw new Error("the conversation has no model");
+	const model = models.getModel(ref.provider, ref.modelId);
+	if (model === undefined) throw new Error(`no model ${ref.provider}/${ref.modelId} in the session's models`);
 	const transcript = buildTitleTranscript(turns);
 	if (transcript.trim() === "") return;
 	const title = await generateTitle(models, model, transcript);
 	await chord(async (ctx) => (await ctx.get(Namer, { session })).rename({ from: expected, to: title }, ctx), context);
 }
 
-/** The conversation's turns oldest first, its first input's said text, and its newest assistant message. */
+/** The conversation's turns oldest first, and its first input's said text. */
 async function readConversation(
 	api: RunEndApi,
 	context: Context,
-): Promise<{ first: string | undefined; turns: Turn[]; last: AssistantMessage | undefined }> {
+): Promise<{ first: string | undefined; turns: Turn[] }> {
 	let first: string | undefined;
-	let last: AssistantMessage | undefined;
 	const turns: Turn[] = [];
 	let cursor: Parameters<RunEndApi["entries"]>[2];
 	do {
@@ -125,7 +138,6 @@ async function readConversation(
 			}
 			for (const message of entry.model ?? []) {
 				if (message.role !== "assistant") continue;
-				last = message;
 				const text = message.content
 					.filter((block) => block.type === "text")
 					.map((block) => block.text)
@@ -135,7 +147,7 @@ async function readConversation(
 		}
 		cursor = page.next;
 	} while (cursor !== undefined);
-	return { first, turns, last };
+	return { first, turns };
 }
 
 /** Input entry `entry`'s said text: its user message's said block (as the sessions plugin reads it). */
