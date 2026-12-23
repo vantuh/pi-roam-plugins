@@ -442,3 +442,40 @@ html [data-transcript-step="note"] > * > [aria-hidden="true"]:first-child {
 html [data-transcript-step][data-status="failed"] > * > [aria-hidden="true"]:first-child {
 	--mark: var(--ctp-red);
 }
+
+/*
+ * pi-durable-agent's type scale (docs/theme.md): 15px for the body, the prose and the composer, prose at 1.625; 14px
+ * chrome stays Elanor's ui-secondary; 12px metadata at a regular weight (Elanor's tertiary is 550).
+ */
+html:root:root {
+	--semantic-typography-prose-primary-font-size: 15px;
+	--semantic-typography-prose-primary-line-height: 1.625;
+	--semantic-typography-ui-primary-font-size: 15px;
+	--semantic-typography-ui-tertiary-font-weight: 400;
+}
+
+/* Inline code as pi-durable-agent's: mono at 0.88em on a raised (surface0) chip with a soft frame. */
+html code[class*="inline-code-module_root"] {
+	padding: 1px 4px;
+	border: 1px solid var(--ctp-surface0);
+	font-size: 0.88em;
+}
+
+/*
+ * A fenced block as pi-durable-agent's code-block.tsx: sunken (crust) inside the soft frame every box wears, 12px mono
+ * at a relaxed line, 10px 12px inside. `data-code-snippet` is Elanor's CodeSnippet's own hook.
+ */
+html [data-code-snippet][data-variant="block"] {
+	border: 1px solid var(--ctp-surface0);
+	background: var(--ctp-crust);
+}
+
+html [data-code-snippet] code {
+	font-size: 12px;
+	line-height: 1.625;
+}
+
+html [data-code-snippet][data-variant="block"] pre {
+	padding-block: 10px;
+	padding-inline-start: 12px;
+}

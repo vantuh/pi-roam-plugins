@@ -8,6 +8,8 @@ surface1 frame that turns mauve while you write, Send a filled mauve square, Sto
 colour-coded as pi-durable-agent's: each icon on a tint of its colour, green when done, yellow for a call that changed a
 file (edit, write), pink for a thought, mauve while running, red when failed.
 
-A person's message spans the column, mantle with a 3px mauve stripe.
+Sizes and boxes follow pi-durable-agent's `docs/theme.md`: 15px body, prose and composer (prose at 1.625), 12px metadata
+at a regular weight. Inline code is 0.88em on a framed surface0 chip; a fenced block is crust in a soft frame, 12px
+mono. A person's message spans the column, mantle with a 3px mauve stripe.
 
 It has no settings and no agent tools: the web facet only loads `theme.module.css`.
