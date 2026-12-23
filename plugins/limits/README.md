@@ -5,11 +5,13 @@ meter at the end of the session composer's footer, after the figures (`5h ▬ 13
 windows in a popover above it. Owners only.
 
 - **Which provider.** The one that wrote the conversation's newest answer (`anthropic`, `opencode-go`, `kiro-acp`);
-  before any answer, or for another provider, a gauge icon opens the popover.
+  before any answer, the newest answer's provider of any conversation (kept in the page's `localStorage`); for another
+  provider, or before any reading at all, a gauge icon opens the popover.
 - **Popover.** Every signed-in provider's windows with their share and when they reset; the current provider framed.
   Refresh reads again. Under Anthropic, **Limit resets: N** is a link opening a sheet of the grants, unused first, each
   with **Use**, which asks again (a spend can't be undone).
-- **Refresh.** The page reads every five minutes and when the popover opens; the server keeps a reading four minutes
+- **Refresh.** The page shows its last reading (kept in `localStorage`) at once, reads again as the meter shows, and
+  every five minutes and when the popover opens; the server keeps a reading four minutes
   and skips a fresh read under 30 s old. A provider answering 429 is left alone five minutes and keeps its last reading.
 
 ## Where the tokens come from

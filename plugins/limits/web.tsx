@@ -40,6 +40,29 @@ const REFRESH_MS = 5 * 60_000;
 const NO_READ = [] as const;
 const VIEW = ["view"] as const;
 
+/**
+ * The newest reading and the newest answer's provider, kept in the page's storage: a new session's meter (no answer
+ * yet, its first read under way) shows them at once instead of the icon, and a reload keeps them too.
+ */
+const KEPT = "vantuh.limits.kept";
+type Kept = { result?: UsageResult; provider?: string };
+
+function kept(): Kept {
+	try {
+		return JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Kept;
+	} catch {
+		return {};
+	}
+}
+
+function keep(change: Kept): void {
+	try {
+		localStorage.setItem(KEPT, JSON.stringify({ ...kept(), ...change }));
+	} catch {
+		// No storage (private mode, full): the meter just waits for its read, as before.
+	}
+}
+
 /** The meter of the composer's conversation; nothing outside a session's composer. */
 function LimitsPart({ where }: ComposerButtonProps) {
 	const { session, conversation } = where;
@@ -58,15 +81,21 @@ function LimitsMeter({
 	const until = useUntil();
 	const hold = useHeld(Limits, {}, NO_READ);
 	const limits = hold.kind === "ready" ? hold.held.plain : undefined;
-	const provider = useNewestProvider(session, conversation);
-	const [result, setResult] = useState<UsageResult | undefined>(undefined);
+	const newest = useNewestProvider(session, conversation);
+	useEffect(() => {
+		if (newest !== undefined) keep({ provider: newest });
+	}, [newest]);
+	const provider = newest ?? kept().provider;
+	const [result, setResult] = useState<UsageResult | undefined>(() => kept().result);
 	const reading = useAction(limits);
 	const { overlap } = reading;
 	const read = useCallback(
 		(fresh: boolean) => {
 			if (limits === undefined) return;
 			void overlap((ctx) => limits.read(fresh ? { fresh } : {}, ctx)).then((answer) => {
-				if (answer.kind === "done") setResult(answer.value);
+				if (answer.kind !== "done") return;
+				setResult(answer.value);
+				keep({ result: answer.value });
 			});
 		},
 		[limits, overlap],
