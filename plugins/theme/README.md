@@ -6,7 +6,8 @@ sans, code uses JetBrains Mono when installed, corners are square, and a run's l
 · 1 step") is framed as pi-durable-agent frames a turn's activity. The composer's box is pi-durable-agent's too: crust behind a
 surface1 frame that turns mauve while you write, Send a filled mauve square, Stop a red tint. The steps view's marks are
 colour-coded as pi-durable-agent's: each icon on a tint of its colour, green when done, yellow for a call that changed a
-file (edit, write), pink for a thought, mauve while running, red when failed.
+file (edit, write), pink for a thought, mauve while running, red when failed. Chips (uploads, pastes, quotes, mentions) are square; a skill's mention chip is yellow, as pi-durable-agent's skill
+badge.
 
 Sizes and boxes follow pi-durable-agent's `docs/theme.md`: 15px body, prose and composer (prose at 1.625), 12px metadata
 at a regular weight. Inline code is 0.88em on a framed surface0 chip; a fenced block is crust in a soft frame, 12px

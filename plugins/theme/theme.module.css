@@ -609,3 +609,31 @@ html [data-composer-footer] {
 	--semantic-color-background-fill-ghost-neutral-hover: var(--ctp-crust);
 	--semantic-color-background-fill-ghost-neutral-active: var(--ctp-crust);
 }
+
+/*
+ * Chips square as pi-durable-agent's badges: an upload, a paste, a quote and every mention (a file, a skill, a person),
+ * in the transcript and in the composer. Elanor's soft chip is a pill (`radius-full`, kept round above for switches);
+ * its remove button's own rule is (0,3,0), so the children's selector outranks it.
+ */
+html [data-chip-kind],
+html:root [data-chip-kind][data-chip-kind] > *,
+html:root [data-chip-kind][data-chip-kind] > *::before {
+	border-radius: 0;
+}
+
+/*
+ * A skill's mention chip as pi-durable-agent's skill badge (web/src/transcript/turn/user-message.tsx, tone "warn"):
+ * yellow words and icon on a 15% yellow wash inside a 40% yellow frame. `data-mention-type` is the generic chip's own
+ * hook; a skill the agent can't read keeps Elanor's warning look.
+ */
+html [data-chip-kind="mention"][data-mention-type="pi.prompt.skill"]:not([data-mention-unavailable]) {
+	--chip-fill: color-mix(in srgb, var(--ctp-yellow) 15%, transparent);
+	--chip-fill-hover: color-mix(in srgb, var(--ctp-yellow) 22%, transparent);
+	--chip-fill-active: color-mix(in srgb, var(--ctp-yellow) 28%, transparent);
+	--chip-edge: color-mix(in srgb, var(--ctp-yellow) 40%, transparent);
+	color: var(--ctp-yellow);
+}
+
+html [data-chip-kind="mention"][data-mention-type="pi.prompt.skill"]:not([data-mention-unavailable]) > * {
+	color: inherit;
+}
