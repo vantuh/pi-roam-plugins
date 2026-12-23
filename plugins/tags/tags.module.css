@@ -1,0 +1,45 @@
+/* The tags' dots, the rail's Tags section and the tags sheet. */
+
+.dot {
+	display: inline-block;
+	flex: none;
+	inline-size: 0.625rem;
+	block-size: 0.625rem;
+	border-radius: 50%;
+	background: var(--tag-color);
+}
+
+.red {
+	--tag-color: var(--ctp-red, #d20f39);
+}
+.peach {
+	--tag-color: var(--ctp-peach, #fe640b);
+}
+.yellow {
+	--tag-color: var(--ctp-yellow, #df8e1d);
+}
+.green {
+	--tag-color: var(--ctp-green, #40a02b);
+}
+.teal {
+	--tag-color: var(--ctp-teal, #179299);
+}
+.blue {
+	--tag-color: var(--ctp-blue, #1e66f5);
+}
+.mauve {
+	--tag-color: var(--ctp-mauve, #8839ef);
+}
+.pink {
+	--tag-color: var(--ctp-pink, #ea76cb);
+}
+
+.label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-control-gap-large);
+}
+
+.group + .group {
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+}

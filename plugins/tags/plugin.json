@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.tags",
+	"version": "0.1.0",
+	"title": "Tags",
+	"description": "Your own colour tags on sessions: set them from a session's menu, see the tagged sessions grouped in the coding rail.",
+	"icon": "shapes",
+	"requires": ["pi.coding", "pi.sessions", "pi.preferences"]
+}
