@@ -490,6 +490,18 @@ html:root:root {
 	}
 }
 
+/*
+ * Phone, writing: the composer's dock keeps no room below itself while its field has the focus, so the field and its
+ * footer row stand right on the keyboard (6px, the composer's own padding). Pi Roam does this only when it sees the
+ * keyboard take room (`data-keyboard-up`); on iOS the dock kept its 24px or the home indicator's 34px safe area, which
+ * stays while the keyboard covers it, so the gap above the keyboard was too big.
+ */
+@media (pointer: coarse) and (not (any-pointer: fine)) {
+	html [data-main-foot]:has([data-composer] [data-composer-field]:focus-within) {
+		padding-block-end: 0;
+	}
+}
+
 /* Inline code as pi-durable-agent's: mono at 0.88em on a raised (surface0) chip with a soft frame. */
 html code[class*="inline-code-module_root"] {
 	padding: 1px 4px;
