@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.push",
+	"version": "0.1.0",
+	"title": "Push notifications",
+	"description": "Sends a Web Push notification to your phone or tablet (the Home Screen app) when a session's agent finishes, unless you watched it finish.",
+	"icon": "inbox",
+	"requires": ["pi.sessions", "pi.harness", "pi.preferences"]
+}
