@@ -15,10 +15,11 @@ import {
 	useHeld,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import { CodingRailRows, type RailRow } from "@earendil-works/pi-roam/v1/web/coding";
+import { CodingRailRows, CodingRailSections, type RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
 import { type ModalRouteProps, modalRouteView, openModalRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useLayoutEffect } from "react";
+import { AreaSwitch } from "./areas.tsx";
 import styles from "./colors.module.css";
 import { COLORS, type Color, ColorMark, colorOf } from "./colors.ts";
 import { Dashboard } from "./dashboard.tsx";
@@ -60,6 +61,10 @@ export default defineFacet((_host, self) => {
 				},
 			],
 		},
+	]);
+	// The areas switch: below Search (order 2).
+	self.contribute(CodingRailSections, [
+		{ slot: "header", part: projectsPlugin.id("areas"), order: 3, component: AreaSwitch },
 	]);
 	modalRouteView(self, { id: PickModalRoute, component: PickSheet, route: pickedRoute });
 	appView(self, { id: ProjectsApp, title: messages.message("app"), icon: FolderIcon, component: Dashboard });

@@ -15,6 +15,25 @@ Many projects at a glance: your own colour on each project, and a Projects dashb
 The coding rail's `CodingRailRows` gives a kind's rows their icon and menu items; Pi Roam's coding plugin gives one for
 sessions only, so the project kind (`pi.coding.project`) is free for this plugin's look.
 
+## Areas
+
+Top-level places (Work, Personal, Research) as roots of the coding rail, switched in one press.
+
+- **An area** is a project right below Pi whose own **Opens with** is Coding. The coding app roots its rail at the
+  highest place of the run opening with it, so once **Pi opens with another app** (Projects or Home), each area is a
+  root of its own: the rail shows only its tree, Pinned only its sessions, + New makes there.
+- **The switch** sits below Search in the rail's header (Elanor's segmented control, in a grey frame on the rail's
+  background): **All**, then each area as its icon (by name: work a briefcase, personal a home, Obsidian or research a
+  brain, else a folder); the pressed one shows its name too, filled with the theme's accent (mauve);
+  the rail's root is pressed; an area named Obsidian comes last. A press opens the session you were last on in that area (kept per person on this device), its start composer while
+  there is none; All opens Pi in Coding, the whole tree, at the last session you had there.
+- **Below Pi**, where Pi opens with the dashboard, anything but Pi itself (a session in Global, a thing) is handed to
+  Coding in place, so it never shows the dashboard.
+
+Set up: make the areas (New Project at Pi), Move… projects into them, set each area's Opens with to Coding (its
+Settings, Manage), then Pi's to Projects (Global's Settings, Manage). The compact rail shows no header sections, so no
+switch there.
+
 ## Dashboard
 
 The **Projects** app (`vantuh.projects.dashboard`): Home's tile beside Coding opens it (the tile is the onboarding's

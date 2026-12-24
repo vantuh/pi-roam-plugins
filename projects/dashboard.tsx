@@ -17,6 +17,7 @@ import {
 	type AppProps,
 	ErrorLine,
 	FolderIcon,
+	type Target,
 	useAction,
 	useHeld,
 	useLinks,
@@ -38,8 +39,9 @@ const SCREEN = { screen: "vantuh.projects.dashboard" } as const;
 /** Where something stands for the cards: the workspaces (sessions or places) it names, each counted once. */
 type Pointers = readonly (readonly WorkspaceId[])[];
 
-export function Dashboard(_props: AppProps) {
+export function Dashboard({ path, focus }: AppProps) {
 	const { t } = useMessages(messages);
+	useCodingBelowPi(path[0]?.workspace, focus);
 	const list = useSelection(AllProjects, { workspace: PI_WORKSPACE, ...SCREEN });
 	const waiting = useWaiting();
 	const { pointers: terminals, readers } = useRunningTerminals();
@@ -179,6 +181,18 @@ function ProjectCard({
 }
 
 const CHILDREN = ["children"] as const;
+
+/**
+ * Where Pi opens with the dashboard, everything below it that opens with nothing of its own (a session in Global, a
+ * thing) would show the dashboard too: anything but Pi itself is handed to the coding app in place.
+ */
+function useCodingBelowPi(pi: WorkspaceId | undefined, focus: Target | null): void {
+	const links = useLinks();
+	const elsewhere = focus !== null && !(focus.kind === "workspace" && focus.workspace === pi);
+	useEffect(() => {
+		if (elsewhere && focus !== null) links.replace(focus, IN_CODING);
+	}, [elsewhere, focus, links]);
+}
 
 /**
  * A card opens in the coding app: a link made in an app stays in that app (the dashboard, which draws no session), so

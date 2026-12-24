@@ -1,0 +1,96 @@
+/* The areas switch in the rail's header: Elanor's segmented control across the rail's width, on the rail's own
+ * background in a grey frame. Each area is its icon; the pressed one (the rail's root) grows to show its name too, filled
+ * with the selected colour (the theme's accent, mauve under Catppuccin). Doubled classes outrank Elanor's own rules
+ * whatever the stylesheets' order. */
+
+.areas.areas {
+	inline-size: 100%;
+	margin-block-start: var(--semantic-dimension-space-gap-x-small, 0.25rem);
+	padding: 2px;
+	gap: 2px;
+	background: transparent;
+	border: var(--semantic-dimension-border-width-default, 1px) solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.area.area {
+	flex: 1 1 0;
+	gap: var(--semantic-dimension-space-gap-x-small, 0.25rem);
+	min-inline-size: 0;
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	transition:
+		flex-grow 120ms ease-out,
+		background-color 120ms ease-out;
+}
+
+.area.area svg {
+	flex: none;
+	inline-size: 1.125rem;
+	block-size: 1.125rem;
+}
+
+.area.area:hover:not([data-pressed]) {
+	background: var(--semantic-color-background-fill-ghost-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+.area.area[data-pressed] {
+	flex-grow: 3;
+	background: var(--semantic-color-background-fill-selected);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+.label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.area:not([data-pressed]) .label {
+	display: none;
+}
+
+/* Switching: the coding app draws a new rail for the new root, so the switch mounts already switched; when it mounts
+ * with another area than it last showed, the new one grows into its fill and name while the old one shrinks back. */
+.areas[data-entering] .area[data-pressed] {
+	animation: area-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.areas[data-entering] .area[data-pressed] .label {
+	animation: label-in 260ms ease-out;
+}
+
+.areas[data-entering] .area[data-leaving] {
+	animation: area-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes area-in {
+	from {
+		flex-grow: 1;
+		background-color: transparent;
+		color: var(--semantic-color-text-secondary);
+	}
+}
+
+@keyframes label-in {
+	from {
+		opacity: 0;
+		transform: translateX(-0.375rem);
+	}
+}
+
+@keyframes area-out {
+	from {
+		flex-grow: 3;
+		background-color: var(--semantic-color-background-fill-selected);
+		color: var(--semantic-color-text-on-primary-fill);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.areas[data-entering] .area,
+	.areas[data-entering] .label {
+		animation: none;
+	}
+}

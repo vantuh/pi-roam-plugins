@@ -28,5 +28,7 @@ export const messages = projectsPlugin.messages({
 		unread: (count: number) => `${count} unread`,
 		quiet: "Nothing going on",
 		unavailable: "Can't be read",
+		areas: "Areas",
+		all: "All",
 	},
 });
