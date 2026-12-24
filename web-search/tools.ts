@@ -36,6 +36,7 @@ const FetchOutput = obj({
 	offset: int(),
 	total: int(),
 	nextOffset: opt(int()),
+	note: opt(str()),
 });
 
 /** The web tools, built on `web` (the worker's shared one; a test's own). */

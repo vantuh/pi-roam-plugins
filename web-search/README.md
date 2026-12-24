@@ -7,14 +7,22 @@ Gives a session's agents two tools, offered to the model directly under the name
   refuses or can't be reached, Exa's hosted MCP server (`https://mcp.exa.ai/mcp`) last. None needs an account;
   `EXA_API_KEY` in Pi's environment raises Exa's free rate (sent as `x-api-key`).
 - **`web_fetch({ url, offset?, maxChars? })`**: a page's main content as Markdown, after pi-durable-agent's
-  `fetch_content` (itself from pi-web-access): linkedom, then Readability, then Turndown, links made absolute first and
-  inline `data:` images replaced by their alt. Menus, sidebars and footers are left out before Readability reads the
-  page; when Readability leaves out the start of the page's `<main>` (it keeps one of many `<section>`s, as on MDN) or
-  most of it, the `<main>` is taken instead, and a page with no article at all gives its whole body. The charset comes
-  from a BOM, then `Content-Type`, then a `<meta>`, else UTF-8. At most 40 000 characters a call and never past the
-  harness's 50 KiB and 2000 lines: the answer ends with the `offset` to read on from, and reading on asks the site only
-  once (a 15-minute cache). Text, Markdown and JSON come as they are; other types are refused before the body is read,
-  a body over 5 MB is refused, 30 s timeout.
+  `fetch_content` and pi-web-access's `extract.ts`:
+  - Markdown is asked for first (`Accept: text/markdown`: many docs sites answer it, Cloudflare's and React's among
+    them); a short Markdown answer is asked again as a browser asks, and the longer one is kept.
+  - HTML: linkedom, then Readability, then Turndown, links made absolute and inline `data:` images replaced by their
+    alt; menus, sidebars and footers are left out first. When Readability keeps under 500 characters, under half the
+    page's visible text, or leaves out the opening paragraph of the page's `<main>` (it keeps one of many `<section>`s,
+    as on MDN), Defuddle's article is taken if it has half again as much text or that opening; with no article at all,
+    the page's `<main>` or whole body. A result that still looks short carries a note (built by JavaScript, or only
+    part of the visible text).
+  - Cloudflare's bot check ("Just a moment…") is refused plainly instead of read as the page.
+  - The charset comes from a BOM, then `Content-Type`, then a `<meta>`, else UTF-8.
+  - At most 40 000 characters a call and never past the harness's 50 KiB and 2000 lines: the answer ends with the
+    `offset` to read on from, and reading on asks the site only once (a 15-minute cache). Text, Markdown and JSON come
+    as they are; other types are refused before the body is read, a body over 5 MB is refused, 30 s timeout.
+  - linkedom and Defuddle are imported as their self-contained builds (`linkedom/worker`, `defuddle`): their package
+    entries require the optional `canvas` addon, which Pi's bundler can't resolve.
 
 Scripts may call both too (`tools.web_search(...)`): they answer `{ query, source, results }` and
 `{ url, title?, text, offset, total, nextOffset? }`.

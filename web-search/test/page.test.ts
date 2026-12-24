@@ -36,20 +36,25 @@ const ARTICLE = `<!doctype html><html><head><title>  Docs &amp;
 <footer>© 2026 Footer</footer></body></html>`;
 
 /** A fake web: `pages` by path, each a body and its headers; anything else is a 404. */
-function web(pages: Record<string, { body: BodyInit; headers?: Record<string, string>; status?: number }>) {
+type Served = { body: BodyInit; headers?: Record<string, string>; status?: number };
+function web(pages: Record<string, Served | ((accept: string) => Served)>) {
 	const calls: string[] = [];
-	const fetch = (async (url: string | URL | Request) => {
+	const accepts: string[] = [];
+	const fetch = (async (url: string | URL | Request, init?: RequestInit) => {
 		calls.push(String(url));
-		const found = pages[new URL(String(url)).pathname];
+		const accept = (init?.headers as Record<string, string> | undefined)?.accept ?? "";
+		accepts.push(accept);
+		const entry = pages[new URL(String(url)).pathname];
+		const found = typeof entry === "function" ? entry(accept) : entry;
 		if (found === undefined) return new Response("no", { status: 404, statusText: "Not Found" });
 		return new Response(found.body, { status: found.status ?? 200, headers: found.headers ?? {} });
 	}) as typeof globalThis.fetch;
-	return { fetch, calls };
+	return { fetch, calls, accepts };
 }
 const html = (body: BodyInit) => ({ body, headers: { "content-type": "text/html; charset=utf-8" } });
 
-test("HTML: the article as Markdown, links absolute, code fenced, inline images as their alt, chrome left out", () => {
-	const { title, markdown } = fromHtml(ARTICLE, "https://site.example/docs/start");
+test("HTML: the article as Markdown, links absolute, code fenced, inline images as their alt, chrome left out", async () => {
+	const { title, markdown } = await fromHtml(ARTICLE, "https://site.example/docs/start");
 	assert.equal(title, "Docs & more");
 	assert.match(markdown, /Getting started/);
 	assert.match(markdown, /`npm i thing`/);
@@ -60,14 +65,14 @@ test("HTML: the article as Markdown, links absolute, code fenced, inline images 
 	assert.doesNotMatch(markdown, /Home|About|alert|Footer|base64/);
 });
 
-test("HTML with no article: the whole body, menus and footer left out, instead of nothing", () => {
+test("HTML with no article: the whole body, menus and footer left out, instead of nothing", async () => {
 	const page = `<html><head><title>App</title></head><body><nav>Menu</nav><div><h2>Price list</h2><span>Tea: 2 €</span></div><footer>Foot</footer></body></html>`;
-	const { title, markdown } = fromHtml(page, "https://shop.example/");
+	const { title, markdown } = await fromHtml(page, "https://shop.example/");
 	assert.equal(title, "App");
 	assert.match(markdown, /Price list/);
 	assert.match(markdown, /Tea: 2 €/);
 	assert.doesNotMatch(markdown, /Menu|Foot/);
-	assert.deepEqual(fromHtml("<html><body><script>x()</script></body></html>", "https://x.example/").markdown, "");
+	assert.equal((await fromHtml("<html><body><script>x()</script></body></html>", "https://x.example/")).markdown, "");
 });
 
 test("addresses: a bare host gets https, the fragment goes, other schemes are refused", () => {
@@ -125,6 +130,50 @@ test("charsets: the Content-Type's, a <meta>'s, a BOM over both, unknown labels 
 	const pages = createPageReader({ fetch: w.fetch });
 	for (const path of ["/header", "/meta", "/bom", "/unknown"])
 		assert.match((await pages.read(`https://c.example${path}`)).markdown, /Привіт/, path);
+});
+
+test("Markdown is asked for first; short Markdown is asked again as a browser asks, and the longer one is kept", async () => {
+	const long = `# Guide\n\n${"Real docs text. ".repeat(60)}`;
+	const w = web({
+		"/docs": (accept) =>
+			accept.startsWith("text/markdown")
+				? { body: long, headers: { "content-type": "text/markdown; charset=utf-8" } }
+				: html(ARTICLE),
+		"/stub": (accept) =>
+			accept.startsWith("text/markdown")
+				? { body: "# Stub", headers: { "content-type": "text/markdown" } }
+				: html(ARTICLE),
+	});
+	const pages = createPageReader({ fetch: w.fetch });
+	const docs = await pages.read("https://d.example/docs");
+	assert.equal(docs.title, "Guide");
+	assert.equal(w.calls.length, 1, "full Markdown: one request");
+	const stub = await pages.read("https://d.example/stub");
+	assert.match(stub.markdown, /Getting started/, "the HTML had more");
+	assert.equal(w.calls.length, 3);
+	assert.match(w.accepts[2]!, /^text\/html/);
+});
+
+test("Cloudflare's bot check is refused plainly, not read as the page", async () => {
+	const challenge = `<html><head><title>Just a moment...</title></head><body><script>window._cf_chl_opt={}</script><script src="/cdn-cgi/challenge-platform/x.js"></script></body></html>`;
+	const w = web({
+		"/cf": html(challenge),
+		"/hdr": {
+			...html("<html><body>x</body></html>"),
+			headers: { "content-type": "text/html", "cf-mitigated": "challenge" },
+		},
+	});
+	const pages = createPageReader({ fetch: w.fetch });
+	await assert.rejects(pages.read("https://cf.example/cf"), /Cloudflare's bot check/);
+	await assert.rejects(pages.read("https://cf.example/hdr"), /Cloudflare's bot check/);
+});
+
+test("a page built by scripts says so beside what little it had", async () => {
+	const app = `<html><head><title>App</title></head><body><div id="root">Loading…</div><script src="/app.js"></script></body></html>`;
+	const w = web({ "/app": html(app) });
+	const page = await createPageReader({ fetch: w.fetch }).read("https://a.example/app");
+	assert.match(page.note ?? "", /builds its text with JavaScript/);
+	assert.match(partText(pagePart(page, 0, CHARS_MAX)), /\[The page builds its text with JavaScript/);
 });
 
 test("a body over 5 MB is refused, not read in part", async () => {
