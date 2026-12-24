@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.web-search",
+	"version": "0.1.0",
+	"title": "Web search",
+	"icon": "public",
+	"description": "Gives agents web_search (DuckDuckGo, then Bing, then Exa; no account needed) and web_fetch (a web page's text as Markdown), each switchable per place.",
+	"requires": ["pi.harness"]
+}
