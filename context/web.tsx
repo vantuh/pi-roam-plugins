@@ -19,7 +19,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./context.module.css";
 import { messages } from "./messages.ts";
 import { type Breakdown, ContextBreakdown, type Part } from "./own.ts";
@@ -48,6 +48,7 @@ function ContextFigure({ session, conversation }: { session: SessionId; conversa
 	const newest = useNewestEntry(session, conversation);
 	const size = useContextWindow(session, conversation);
 	const popup = usePopup();
+	const focus = useRef<HTMLDivElement>(null);
 	const { overlap } = useAction(reader);
 	const [data, setData] = useState<Breakdown | null>(null);
 	useEffect(() => {
@@ -80,7 +81,8 @@ function ContextFigure({ session, conversation }: { session: SessionId; conversa
 				</Popover.Trigger>
 				<Popover.Portal>
 					<Popover.Positioner align="center" side="top" sideOffset={4}>
-						<Popover.Popup className={styles.popup}>
+						{/* The popup itself takes the focus as it opens: no fold row looks chosen before the reader chose one. */}
+						<Popover.Popup className={styles.popup} initialFocus={focus} ref={focus}>
 							<Detail data={data} share={share} size={size} />
 						</Popover.Popup>
 					</Popover.Positioner>
