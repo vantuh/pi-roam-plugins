@@ -5,7 +5,15 @@
 
 import { arr, described, int, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { type DirectTool, defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { createPageReader, type PageReader, PageUnavailable } from "./page.ts";
+import {
+	CHARS_MAX,
+	createPageReader,
+	OUTPUT_LIMITS,
+	type PageReader,
+	PageUnavailable,
+	pagePart,
+	partText,
+} from "./page.ts";
 import { SOURCE_NAMES } from "./results.ts";
 import { createWebSearch, QUERY_MAX, SearchUnavailable, type WebSearch } from "./search.ts";
 
@@ -17,9 +25,7 @@ const WEB: { readonly search: WebSearch; readonly pages: PageReader } = {
 
 const RESULTS_DEFAULT = 8;
 const RESULTS_MAX = 20;
-const CHARS_DEFAULT = 20_000;
 const CHARS_MIN = 1000;
-const CHARS_MAX = 100_000;
 
 const SearchRow = obj({ url: str(), title: str(), snippet: opt(str()) });
 const SearchOutput = obj({ query: str(), source: str(), results: arr(SearchRow) });
@@ -95,21 +101,24 @@ function fetchTool(pages: PageReader): DirectTool {
 		name: "web_fetch",
 		direct: true,
 		description:
-			"Opens a web page (http or https) and answers its text as Markdown: headings, lists, links with their " +
-			`addresses, code blocks; scripts, menus and page chrome left out. Long pages come in parts of \`maxChars\` ` +
-			`(default ${CHARS_DEFAULT}): the answer ends with the \`offset\` to read on from, and reading on asks the site ` +
-			"only once (a 15-minute cache). Plain text, JSON and other text files come as they are; PDFs, images and other " +
-			"files are refused (download them with a shell command). Pages that need a login or build their text with " +
-			"scripts may come back nearly empty.",
+			"Opens one public web page (http or https) and answers its main content as Markdown (the article, not the " +
+			"menus, ads or page chrome), with links made absolute. A long page is cut short: the answer ends with the " +
+			"`offset` to call again with, and reading on asks the site only once (a 15-minute cache). Plain text, Markdown " +
+			"and JSON come as they are; PDFs, images and other files are refused (download them with a shell command). A " +
+			"page built by JavaScript or behind a login may have no readable text. For current facts, web_search first.",
+		outputLimits: OUTPUT_LIMITS,
 		parameters: obj({
-			url: described(str({ min: 1, max: 4000 }), "The page's address (from web_search, the person, or a link)."),
+			url: described(
+				str({ min: 1, max: 4000 }),
+				"The http(s) page to read (from web_search, the person, or a link).",
+			),
 			offset: opt(
-				described(int({ min: 0 }), "Where to start in the page's text: the `offset` a previous part ended with."),
+				described(int({ min: 0 }), "Character offset into the Markdown, to continue a page that was cut short."),
 			),
 			maxChars: opt(
 				described(
 					int({ min: CHARS_MIN, max: CHARS_MAX }),
-					`The most characters to answer (default ${CHARS_DEFAULT}, up to ${CHARS_MAX}).`,
+					`The most characters to answer (default and most ${CHARS_MAX}).`,
 				),
 			),
 		}),
@@ -118,42 +127,14 @@ function fetchTool(pages: PageReader): DirectTool {
 		execute: async ({ url, offset, maxChars }, _api, context) => {
 			try {
 				const page = await pages.read(url, context.abortSignal);
-				const from = Math.min(offset ?? 0, page.text.length);
-				const to = Math.min(from + (maxChars ?? CHARS_DEFAULT), page.text.length);
-				const part = page.text.slice(from, to);
-				const value = {
-					url: page.url,
-					...(page.title === undefined ? {} : { title: page.title }),
-					text: part,
-					offset: from,
-					total: page.text.length,
-					...(to < page.text.length ? { nextOffset: to } : {}),
-				};
-				return { output: [{ type: "text" as const, text: fetchText(value, page.cut) }], structuredOutput: value };
+				const part = pagePart(page, offset ?? 0, maxChars ?? CHARS_MAX);
+				return { output: [{ type: "text" as const, text: partText(part) }], structuredOutput: { ...part } };
 			} catch (error) {
 				if (error instanceof PageUnavailable) return failed(error.message);
 				throw error;
 			}
 		},
 	});
-}
-
-function fetchText(
-	page: { url: string; title?: string; text: string; offset: number; total: number; nextOffset?: number },
-	cut: boolean,
-): string {
-	const head = [page.title === undefined ? undefined : `# ${page.title}`, `URL: ${page.url}`]
-		.filter((line) => line !== undefined)
-		.join("\n");
-	const body = page.text === "" ? "(The page has no text to read.)" : page.text;
-	const where =
-		page.nextOffset !== undefined
-			? `[Characters ${page.offset}–${page.nextOffset} of ${page.total}. More: web_fetch with offset ${page.nextOffset}.]`
-			: page.offset > 0
-				? `[Characters ${page.offset}–${page.total} of ${page.total}: the end of the page.]`
-				: undefined;
-	const tail = cut ? "[The page is larger than 5 MB: its end was not read.]" : undefined;
-	return [head, body, where, tail].filter((part) => part !== undefined).join("\n\n");
 }
 
 function failed(text: string) {
