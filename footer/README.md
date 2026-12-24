@@ -16,4 +16,9 @@ others keep their places. The selectors are the transcript's `data-` marks (`dat
 `data-composer-figures`, `data-figure`) and the providers' `data-providers-picker`: a change of those in Pi Roam shows
 here as the built-in order again.
 
+In a composer wider than 64rem the middle stands at the row's very centre instead, whatever the start and the end
+hold: the cache figure takes a fixed width centred on the row, tok/s ends a gap before it and the context starts a gap
+after it (out of the flow, so nothing else moves). Narrower, the middle could reach the start, and the automatic margins
+above stay.
+
 The cache figure's popover opens centred over the figure, as the context's and the branch's do.
