@@ -1,0 +1,87 @@
+/*
+ * The split Send while the agent works: the mode's name beside the arrow, and the menu's chevron, filled with the
+ * accent as pi-durable-agent's (the theme maps Elanor's primary fill to mauve, its text on it to crust). Last in the
+ * row: Stop stands before it (the part's entry is `display: contents`, so the split is the flex item).
+ */
+.split {
+	--fill: var(--semantic-color-background-fill-primary);
+
+	order: 1;
+	display: inline-flex;
+	align-items: stretch;
+	block-size: var(--semantic-dimension-size-medium);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-on-primary-fill);
+	overflow: hidden;
+}
+
+.send,
+.more {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small, 0.25rem);
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.send {
+	padding-inline: 0.5rem 0.625rem;
+	background: var(--fill);
+}
+
+.more {
+	justify-content: center;
+	inline-size: 1.5rem;
+	border-inline-start: var(--semantic-dimension-border-width-default) solid
+		color-mix(in srgb, currentColor 30%, transparent);
+	background: var(--fill);
+}
+
+.send > svg,
+.more > svg {
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+}
+
+.send:hover:not(:disabled),
+.more:hover,
+.more[data-popup-open] {
+	background: var(--semantic-color-background-fill-primary-hover);
+}
+
+.send:disabled {
+	cursor: default;
+	opacity: 0.4;
+}
+
+.menu.menu {
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.item {
+	display: flex;
+	flex-direction: column;
+}
+
+.line {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.blank {
+	display: inline-block;
+	inline-size: var(--semantic-dimension-size-icon);
+}
+
+/*
+ * The built-in Send goes while the split one shows (Send's own menu with it); Stop stays, before the split one.
+ * Unlayered attribute rules: they win over Elanor's layered ones.
+ */
+[data-composer-field]:has([data-vantuh-send-modes]) [data-composer-send] {
+	display: none;
+}

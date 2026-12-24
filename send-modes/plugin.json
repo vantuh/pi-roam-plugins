@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.send-modes",
+	"version": "0.1.0",
+	"title": "Send modes",
+	"icon": "send",
+	"description": "While the agent works, Send grows into Steer, Queue or Interrupt with a menu to pick: steer the run, queue the message until it ends, or stop it and send.",
+	"requires": ["pi.transcript", "pi.sessions"]
+}
