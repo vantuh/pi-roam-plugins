@@ -1,7 +1,20 @@
 // `Limits {}` on the server: every provider's usage windows, for the Pi's owners. Tokens stay on the server: the page
 // gets only shares and reset times. Data only: every facet imports it.
 
-import { arr, bool, method, nul, num, obj, opt, Server, type Static, str, union } from "@earendil-works/pi-roam/v1";
+import {
+	arr,
+	bool,
+	method,
+	nul,
+	num,
+	obj,
+	oneOf,
+	opt,
+	Server,
+	type Static,
+	str,
+	union,
+} from "@earendil-works/pi-roam/v1";
 import { limitsPlugin } from "./plugin.ts";
 
 /** One rate-limit window: the share of its limit used (0 to 100) and, when the provider says, when it resets. */
@@ -70,3 +83,10 @@ const READERS: Readonly<Record<string, string>> = {
 export function readerFor(provider: string | undefined): string | undefined {
 	return provider === undefined ? undefined : READERS[provider];
 }
+
+/** Where the limits show: rings at the rail's foot, or a meter in the composer's footer. */
+export const Look = oneOf("rail", "composer");
+export type Look = Static<typeof Look>;
+
+/** The person's pick of where the limits show. */
+export const LimitsLook = limitsPlugin.preference("look", { version: 1, schema: Look, default: "rail" });

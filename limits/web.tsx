@@ -24,49 +24,72 @@ import {
 	useSheet,
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
+import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
+import {
+	PreferenceChoice,
+	type PreferenceControlProps,
+	preferenceView,
+	usePreference,
+} from "@earendil-works/pi-roam/v1/web/preferences";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { type Bucket, Limits, type ProviderUsage, type ResetGrant, readerFor, type UsageResult } from "./contract.ts";
+import {
+	type Bucket,
+	Limits,
+	LimitsLook,
+	type Look,
+	type ProviderUsage,
+	type ResetGrant,
+	readerFor,
+	type UsageResult,
+} from "./contract.ts";
+import { keep, kept } from "./kept.ts";
 import styles from "./limits.module.css";
 import { messages, SHORT } from "./messages.ts";
 import { limitsPlugin } from "./plugin.ts";
+import { Rings } from "./rings.tsx";
 
 export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "footer", part: limitsPlugin.id("meter"), component: LimitsPart });
+	// The rings: a rail section drawing nothing in place, only into the rail's foot (`rings.tsx`).
+	self.contribute(CodingRailSections, [
+		{ slot: "body", part: limitsPlugin.id("rings"), order: 1001, component: Rings },
+	]);
+	preferenceView(self, {
+		preference: LimitsLook,
+		title: messages.message("look"),
+		group: messages.message("group"),
+		description: messages.message("lookLine"),
+		component: LookRow,
+	});
 	self.contribute(Translations, messages.translations);
 });
+
+const LOOKS: readonly Look[] = ["rail", "composer"];
+
+function LookRow(named: PreferenceControlProps) {
+	const [look, set] = usePreference(LimitsLook);
+	const { t } = useMessages(messages);
+	return (
+		<PreferenceChoice
+			data={{ "data-preference-choice": LimitsLook.name }}
+			onPick={set}
+			options={LOOKS.map((value) => ({ value, label: t(value) }))}
+			value={look}
+			{...named}
+		/>
+	);
+}
 
 const REFRESH_MS = 5 * 60_000;
 const NO_READ = [] as const;
 const VIEW = ["view"] as const;
 
-/**
- * The newest reading and the newest answer's provider, kept in the page's storage: a new session's meter (no answer
- * yet, its first read under way) shows them at once instead of the icon, and a reload keeps them too.
- */
-const KEPT = "vantuh.limits.kept";
-type Kept = { result?: UsageResult; provider?: string };
-
-function kept(): Kept {
-	try {
-		return JSON.parse(localStorage.getItem(KEPT) ?? "{}") as Kept;
-	} catch {
-		return {};
-	}
-}
-
-function keep(change: Kept): void {
-	try {
-		localStorage.setItem(KEPT, JSON.stringify({ ...kept(), ...change }));
-	} catch {
-		// No storage (private mode, full): the meter just waits for its read, as before.
-	}
-}
-
-/** The meter of the composer's conversation; nothing outside a session's composer. */
+/** The meter of the composer's conversation; nothing outside a session's composer, or with the rings picked. */
 function LimitsPart({ where }: ComposerButtonProps) {
+	const [look] = usePreference(LimitsLook);
 	const { session, conversation } = where;
-	if (session === undefined || conversation === undefined) return null;
+	if (look !== "composer" || session === undefined || conversation === undefined) return null;
 	return <LimitsMeter conversation={conversation} session={session} />;
 }
 

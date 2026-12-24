@@ -1,8 +1,18 @@
 # Usage limits
 
-Ported from pi-durable-agent's `usage-limits` extension. Shows the five-hour limit of a conversation's provider as a
-meter at the end of the session composer's footer, after the figures (`5h ▬ 13%`, warning above 70%, negative above 90%), and every provider's
-windows in a popover above it. Owners only.
+Ported from pi-durable-agent's `usage-limits` extension. Shows the providers' limits in one of two looks, picked in
+Your settings (Usage limits, **Where they show**; a person's own preference, `vantuh.limits.look`). Owners only.
+
+- **Sidebar rings** (the default): a ring per provider at the foot of the coding rail, between Collapse and Inbox: its
+  tightest window's share (a single model's window, `7 days Opus`, aside), amber from 70%, red from 90%; hovering one
+  shows a card with every window and when it resets. The rail's foot has no slot: a rail section that draws nothing in
+  place portals the rings into `[data-coding-rail-foot]` and CSS `order` places them. Look and mount copied from
+  Mayhopar's [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi) `limits` plugin.
+- **Composer meter**: the five-hour limit of a conversation's provider as a meter at the end of the session composer's
+  footer, after the figures (`5h ▬ 13%`, warning above 70%, negative above 90%), and every provider's windows in a
+  popover above it.
+
+The look not picked reads nothing. For the composer meter:
 
 - **Which provider.** The one that wrote the conversation's newest answer (`anthropic`, `opencode-go`, `kiro-acp`);
   before any answer, the newest answer's provider of any conversation (kept in the page's `localStorage`); for another

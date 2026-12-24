@@ -8,8 +8,9 @@
 
 import { defineFacet, invalid } from "@earendil-works/pi-roam/v1";
 import { admitOwner, createModels, defaultProviderAuthContext } from "@earendil-works/pi-roam/v1/server";
+import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { ModelProviderTypes } from "@earendil-works/pi-roam/v1/server/providers";
-import { GRANT_ID, Limits, type ProviderUsage, type UsageResult } from "./contract.ts";
+import { GRANT_ID, Limits, LimitsLook, type ProviderUsage, type UsageResult } from "./contract.ts";
 import { PiAuthFile } from "./pi-auth.ts";
 import { collect, PROVIDERS, type ResolveAuth, spendAnthropicReset } from "./readers.ts";
 
@@ -18,7 +19,9 @@ const MIN_FRESH_MS = 30_000;
 const BACKOFF_MS = 5 * 60_000;
 const READ_TIMEOUT_MS = 30_000;
 
-export default defineFacet((host) => {
+export default defineFacet((host, self) => {
+	// The person's pick of where the limits show: stored only once declared here.
+	self.contribute(Preferences, [LimitsLook]);
 	host.serve(
 		Limits,
 		(_params, _principal, _admitted, self) => {

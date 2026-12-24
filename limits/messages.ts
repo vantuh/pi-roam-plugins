@@ -34,6 +34,15 @@ export const messages = limitsPlugin.messages({
 		confirmTitle: "Use this reset?",
 		confirmText: (label: string) => `${label}. It refills your limits now and can't be undone.`,
 		confirm: "Yes, use it",
+		ringName: (provider: string, summary: string) => `${provider} limits used: ${summary}`,
+		updated: (ms: number) => (ms < 60_000 ? "Updated just now" : `Updated ${span(ms)} ago`),
+		group: "Usage limits",
+		look: "Where they show",
+		lookLine:
+			"Rings at the foot of the sidebar, every provider at once; or a meter in the composer's footer, the conversation's provider.",
+		rail: "Sidebar rings",
+		composer: "Composer meter",
+		left: (ms: number) => `↺ ${span(ms)}`,
 	},
 });
 
