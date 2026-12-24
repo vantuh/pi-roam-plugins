@@ -105,8 +105,10 @@ function fetchTool(pages: PageReader): DirectTool {
 			"Opens one public web page (http or https) and answers its main content as Markdown (the article, not the " +
 			"menus, ads or page chrome), with links made absolute. A long page is cut short: the answer ends with the " +
 			"`offset` to call again with, and reading on asks the site only once (a 15-minute cache). Plain text, Markdown " +
-			"and JSON come as they are; PDFs, images and other files are refused (download them with a shell command). A " +
-			"page built by JavaScript or behind a login may have no readable text. For current facts, web_search first.",
+			"and JSON come as they are; a PDF as its text, page by page. A GitHub repository or folder address gives its " +
+			"description, file list and README; a GitHub file address gives the file raw. Images, archives and other files " +
+			"are refused (download them with a shell command). A page built by JavaScript or behind a login may have no " +
+			"readable text. For current facts, web_search first.",
 		outputLimits: OUTPUT_LIMITS,
 		parameters: obj({
 			url: described(

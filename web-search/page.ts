@@ -15,6 +15,8 @@ import DefuddleBuild from "defuddle";
 // The self-contained build: the package entry requires the optional `canvas` addon, which Pi's bundler cannot resolve.
 import { parseHTML } from "linkedom/worker";
 import TurndownService from "turndown";
+import { createGitHubReader, GitHubBinary } from "./github.ts";
+import { looksLikePdf, PDF_BYTES_MAX, pdfText } from "./pdf.ts";
 import { USER_AGENT } from "./search.ts";
 
 /**
@@ -54,18 +56,31 @@ export class PageUnavailable extends Error {
  */
 export type Page = { readonly url: string; readonly title: string; readonly markdown: string; readonly note?: string };
 
-export type PageDeps = { readonly fetch?: typeof globalThis.fetch; readonly now?: () => number };
+export type PageDeps = {
+	readonly fetch?: typeof globalThis.fetch;
+	readonly now?: () => number;
+	/** GitHub's API token (by default `GITHUB_TOKEN`, `GH_TOKEN`, then `gh auth token`). */
+	readonly gitHubToken?: () => Promise<string | undefined>;
+};
 
 export type PageReader = { read(url: string, signal?: AbortSignal): Promise<Page & { readonly cached: boolean }> };
 
-export function createPageReader({ fetch: fetchImpl = globalThis.fetch, now = Date.now }: PageDeps = {}): PageReader {
+export function createPageReader({
+	fetch: fetchImpl = globalThis.fetch,
+	now = Date.now,
+	gitHubToken,
+}: PageDeps = {}): PageReader {
+	const gitHub = createGitHubReader({
+		fetch: fetchImpl,
+		...(gitHubToken === undefined ? {} : { token: gitHubToken }),
+	});
 	const cache = new Map<string, { at: number; page: Page }>();
 	return {
 		async read(asked, signal) {
 			const url = pageUrl(asked);
 			const hit = cache.get(url);
 			if (hit !== undefined && now() - hit.at < CACHE_MS) return { ...hit.page, cached: true };
-			const page = await fetchPage(fetchImpl, url, signal);
+			const page = (await fromGitHub(gitHub, url, signal)) ?? (await fetchPage(fetchImpl, url, signal));
 			cache.set(url, { at: now(), page });
 			if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
 			return { ...page, cached: false };
@@ -87,6 +102,34 @@ export function pageUrl(asked: string): string {
 		throw new PageUnavailable(`web_fetch opens http and https pages only, not ${url.protocol} addresses.`);
 	url.hash = "";
 	return url.href;
+}
+
+/** A github.com repository, folder or file read through GitHub (see `github.ts`); none: read it as a page. */
+async function fromGitHub(
+	gitHub: ReturnType<typeof createGitHubReader>,
+	url: string,
+	signal: AbortSignal | undefined,
+): Promise<Page | undefined> {
+	try {
+		const found = await gitHub.read(url, signal ?? new AbortController().signal);
+		if (found === undefined) return undefined;
+		if ("bytes" in found) return pdfPage(found.url, found.bytes);
+		return { url: found.url, title: found.title, markdown: collapse(found.markdown) };
+	} catch (error) {
+		if (error instanceof GitHubBinary) throw new PageUnavailable(error.message);
+		if (signal?.aborted) throw new PageUnavailable("Opening the page was cancelled.", { cause: error });
+		return undefined;
+	}
+}
+
+/** A PDF's text as a page. */
+async function pdfPage(url: string, bytes: Uint8Array): Promise<Page> {
+	try {
+		const { title, markdown, note } = await pdfText(bytes, url);
+		return { url, title, markdown: collapse(markdown), ...(note === undefined ? {} : { note }) };
+	} catch (error) {
+		throw new PageUnavailable(`${url} is a PDF that could not be read (${reason(error)}).`, { cause: error });
+	}
 }
 
 async function fetchPage(
@@ -135,10 +178,20 @@ async function fetchOnce(
 	const isHtml = type === "text/html" || type === "application/xhtml+xml";
 	// A page served without a content type is read as text rather than refused.
 	const isText = type === "" || isHtml || type.startsWith("text/") || /json|xml|yaml|javascript/.test(type);
+	// A PDF, or a download that may be one (served as bytes under a .pdf name): read for its text.
+	if (
+		type === "application/pdf" ||
+		(/octet-stream|x-download|force-download/.test(type) && /\.pdf$/i.test(new URL(finalUrl).pathname))
+	) {
+		const bytes = res.body === null ? new Uint8Array() : await readBody(res.body, PDF_BYTES_MAX);
+		if (bytes === undefined) throw new PageUnavailable(`${finalUrl} is a PDF larger than 20 MB: not read.`);
+		if (!looksLikePdf(bytes)) throw new PageUnavailable(`${finalUrl} was served as a PDF but is none.`);
+		return { kind: "other", page: await pdfPage(finalUrl, bytes) };
+	}
 	if (!isText) {
 		await discard(res);
 		throw new PageUnavailable(
-			`${finalUrl} is no text page (${type}). PDFs, images and other files: download them with a shell command.`,
+			`${finalUrl} is no text page (${type}). Images, archives and other files: download them with a shell command.`,
 		);
 	}
 	const body = res.body === null ? new Uint8Array() : await readBody(res.body);
@@ -304,7 +357,7 @@ async function discard(res: Response): Promise<void> {
 }
 
 /** The body, or undefined once it passes the cap: reading stops there instead of buffering the rest. */
-async function readBody(body: ReadableStream<Uint8Array>): Promise<Uint8Array | undefined> {
+async function readBody(body: ReadableStream<Uint8Array>, max = BODY_MAX): Promise<Uint8Array | undefined> {
 	const reader = body.getReader();
 	const chunks: Uint8Array[] = [];
 	let size = 0;
@@ -312,7 +365,7 @@ async function readBody(body: ReadableStream<Uint8Array>): Promise<Uint8Array | 
 		const { done, value } = await reader.read();
 		if (done) return Buffer.concat(chunks, size);
 		size += value.length;
-		if (size > BODY_MAX) {
+		if (size > max) {
 			await reader.cancel().catch(() => {});
 			return undefined;
 		}

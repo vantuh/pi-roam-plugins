@@ -106,7 +106,7 @@ test("content types: text and JSON as they are; a failed status and a binary are
 	assert.equal((await pages.read("https://s.example/notes.md")).markdown, "# Notes\n\nline");
 	await assert.rejects(pages.read("https://s.example/missing"), /HTTP 404 Not Found/);
 	await assert.rejects(pages.read("https://s.example/down"), /HTTP 503/);
-	await assert.rejects(pages.read("https://s.example/file.pdf"), /no text page \(application\/pdf\)/);
+	await assert.rejects(pages.read("https://s.example/file.pdf"), /a PDF that could not be read/);
 });
 
 test("charsets: the Content-Type's, a <meta>'s, a BOM over both, unknown labels as UTF-8", async () => {

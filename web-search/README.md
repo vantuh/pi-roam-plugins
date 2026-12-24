@@ -17,12 +17,23 @@ Gives a session's agents two tools, offered to the model directly under the name
     the page's `<main>` or whole body. A result that still looks short carries a note (built by JavaScript, or only
     part of the visible text).
   - Cloudflare's bot check ("Just a moment…") is refused plainly instead of read as the page.
+  - A PDF (served as one, or as a download named `.pdf`) comes as its text, page by page under `## Page n`, through
+    unpdf (PDF.js without a browser): up to 20 MB and 300 pages; a scanned PDF (pages of images, no text) says so.
+  - GitHub (`github.ts`): a repository or folder address gives the repository's description and facts, its README,
+    then its files (two levels, or one when that is too many; at most 300), through GitHub's API; a file address gives
+    the file raw from `raw.githubusercontent.com` (code fenced with its language, Markdown as it is, a PDF as above).
+    The API's token is `GITHUB_TOKEN`, `GH_TOKEN`, else the GitHub CLI's (`gh auth token`): 5000 requests an hour and
+    private repositories instead of 60 an hour. When the API refuses, the HTML page is read. Issues, pull requests
+    and other GitHub pages are read as pages.
   - The charset comes from a BOM, then `Content-Type`, then a `<meta>`, else UTF-8.
   - At most 40 000 characters a call and never past the harness's 50 KiB and 2000 lines: the answer ends with the
     `offset` to read on from, and reading on asks the site only once (a 15-minute cache). Text, Markdown and JSON come
-    as they are; other types are refused before the body is read, a body over 5 MB is refused, 30 s timeout.
+    as they are; other types are refused before the body is read, a body over 5 MB (a PDF over 20 MB) is refused, 30 s
+    timeout.
   - linkedom and Defuddle are imported as their self-contained builds (`linkedom/worker`, `defuddle`): their package
-    entries require the optional `canvas` addon, which Pi's bundler can't resolve.
+    entries require the optional `canvas` addon, which Pi's bundler can't resolve. unpdf is `chord.external` in the
+    repository's `package.json` (loaded from `node_modules` when the worker runs): it imports PDF.js dynamically,
+    which a plugin's bundle may not.
 
 Scripts may call both too (`tools.web_search(...)`): they answer `{ query, source, results }` and
 `{ url, title?, text, offset, total, nextOffset? }`.
@@ -62,6 +73,7 @@ tools are in `vantuh__web_search__tools` (`make`, `config`, `switch`).
 | `search.ts` | the sources in order, pacing, cooldowns, cache, the messages for the model |
 | `ddg.ts`, `bing.ts`, `exa.ts`, `html.ts` | each source's request shape and parser (pure) |
 | `page.ts` | `web_fetch`'s GET, charset, HTML to Markdown, paging within the output limits, cache |
+| `github.ts`, `pdf.ts` | GitHub repositories, folders and files; a PDF's text |
 | `tools.ts` | the two direct tools |
 | `worker.ts` | the part giving them through the switches thing in effect |
 | `server.ts`, `web.tsx` | the switches' value and their Settings page |

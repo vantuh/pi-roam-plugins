@@ -10,6 +10,9 @@
 		"plugins": [
 			"*",
 			"!node_modules"
+		],
+		"external": [
+			"unpdf"
 		]
 	},
 	"dependencies": {
@@ -18,7 +21,8 @@
 		"defuddle": "0.19.3",
 		"linkedom": "0.18.15",
 		"transcribe-cpp": "0.5.2",
-		"turndown": "7.2.5"
+		"turndown": "7.2.5",
+		"unpdf": "1.6.2"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-roam": "^1.10.0"
