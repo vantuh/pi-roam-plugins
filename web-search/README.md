@@ -3,7 +3,7 @@
 Gives a session's agents two tools, offered to the model directly under the names models know:
 
 - **`web_search({ query, maxResults? })`**: the results (title, address, snippet) in the search site's order.
-  DuckDuckGo's plain result page first (its lite page when that gives nothing), Bing's result page when DuckDuckGo
+  DuckDuckGo's plain result page first, Bing's result page when DuckDuckGo
   refuses or can't be reached, Exa's hosted MCP server (`https://mcp.exa.ai/mcp`) last. None needs an account;
   `EXA_API_KEY` in Pi's environment raises Exa's free rate (sent as `x-api-key`).
 - **`web_fetch({ url, offset?, maxChars? })`**: a page's main content as Markdown, after pi-durable-agent's
@@ -21,18 +21,25 @@ Scripts may call both too (`tools.web_search(...)`): they answer `{ query, sourc
 
 ## Manners
 
-After [Strata](https://github.com/Niko1221/Strata)'s keyless search (MIT), because DuckDuckGo refuses a program that
-asks too fast:
+After [Strata](https://github.com/Niko1221/Strata)'s keyless search (MIT), with DuckDuckGo's budget from
+[pi-web-access](https://github.com/nicobailon/pi-web-access) (MIT), whose tests found that DuckDuckGo blocks the whole
+IP, browsers included, for 7 to 30 minutes once too many searches come from it (2 s apart: after 3 to 34; 10 s apart
+and at most 10 in 10 minutes: 60 searches from three processes with no block):
 
 - a browser's User-Agent and the page's own request shape (Referer, Origin, Sec-Fetch-*);
-- one request at a time per source, 2.5 to 4 s apart, at most 8 a minute (Exa: 1 to 1.5 s, 20 a minute);
+- per source one request at a time, spaced and budgeted: DuckDuckGo 10 to 11.5 s apart and 10 in 10 minutes, Bing
+  5 s and 20 in 10 minutes, Exa 1 s and 20 a minute (Bing's and Exa's are guesses);
+- a source whose next free slot is more than 20 s away is passed over for that search;
+- a source that refuses (a bot check, 403/429, a challenge page, Exa's rate limit) gets no request for a cooldown
+  that doubles each time (DuckDuckGo 30 minutes up to 2 hours, Bing 10 minutes up to 1 hour, Exa 1 minute up to 1
+  hour; `Retry-After` honoured), kept in `~/.cache/vantuh-web-search/cooldowns.json` so every worker process sees it;
+- Exa's per-second limit (a 429 asking to wait 5 s or less) is waited out, twice at most;
 - the same query is answered from a 30-minute cache;
-- a source that refuses (202/403/418/429, a challenge page, Exa's rate limit) gets no request for a cooldown that
-  doubles each time (1, 2, 4 … 10 minutes; `Retry-After` honoured);
-- a timeout, a network error or a 5xx gets one retry, then the next source;
+- a timeout, a network error or a 5xx gets one retry, then the next source; a DuckDuckGo page with no results to read
+  (and no "no results" notice) is the next source's turn;
 - when every source refuses, the tool's error tells the model not to retry.
 
-The pacing, cooldowns and caches are kept once per worker process, shared by its conversations.
+The pacing and caches are kept once per worker process, shared by its conversations; the cooldowns across them.
 
 ## Switches
 

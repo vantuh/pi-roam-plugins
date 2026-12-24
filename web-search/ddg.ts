@@ -1,13 +1,11 @@
-// DuckDuckGo's plain result pages, read as a browser reads them: the HTML page (`html.duckduckgo.com/html/`) and the
-// lite page (a table, `lite.duckduckgo.com/lite/`), asked only when the HTML page gives nothing. Pure parsing: the
-// requests, their pacing and the cooldowns are `search.ts`'s. After Strata's `web-search-ddg.mjs` (MIT,
-// github.com/Niko1221/Strata).
+// DuckDuckGo's plain result page (`html.duckduckgo.com/html/`), read as a browser reads it. Pure parsing: the request,
+// its pacing and the cooldowns are `search.ts`'s. After Strata's `web-search-ddg.mjs` (MIT, github.com/Niko1221/Strata)
+// and pi-web-access's `duckduckgo.ts` (MIT, Nico Bailon). Its lite page is not asked: it draws on the same budget.
 
 import { decode, dedupe, plain } from "./html.ts";
 import type { SearchResult } from "./results.ts";
 
 export const DDG_HTML_URL = "https://html.duckduckgo.com/html/";
-export const DDG_LITE_URL = "https://lite.duckduckgo.com/lite/";
 
 /** DuckDuckGo wraps every result link in its own redirect; the real address is its `uddg`. */
 export function ddgTarget(href: string): string | undefined {
@@ -50,24 +48,9 @@ export function parseDdgHtml(html: string): SearchResult[] {
 	return dedupe(out);
 }
 
-/** The result list of the lite page (a table), read when the HTML page gives nothing. */
-export function parseDdgLite(html: string): SearchResult[] {
-	const out: SearchResult[] = [];
-	const links = [...html.matchAll(/<a\b[^>]*class=['"][^'"]*\bresult-link\b[^'"]*['"][^>]*>/gi)];
-	for (let i = 0; i < links.length; i++) {
-		const open = links[i]!;
-		const start = open.index + open[0].length;
-		const chunk = html.slice(start, links[i + 1]?.index ?? html.length);
-		const close = chunk.indexOf("</a>");
-		if (close < 0) continue;
-		const href = /href=['"]([^'"]*)['"]/i.exec(open[0])?.[1];
-		const url = href === undefined ? undefined : ddgTarget(href);
-		const title = plain(chunk.slice(0, close));
-		if (url === undefined || title === "") continue;
-		const snippet = /<td\b[^>]*class=['"][^'"]*\bresult-snippet\b[^'"]*['"][^>]*>([\s\S]*?)<\/td>/i.exec(chunk)?.[1];
-		out.push(withSnippet({ url, title }, snippet));
-	}
-	return dedupe(out);
+/** The page says it found nothing: an answer, unlike a page with no results it can be read from (a changed page). */
+export function ddgSaysNoResults(html: string): boolean {
+	return /class="[^"]*\bno-results/i.test(html);
 }
 
 /** DuckDuckGo asks a program to prove it is a person by a refusal status or a challenge page instead of results. */
