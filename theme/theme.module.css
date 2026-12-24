@@ -473,6 +473,23 @@ html:root:root {
 	--semantic-typography-ui-tertiary-font-weight: 400;
 }
 
+/*
+ * On a touch screen the composer and other fields keep Elanor's 16px: iOS zooms into a focused field under 16px, which
+ * pushes the layout past the right edge and leaves a gap above the keyboard.
+ */
+@media (pointer: coarse) {
+	html:root:root {
+		--semantic-typography-ui-primary-font-size: 16px;
+	}
+
+	html input,
+	html textarea,
+	html select,
+	html [contenteditable] {
+		font-size: max(16px, 1em) !important;
+	}
+}
+
 /* Inline code as pi-durable-agent's: mono at 0.88em on a raised (surface0) chip with a soft frame. */
 html code[class*="inline-code-module_root"] {
 	padding: 1px 4px;
