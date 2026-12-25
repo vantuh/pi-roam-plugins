@@ -1,20 +1,22 @@
-// Dictation on the page: a mic beside Send in every composer (the owner's: `Dictation` admits only them). A press starts
-// recording (a rising tone; the model loads meanwhile), a second stops it (a falling tone): the take is resampled to
-// 16 kHz mono PCM, sent in parts and transcribed on the server, and the words go in at the caret. It never sends.
-// A failure says why above the mic for a few seconds. "Your settings" gets the language spoken and the model.
+// Dictation on the page: a mic beside Send in every composer (the owner's: `Dictation` admits only them), and the same
+// mic as `DictationMic` for other plugins' fields. A press starts recording (a rising tone; the model loads meanwhile),
+// a second stops it (a falling tone): the take is resampled to 16 kHz mono PCM, sent in parts and transcribed on the
+// server, and the words go in at the caret. It never sends. A failure says why above the mic for a few seconds. "Your
+// settings" gets the language spoken and the model.
 
 import { IconButton } from "@earendil-works/elanor-react";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { Components, componentOf, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import {
 	PreferenceChoice,
 	type PreferenceControlProps,
 	preferenceView,
 	usePreference,
 } from "@earendil-works/pi-roam/v1/web/preferences";
-import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef, useState } from "react";
 import { ChosenModel, Dictation, type Language, type ModelChoice, SpokenLanguage } from "./contract.ts";
+import { DictationMic, type DictationMicProps } from "./contract.web.ts";
 import styles from "./dictation.module.css";
 import { messages } from "./messages.ts";
 import { MicIcon } from "./mic-icon.tsx";
@@ -23,6 +25,7 @@ import { beep, microphone, partsOf, recorderType, supportsRecording, toPcm } fro
 
 export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "controls", part: dictationPlugin.id("mic"), component: Mic });
+	self.contribute(Components, [componentOf(DictationMic, Mic)]);
 	preferenceView(self, {
 		preference: SpokenLanguage,
 		title: messages.message("language"),
@@ -50,7 +53,7 @@ const NOTICE_MS = 6000;
 type Mode = "idle" | "recording" | "transcribing";
 
 /** The mic; nothing for anyone but an owner. */
-function Mic({ insert, focus }: ComposerButtonProps) {
+function Mic({ insert, focus }: DictationMicProps) {
 	const { t } = useMessages(messages);
 	const hold = useHeld(Dictation, {}, NO_READ);
 	const dictation = hold.kind === "ready" ? hold.held.plain : undefined;
@@ -63,7 +66,7 @@ function Mic({ insert, focus }: ComposerButtonProps) {
 	const stream = useRef<MediaStream | null>(null);
 	const chunks = useRef<Blob[]>([]);
 	const { overlap } = useAction(dictation);
-	// The composer's handlers of the moment: a take that ends after a re-render writes to the composer as it is now.
+	// The field's handlers of the moment: a take that ends after a re-render writes to the field as it is now.
 	const live = useRef({ insert, focus, language, model });
 	live.current = { insert, focus, language, model };
 

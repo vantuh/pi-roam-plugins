@@ -1,6 +1,7 @@
 // The board on the page: its four columns of task cards (dragged between columns to move them), New task above them,
-// and a task's details beside the columns once one is picked (its title, column and description; Delete). Colours,
-// type and spacing are Elanor's tokens alone, so a theme (ours: Catppuccin) restyles it as the rest of Pi.
+// and a task's details beside the columns once one is picked (its title, column and description; Delete). The dictation
+// plugin's mic stands under the description, where that plugin is on. Colours, type and spacing are Elanor's tokens alone,
+// so a theme (ours: Catppuccin) restyles it as the rest of Pi.
 
 import { Button, Card, IconButton, Input, TextArea } from "@earendil-works/elanor-react";
 import { type Context, defineFacet, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -22,9 +23,11 @@ import {
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
-import { useEffect, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
+import { DictationMic } from "../dictation/contract.web.ts";
 import styles from "./board.module.css";
 import { BoardKind, BoardView, COLUMNS, type Column, type Task } from "./contract.ts";
+import { insertAtCaret } from "./insert.ts";
 import { messages } from "./messages.ts";
 
 export default defineFacet((_host, self) => {
@@ -187,6 +190,23 @@ function firstLine(markdown: string): string {
 	return line.replace(/^[#>*\-\s]+/, "").trim();
 }
 
+/** The dictation plugin's mic for `field`; nothing where that plugin is off or the person may not dictate. */
+function FieldMic({ field }: { readonly field: RefObject<HTMLTextAreaElement | null> }) {
+	// A field nobody clicked has its caret at the start: words said there go after what it holds.
+	useEffect(() => {
+		const end = field.current?.value.length ?? 0;
+		field.current?.setSelectionRange(end, end);
+	}, [field]);
+	return (
+		<DictationMic
+			focus={() => field.current?.focus()}
+			insert={(text) => {
+				if (field.current !== null) insertAtCaret(field.current, text);
+			}}
+		/>
+	);
+}
+
 /** A new task's title and description, added to To do. */
 function NewTask({
 	write,
@@ -201,6 +221,7 @@ function NewTask({
 	const action = useAction();
 	const [title, setTitle] = useState("");
 	const [description, setDescription] = useState("");
+	const descriptionField = useRef<HTMLTextAreaElement>(null);
 	const add = () => {
 		if (title.trim() === "") return;
 		void action
@@ -232,6 +253,7 @@ function NewTask({
 				className={styles.text}
 				onChange={(event) => setDescription(event.currentTarget.value)}
 				placeholder={t("description")}
+				ref={descriptionField}
 				value={description}
 			/>
 			<ErrorLine text={action.error} />
@@ -242,6 +264,8 @@ function NewTask({
 				<Button hierarchy="tertiary" onClick={onClose}>
 					{t("cancel")}
 				</Button>
+				<span className={styles.spacer} />
+				<FieldMic field={descriptionField} />
 			</div>
 		</aside>
 	);
@@ -267,6 +291,7 @@ function TaskDetails({
 	const links = useLinks();
 	const openSession = (session: string) => links.open({ kind: "workspace", workspace: session as WorkspaceId });
 	const [title, setTitle] = useState(task.title);
+	const descriptionField = useRef<HTMLTextAreaElement>(null);
 	// The description being written and the version it started from; `undefined`: not being written.
 	const [draft, setDraft] = useState<{ readonly text: string; readonly version: number } | undefined>(undefined);
 	// Another's change of the title shows unless one is being written.
@@ -346,6 +371,7 @@ function TaskDetails({
 					setDraft((now) => ({ text, version: now?.version ?? task.version }));
 				}}
 				placeholder={t("noDescription")}
+				ref={descriptionField}
 				value={draft?.text ?? task.description}
 			/>
 			<ErrorLine text={action.error} />
@@ -365,6 +391,7 @@ function TaskDetails({
 						</Button>
 					)}
 					<span className={styles.spacer} />
+					<FieldMic field={descriptionField} />
 					<ConfirmPopover
 						act={t("remove")}
 						onConfirm={async (ctx) => {

@@ -18,6 +18,9 @@ moved by people and by the project's agents.
 - **The view**: New task above the columns; each column a list of cards, oldest first, with its count; a card dragged
   to another column moves the task; a picked card opens its details beside the columns: its title (saved on Enter or
   leaving the field), Status, the description (saved with Save), Delete (asked first).
+- **Dictation**: where the `dictation` plugin is on, its mic stands under a task's description, for a new task and a
+  picked one. The words go in at the caret (at the end of a field nobody clicked), saved as typed ones are.
+  Without that plugin, or for anyone but an owner, there is no mic.
 - **Descriptions are versioned**: a save names the version it started from and is refused when the description
   changed meanwhile (an agent edited it), the text kept in the field: Save again replaces it. Agents edit with exact
   replacements, which never need a version.

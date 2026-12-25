@@ -10,6 +10,9 @@ parakeet GGUF on Metal). No audio goes to a speech service. Owners only.
 - **Your settings → Preferences → Dictation:** the language you speak (Ukrainian by default, English, or Detect; a
   parakeet model always detects) and the model (the first found by default: the `large-v3-turbo` `Q8_0` first, then the
   other turbos, then the rest, under `~/.cache/huggingface/hub`).
+- **In other plugins' fields.** `DictationMic` (`contract.web.ts`) is the same mic as a component token: a plugin here
+  imports it by relative path and puts it beside a field with `insert` (the words, at its caret) and `focus`. It draws
+  nothing where this plugin is off or the person is no owner, so nobody needs to require it. The kanban board uses it.
 - Microphone access needs a secure page (HTTPS or localhost).
 
 ## How it runs
