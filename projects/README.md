@@ -25,8 +25,10 @@ Top-level places (Work, Personal, Research) as roots of the coding rail, switche
 - **The switch** sits below Search in the rail's header (Elanor's segmented control, in a grey frame on the rail's
   background): **All**, then each area as its icon (by name: work a briefcase, personal a home, Obsidian or research a
   brain, else a folder); the pressed one shows its name too, filled with the theme's accent (mauve);
-  the rail's root is pressed; an area named Obsidian comes last. A press opens the session you were last on in that area (kept per person on this device), its start composer while
-  there is none; All opens Pi in Coding, the whole tree, at the last session you had there.
+  the rail's root is pressed; an area named Obsidian comes last. A press opens the session you were last on in that area
+  (kept per person on this device), or its start composer while there is none or that session can't be opened any more
+  (archived or deleted, maybe on another device); All opens Pi in Coding, the whole tree, at the last session you had
+  there.
 - **Below Pi**, where Pi opens with the dashboard, anything but Pi itself (a session in Global, a thing) is handed to
   Coding in place, so it never shows the dashboard.
 

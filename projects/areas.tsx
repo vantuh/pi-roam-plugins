@@ -14,12 +14,11 @@ import {
 	HomeIcon,
 	NeurologyIcon,
 	plugin,
-	slotOf,
-	useHost,
 	useLinks,
 	useMessages,
 	usePageSlot,
 	usePageView,
+	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { type ComponentType, useEffect, useState } from "react";
@@ -35,10 +34,23 @@ export const LAST = /obsidian/i;
  * The session the person was last on in each area (its part: the switch's value), per person on this device: a press
  * opens it, the area's start composer while there is none.
  */
-export const LastSession = plugin("vantuh.projects").pageSlot<string | null>("last-session", {
+const LastSession = plugin("vantuh.projects").pageSlot<string | null>("last-session", {
 	initial: null,
 	stored: { version: 1, schema: nullable(str({ max: 64 })) },
 });
+
+/** A hold for its state alone: whether the person may still open it. */
+const NO_READ = [] as const;
+
+/**
+ * The session the person was last on in area `key` (the switch's value), while it can be opened: this device keeps the
+ * memory, so the session may since have been archived or deleted elsewhere, and its address says "Not available" then.
+ */
+export function useLastSession(key: string): WorkspaceId | undefined {
+	const [last] = usePageSlot(LastSession, key);
+	const session = (last ?? undefined) as WorkspaceId | undefined;
+	return useWorkspace(session, NO_READ).kind === "ready" ? session : undefined;
+}
 
 /** The switch's value for the whole tree. */
 export const ALL = "all";
@@ -53,8 +65,6 @@ let shown: string | undefined;
 /** The rail's header section: All and the areas, the rail's root pressed; nothing while Pi has no area. */
 export function AreaSwitch({ root, model }: { readonly root: WorkspaceId; readonly model: RailModel }) {
 	const { t } = useMessages(messages);
-	const links = useLinks();
-	const host = useHost();
 	const pi = model.rootPath[0];
 	const level = model.source.useLevel(pi, pi === undefined ? [] : [pi]);
 	const value = root === pi ? ALL : root;
@@ -76,28 +86,24 @@ export function AreaSwitch({ root, model }: { readonly root: WorkspaceId; readon
 			data-entering={from === undefined ? undefined : ""}
 			data-vantuh-areas=""
 			density="compact"
-			onValueChange={(picked) => {
-				const next = picked[0];
-				// A press on the pressed item unpresses it: the root stays.
-				if (next === undefined || next === value) return;
-				const last = slotOf(host, LastSession, next).read() as WorkspaceId | null;
-				const area = next === ALL ? pi : (next as WorkspaceId);
-				links.open({ kind: "workspace", workspace: last ?? area }, IN_CODING);
-			}}
 			value={[value]}
 		>
-			<SegmentedControl.Item
-				aria-label={t("all")}
-				className={styles.area}
-				data-leaving={from === ALL ? "" : undefined}
-				title={t("all")}
+			<SwitchItem
+				home={pi}
+				icon={AppsIcon}
+				leaving={from === ALL}
+				name={t("all")}
+				pressed={value === ALL}
 				value={ALL}
-			>
-				<AppsIcon />
-				<span className={styles.label}>{t("all")}</span>
-			</SegmentedControl.Item>
+			/>
 			{places.map((place) => (
-				<AreaItem key={place.workspace} leaving={from === place.workspace} model={model} place={place} />
+				<AreaItem
+					key={place.workspace}
+					leaving={from === place.workspace}
+					model={model}
+					place={place}
+					pressed={value === place.workspace}
+				/>
 			))}
 		</SegmentedControl.Root>
 	);
@@ -127,27 +133,61 @@ function AreaItem({
 	place,
 	model,
 	leaving,
+	pressed,
 }: {
 	readonly place: ChildRow;
 	readonly model: RailModel;
 	readonly leaving: boolean;
+	readonly pressed: boolean;
 }) {
 	const facts = model.source.useFacts(place.workspace);
 	if (facts.kind !== "ready") return null;
 	const opens = facts.value.opensWith;
 	if (opens?.kind !== "app" || opens.app !== CodingApp) return null;
-	const Icon = iconOf(place.name);
+	return (
+		<SwitchItem
+			home={place.workspace}
+			icon={iconOf(place.name)}
+			leaving={leaving}
+			name={place.name}
+			pressed={pressed}
+			value={place.workspace}
+		/>
+	);
+}
+
+/** One item: a press opens the session last seen there, else `home`; on the pressed item it does nothing. */
+function SwitchItem({
+	value,
+	home,
+	name,
+	icon: Icon,
+	pressed,
+	leaving,
+}: {
+	readonly value: string;
+	readonly home: WorkspaceId;
+	readonly name: string;
+	readonly icon: ComponentType;
+	readonly pressed: boolean;
+	readonly leaving: boolean;
+}) {
+	const links = useLinks();
+	const last = useLastSession(value);
 	return (
 		<SegmentedControl.Item
-			aria-label={place.name}
+			aria-label={name}
 			className={styles.area}
 			data-leaving={leaving ? "" : undefined}
-			data-vantuh-area={place.workspace}
-			title={place.name}
-			value={place.workspace}
+			data-vantuh-area={value}
+			onClick={() => {
+				if (!pressed) links.open({ kind: "workspace", workspace: last ?? home }, IN_CODING);
+			}}
+			title={name}
+			value={value}
 		>
 			<Icon />
-			<span className={styles.label}>{place.name}</span>
+			<span className={styles.label}>{name}</span>
 		</SegmentedControl.Item>
 	);
 }

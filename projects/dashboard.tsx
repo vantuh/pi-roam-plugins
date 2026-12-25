@@ -25,14 +25,13 @@ import {
 	useHeld,
 	useLinks,
 	useMessages,
-	usePageSlot,
 	useSelection,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { markOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { ALL, iconOf, LAST, LastSession } from "./areas.tsx";
+import { ALL, iconOf, LAST, useLastSession } from "./areas.tsx";
 import { AllProjects, AllSessions, type Color, ColorMark, colorOf } from "./colors.ts";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
@@ -185,9 +184,9 @@ const LOADING = { kind: "loading" } as const;
 function AreaCard({ card }: { readonly card: Card }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
-	const [last] = usePageSlot(LastSession, card.key);
+	const last = useLastSession(card.key);
 	const Icon = card.icon;
-	const open = (last as WorkspaceId | null) ?? card.latest ?? card.home;
+	const open = last ?? card.latest ?? card.home;
 	const href = open === undefined ? undefined : links.href({ kind: "workspace", workspace: open }, IN_CODING);
 	return (
 		<a
