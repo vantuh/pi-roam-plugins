@@ -29,19 +29,19 @@ import { messages } from "./messages.ts";
 const IN_CODING = { kind: "app", app: CodingApp } as const;
 
 /** The area that goes last in the switch, whatever its name sorts as. */
-const LAST = /obsidian/i;
+export const LAST = /obsidian/i;
 
 /**
  * The session the person was last on in each area (its part: the switch's value), per person on this device: a press
  * opens it, the area's start composer while there is none.
  */
-const LastSession = plugin("vantuh.projects").pageSlot<string | null>("last-session", {
+export const LastSession = plugin("vantuh.projects").pageSlot<string | null>("last-session", {
 	initial: null,
 	stored: { version: 1, schema: nullable(str({ max: 64 })) },
 });
 
 /** The switch's value for the whole tree. */
-const ALL = "all";
+export const ALL = "all";
 
 /**
  * The switch's value as last drawn, kept across the rail's remount: the coding app draws a new rail for a new root, so
@@ -153,7 +153,7 @@ function AreaItem({
 }
 
 /** An area's icon, by its name: work a briefcase, personal a home, Obsidian or research a brain, else a folder. */
-function iconOf(name: string): ComponentType {
+export function iconOf(name: string): ComponentType {
 	if (/work|робот|job/i.test(name)) return WorkIcon;
 	if (/personal|персон|home|дім/i.test(name)) return HomeIcon;
 	if (/obsidian|research|дослід|знан|notes/i.test(name)) return NeurologyIcon;

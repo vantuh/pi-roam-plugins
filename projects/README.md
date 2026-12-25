@@ -38,12 +38,16 @@ switch there.
 
 The **Projects** app (`vantuh.projects.dashboard`): Home's tile beside Coding opens it (the tile is the onboarding's
 Show me around while that plugin is on: the first in plugin order wins), as does Switch app; an owner can make it the
-start app (Preferences, This Pi, Start app). A card per project anywhere you reach (the Selection `vantuh.projects.all`,
-by name), in its colour, opening its last active session (the project while it has none):
+start app (Preferences, This Pi, Start app). Headed **Areas**: a card for **All**, then one per area (each project right below Pi, by
+name, Obsidian last; its icon and colour as in the rail), opening in Coding the session you were last on there (the
+areas switch's memory), else its newest session, else the area itself (Pi for All). Each card counts what is anywhere
+below it (two Selections read whole from Pi, `vantuh.projects.all` and `vantuh.projects.sessions`, each row finding
+its area through its parents):
 
-- its sessions right below it, and when the newest was last active;
-- how many of them work, failed, or answered after you last read them (the rail's own status rule, `markOf`);
-- how many requests of the Inbox wait for you there (its place or its session);
+- a folder counter beside its name: its projects (subprojects) at any depth;
+- its sessions, and when the newest was last active;
+- how many sessions work, failed, or answered after you last read them (the rail's own status rule, `markOf`);
+- how many requests of the Inbox wait for you there (a place or a session of it);
 - how many terminals run in its sessions, on every machine you may use.
 
 **Escape** goes back to the page you came from (Back), when that page is Pi's; a menu, dialog or field keeps its own
@@ -55,6 +59,8 @@ Escape.
   again word for word. Chord checks a contract's fingerprint: after a Pi Roam update that changes it, the terminal
   counts stay 0 until the copy is brought in line.
 - The Inbox's first 100 waiting requests are counted.
+- Every project and session below Pi is read (page after page) before the cards show: many hundreds slow the first
+  paint.
 - Only the rail's row takes the colour: a project's title and start screen keep their look, and a session's row can't
   take its project's (the coding plugin owns the session kind's row look).
 - No dev servers or git status: both would need server code.

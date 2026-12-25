@@ -1,34 +1,39 @@
-// The Projects dashboard: a card per project the person reaches, in its colour, saying how many sessions it has, which
-// of them work, failed, wait for the person (their Inbox) or answered unread, and how many terminals run in them. Each
-// card holds its project's level (its sessions, live); the Inbox's waiting requests and the machines' running terminals
-// are held once for every card.
+// The Projects dashboard: a card for All and one per area (a project right below Pi, Obsidian last), in its colour,
+// saying how many projects and sessions it holds anywhere below it, which of those sessions work, failed, wait for the
+// person (their Inbox) or answered unread, and how many terminals run in them. The projects and sessions are two
+// Selections read whole from Pi (each row names its parent, so every row finds its area); the Inbox's waiting requests
+// and the machines' running terminals are held once for every card.
 
 import {
+	type EpochMs,
 	PI_WORKSPACE,
 	RequestInbox,
 	type SelectionRow,
 	type SessionId,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	type AppProps,
+	AppsIcon,
 	ErrorLine,
 	FolderIcon,
+	type PagedHold,
 	type Target,
 	useAction,
 	useHeld,
 	useLinks,
 	useMessages,
+	usePageSlot,
 	useSelection,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { markOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { AllProjects, ColorMark, colorOf } from "./colors.ts";
+import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { ALL, iconOf, LAST, LastSession } from "./areas.tsx";
+import { AllProjects, AllSessions, type Color, ColorMark, colorOf } from "./colors.ts";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
 import { MachineTerminals } from "./terminals-mirror.ts";
@@ -39,143 +44,200 @@ const SCREEN = { screen: "vantuh.projects.dashboard" } as const;
 /** Where something stands for the cards: the workspaces (sessions or places) it names, each counted once. */
 type Pointers = readonly (readonly WorkspaceId[])[];
 
+/** One card: All (`area` undefined) or an area, and what is anywhere below it. */
+type Card = {
+	readonly key: string;
+	readonly name: string;
+	readonly icon: ComponentType;
+	readonly color: Color | undefined;
+	/** The workspace the card opens when the person was on no session there: the area, or Pi for All (once known). */
+	readonly home: WorkspaceId | undefined;
+	readonly projects: number;
+	readonly sessions: number;
+	readonly working: number;
+	readonly failed: number;
+	readonly unread: number;
+	readonly waiting: number;
+	readonly terminals: number;
+	readonly touchedAt: EpochMs | undefined;
+	readonly latest: WorkspaceId | undefined;
+};
+
 export function Dashboard({ path, focus }: AppProps) {
 	const { t } = useMessages(messages);
 	useCodingBelowPi(path[0]?.workspace, focus);
-	const list = useSelection(AllProjects, { workspace: PI_WORKSPACE, ...SCREEN });
+	const level = useWorkspace(PI_WORKSPACE, CHILDREN);
+	const projects = useWhole(useSelection(AllProjects, { workspace: PI_WORKSPACE, ...SCREEN }));
+	const sessions = useWhole(useSelection(AllSessions, { workspace: PI_WORKSPACE, ...SCREEN }));
 	const waiting = useWaiting();
 	const { pointers: terminals, readers } = useRunningTerminals();
-	const action = useAction();
 	useEscapeBack();
+	const areas = useMemo(
+		() =>
+			level.kind === "ready"
+				? level.held.data.children.rows
+						.filter((child) => child.kind === Project.name && child.presence.kind === "present")
+						// The level's order (by name), but Obsidian last, as the rail's switch.
+						.sort((a, b) => Number(LAST.test(a.name)) - Number(LAST.test(b.name)))
+				: [],
+		[level],
+	);
+	const cards = useMemo(() => {
+		if (projects.kind !== "ready" || sessions.kind !== "ready") return undefined;
+		const parentOf = new Map<WorkspaceId, WorkspaceId>();
+		for (const row of [...projects.rows, ...sessions.rows]) parentOf.set(row.row as WorkspaceId, row.parent);
+		const ids = new Set(areas.map((area) => area.workspace));
+		// The area a workspace is in (itself, or the nearest of its places), or none (Pi, Global's sessions).
+		const areaOf = (workspace: WorkspaceId): WorkspaceId | undefined => {
+			let at: WorkspaceId | undefined = workspace;
+			for (let hops = 0; at !== undefined && hops < 64; hops += 1) {
+				if (ids.has(at)) return at;
+				at = parentOf.get(at);
+			}
+			return undefined;
+		};
+		const inArea = (area: WorkspaceId | undefined) => (workspace: WorkspaceId) =>
+			area === undefined || areaOf(workspace) === area;
+		const colorRow = new Map(projects.rows.map((row) => [row.row as WorkspaceId, row]));
+		// Pi's id: the app opens as a global one (no path) from Home's tile, so an area's parent tells it.
+		const pi = path[0]?.workspace ?? (areas[0] === undefined ? undefined : colorRow.get(areas[0].workspace)?.parent);
+		const tally = (area: WorkspaceId | undefined) => {
+			const here = inArea(area);
+			const counts = { working: 0, failed: 0, unread: 0 };
+			let sessionCount = 0;
+			let latest: SelectionRow | undefined;
+			for (const session of sessions.rows) {
+				if (!here(session.row as WorkspaceId)) continue;
+				sessionCount += 1;
+				const status = markOf(session);
+				if (status !== "idle") counts[status] += 1;
+				// The rows come newest first.
+				latest ??= session;
+			}
+			const inside = (pointers: Pointers) => pointers.filter((names) => names.some(here)).length;
+			return {
+				projects: projects.rows.filter((row) => row.row !== area && here(row.row as WorkspaceId)).length,
+				sessions: sessionCount,
+				...counts,
+				waiting: inside(waiting),
+				terminals: inside(terminals),
+				touchedAt: latest?.touchedAt,
+				latest: latest?.row as WorkspaceId | undefined,
+			};
+		};
+		const all: Card = { key: ALL, name: t("all"), icon: AppsIcon, color: undefined, home: pi, ...tally(undefined) };
+		return [
+			all,
+			...areas.map(
+				(area): Card => ({
+					key: area.workspace,
+					name: area.name,
+					icon: iconOf(area.name),
+					color: colorOf(colorRow.get(area.workspace)?.marks[ColorMark.name]),
+					home: area.workspace,
+					...tally(area.workspace),
+				}),
+			),
+		];
+	}, [path, areas, projects, sessions, waiting, terminals, t]);
+	const failed = [level, projects, sessions].find((hold) => hold.kind === "failed");
 	return (
 		<div className={styles.page}>
 			{readers}
 			<div className={styles.content}>
 				<h1 className={styles.title}>{t("title")}</h1>
-				{list.kind === "failed" ? (
-					<ErrorLine text={list.error} />
-				) : list.kind !== "ready" ? (
+				{failed?.kind === "failed" ? (
+					<ErrorLine text={failed.error} />
+				) : cards === undefined ? (
 					<p className={styles.note}>{t("loading")}</p>
-				) : list.rows.length === 0 ? (
-					<p className={styles.note}>{t("empty")}</p>
 				) : (
-					<>
-						<div className={styles.grid}>
-							{list.rows.map((row) => (
-								<ProjectCard key={row.row} row={row} terminals={terminals} waiting={waiting} />
-							))}
-						</div>
-						{list.moreAfter ? (
-							<button
-								className={styles.more}
-								onClick={() => void action.run((ctx) => list.more(ctx))}
-								type="button"
-							>
-								{t("more")}
-							</button>
-						) : null}
-					</>
+					<div className={styles.grid}>
+						{cards.map((card) => (
+							<AreaCard card={card} key={card.key} />
+						))}
+					</div>
 				)}
 			</div>
 		</div>
 	);
 }
 
-/** A project's card: a link to its last active session (the project itself while it has none), its colour, its sessions' counts and statuses, its terminals. */
-function ProjectCard({
-	row,
-	waiting,
-	terminals,
-}: {
-	readonly row: SelectionRow;
-	readonly waiting: Pointers;
-	readonly terminals: Pointers;
-}) {
+/**
+ * Reads every page of `list` (each next one once the last is in): the cards count what is anywhere below an area, so a
+ * page short of the whole would undercount. Answers `list` itself, ready only once whole.
+ */
+function useWhole<R>(list: PagedHold<R>): PagedHold<R> {
+	const { run, pending } = useAction();
+	const ready = list.kind === "ready" ? list : undefined;
+	useEffect(() => {
+		// One page at a time: the next once the last is in (`more` answers when its rows are).
+		if (ready?.moreAfter && !pending) void run((ctx) => ready.more(ctx));
+	}, [ready, pending, run]);
+	return ready?.moreAfter ? LOADING : list;
+}
+
+const LOADING = { kind: "loading" } as const;
+
+/**
+ * A card: a link to the session the person was last on there (as the rail's switch keeps it), else its newest
+ * session, else the area itself (Pi for All), in Coding; its colour, what is below it, their statuses, its terminals.
+ */
+function AreaCard({ card }: { readonly card: Card }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
-	const project = row.row as WorkspaceId;
-	const color = colorOf(row.marks[ColorMark.name]);
-	const hold = useWorkspace(project, CHILDREN);
-	const stats = useMemo(() => {
-		if (hold.kind !== "ready") return undefined;
-		const sessions = hold.held.data.children.rows.filter(
-			(child) => child.kind === SessionWorkspace.name && child.presence.kind === "present",
-		);
-		const ids = new Set<WorkspaceId>([project, ...sessions.map((session) => session.workspace)]);
-		const counts = { working: 0, failed: 0, unread: 0 };
-		let touchedAt = row.touchedAt;
-		let latest: { readonly session: WorkspaceId; readonly at: number } | undefined;
-		for (const session of sessions) {
-			if (session.presence.kind !== "present") continue;
-			const status = markOf(session.presence);
-			if (status !== "idle") counts[status] += 1;
-			touchedAt = Math.max(touchedAt, session.presence.touchedAt) as typeof touchedAt;
-			if (latest === undefined || session.presence.touchedAt > latest.at)
-				latest = { session: session.workspace, at: session.presence.touchedAt };
-		}
-		const inside = (pointers: Pointers) => pointers.filter((names) => names.some((name) => ids.has(name))).length;
-		return {
-			sessions: sessions.length,
-			...counts,
-			waiting: inside(waiting),
-			terminals: inside(terminals),
-			touchedAt,
-			latest: latest?.session,
-		};
-	}, [hold, project, row.touchedAt, waiting, terminals]);
+	const [last] = usePageSlot(LastSession, card.key);
+	const Icon = card.icon;
+	const open = (last as WorkspaceId | null) ?? card.latest ?? card.home;
+	const href = open === undefined ? undefined : links.href({ kind: "workspace", workspace: open }, IN_CODING);
 	return (
 		<a
-			className={`${styles.card} ${color === undefined ? "" : styles[color]}`}
-			data-vantuh-project={project}
-			href={links.href({ kind: "workspace", workspace: stats?.latest ?? project }, IN_CODING)}
+			className={`${styles.card} ${card.color === undefined ? "" : styles[card.color]}`}
+			data-vantuh-area-card={card.key}
+			href={href}
 		>
 			<div className={styles.head}>
 				<span className={styles.icon}>
-					<FolderIcon />
+					<Icon />
 				</span>
-				<span className={styles.name}>{row.name}</span>
-				{stats === undefined ? null : <TimeAgo at={stats.touchedAt} className={styles.time} />}
+				<span className={styles.name}>{card.name}</span>
+				<span className={styles.folders} title={t("folders", card.projects)}>
+					<FolderIcon />
+					{card.projects}
+				</span>
+				{card.touchedAt === undefined ? null : <TimeAgo at={card.touchedAt} className={styles.time} />}
 			</div>
-			{hold.kind === "failed" || hold.kind === "unavailable" ? (
-				<p className={styles.note}>{t("unavailable")}</p>
-			) : stats === undefined ? (
-				<p className={styles.note}>{t("loading")}</p>
-			) : (
-				<>
-					<p className={styles.counts}>
-						{t("sessions", stats.sessions)} · {t("terminals", stats.terminals)}
-					</p>
-					<ul className={styles.statuses}>
-						{stats.working > 0 ? (
-							<li>
-								<SessionMark status="working" />
-								{t("working", stats.working)}
-							</li>
-						) : null}
-						{stats.waiting > 0 ? (
-							<li className={styles.waiting}>
-								<span aria-hidden className={styles.dot} />
-								{t("waiting", stats.waiting)}
-							</li>
-						) : null}
-						{stats.failed > 0 ? (
-							<li>
-								<SessionMark status="failed" />
-								{t("failed", stats.failed)}
-							</li>
-						) : null}
-						{stats.unread > 0 ? (
-							<li>
-								<SessionMark status="unread" />
-								{t("unread", stats.unread)}
-							</li>
-						) : null}
-						{stats.working + stats.waiting + stats.failed + stats.unread === 0 ? (
-							<li className={styles.quiet}>{t("quiet")}</li>
-						) : null}
-					</ul>
-				</>
-			)}
+			<p className={styles.counts}>
+				{t("sessions", card.sessions)} · {t("terminals", card.terminals)}
+			</p>
+			<ul className={styles.statuses}>
+				{card.working > 0 ? (
+					<li>
+						<SessionMark status="working" />
+						{t("working", card.working)}
+					</li>
+				) : null}
+				{card.waiting > 0 ? (
+					<li className={styles.waiting}>
+						<span aria-hidden className={styles.dot} />
+						{t("waiting", card.waiting)}
+					</li>
+				) : null}
+				{card.failed > 0 ? (
+					<li>
+						<SessionMark status="failed" />
+						{t("failed", card.failed)}
+					</li>
+				) : null}
+				{card.unread > 0 ? (
+					<li>
+						<SessionMark status="unread" />
+						{t("unread", card.unread)}
+					</li>
+				) : null}
+				{card.working + card.waiting + card.failed + card.unread === 0 ? (
+					<li className={styles.quiet}>{t("quiet")}</li>
+				) : null}
+			</ul>
 		</a>
 	);
 }

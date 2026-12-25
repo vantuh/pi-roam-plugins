@@ -78,6 +78,25 @@
 	font-weight: 600;
 }
 
+/* The folder counter: how many projects (subprojects) are anywhere below, a small folder and its number. */
+.folders {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.125rem;
+	padding: 0 0.375rem;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	color: var(--semantic-color-text-secondary);
+}
+
+.folders svg {
+	inline-size: 0.875rem;
+	block-size: 0.875rem;
+}
+
 .time,
 .counts,
 .note {
