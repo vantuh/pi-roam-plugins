@@ -342,6 +342,14 @@ html [class*="_column_column"] {
 }
 
 /*
+ * A rendered Markdown document (pi.markdown-documents) and a Markdown file (pi.files) fill their view as the conversation
+ * does, instead of stopping at 832px at its left. The box and its paragraphs both read this token.
+ */
+html :is([data-markdown-documents-text], [data-files-markdown]) {
+	--semantic-dimension-size-max-width-text: none;
+}
+
+/*
  * A person's message spans the column too, as pi-durable-agent's does: one bubble row as wide as the conversation,
  * marked by a mauve bar at its start instead of sitting at an edge. Elanor's message rules live in a cascade layer,
  * so these unlayered ones win whatever their specificity.
