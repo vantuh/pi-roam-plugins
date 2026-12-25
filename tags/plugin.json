@@ -5,5 +5,6 @@
 	"title": "Tags",
 	"description": "Your own colour tags on sessions: set them from a session's menu, see the tagged sessions grouped in the coding rail.",
 	"icon": "shapes",
+	"default": "off",
 	"requires": ["pi.coding", "pi.sessions", "pi.preferences"]
 }

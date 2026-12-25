@@ -1,6 +1,7 @@
 # Tags
 
 Ported from pi-durable-agent's `tags` extension, reshaped for Pi Roam: your own colour tags on sessions.
+Off by default: turn it on in the Plugins page.
 
 - **Putting them on.** A session's row menu in the coding rail (right click or ⋯) has **Tags…**, opening a sheet with a
   switch per tag. Only you see your tags.
