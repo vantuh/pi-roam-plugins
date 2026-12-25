@@ -27,6 +27,7 @@ import {
 	getThingWith,
 	type HarnessPart,
 	type HeldThing,
+	type SessionObjects,
 	thingHarness,
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
@@ -52,7 +53,9 @@ export default defineFacet((_host, self) => {
 		instructions: INSTRUCTIONS,
 		tools: () => [list(), read(), add(), update(), edit(), write(), remove()],
 	});
-	thingHarness(self, BoardKind, (things) => (things.length === 0 ? WITHHELD : boardsPart(things)));
+	thingHarness(self, BoardKind, (things, objects) =>
+		things.length === 0 ? WITHHELD : boardsPart(things, sessionOf(objects.here)),
+	);
 });
 
 /** No board reaches the session: no tools, no section. */
@@ -62,10 +65,10 @@ const WITHHELD: HarnessPart = { kindTools: "withheld" };
  * The boards' part: a section listing each board's open tasks, read from the boards' lists as they change (followed
  * while the part stands: a list member has a value only while watched).
  */
-function boardsPart(things: readonly HeldThing<typeof BoardKind>[]): HarnessPart {
+function boardsPart(things: readonly HeldThing<typeof BoardKind>[], session: string | undefined): HarnessPart {
 	const latest = new Map<string, ListOf<Task>>();
 	return {
-		prompt: [boardsSection(things, latest)],
+		prompt: [boardsSection(things, latest, session)],
 		again: () => {
 			const { context, cancel } = withCancel(BACKGROUND_CONTEXT);
 			for (const { thing, ref } of things) {
@@ -91,13 +94,30 @@ function boardsPart(things: readonly HeldThing<typeof BoardKind>[]): HarnessPart
 /** At most this many open tasks per board in the section; the rest through `list`. */
 const SHOWN = 30;
 
+/** This session's id (its workspace's), once its info is read. */
+function sessionOf(here: SessionObjects["here"]): string | undefined {
+	const info = here.info.value;
+	return info.present ? info.workspace : undefined;
+}
+
 function boardsSection(
 	things: readonly HeldThing<typeof BoardKind>[],
 	latest: ReadonlyMap<string, ListOf<Task>>,
+	session: string | undefined,
 ): PromptSection {
 	return {
 		key: "kanban",
 		render: () => {
+			// The tasks taken into work in this session (its first message named them): what it is for.
+			const mine = things.flatMap(({ thing }) =>
+				(latest.get(thing)?.rows ?? [])
+					.filter((task) => session !== undefined && task.session === session)
+					.map(({ task, title, column }) => `- ${oneLine(title)} (board ${thing}, task ${task}; ${column})`),
+			);
+			const working =
+				mine.length === 0
+					? []
+					: ["This session was started to work on (move it to `review` when finished):", ...mine];
 			const blocks = things.map(({ thing, ref }) => {
 				const tasks = latest.get(thing)?.rows;
 				const head = `Board ${oneLine(ref.name.value)} (board ${thing})`;
@@ -110,7 +130,11 @@ function boardsSection(
 				const more = open.length > SHOWN ? [`- … ${open.length - SHOWN} more open`] : [];
 				return [`${head}: ${open.length} open, ${done} done.`, ...lines, ...more].join("\n");
 			});
-			return [`Kanban (${agentKind(BoardKind.name)}): the boards here and their open tasks.`, ...blocks].join("\n");
+			return [
+				`Kanban (${agentKind(BoardKind.name)}): the boards here and their open tasks.`,
+				...working,
+				...blocks,
+			].join("\n");
 		},
 	};
 }

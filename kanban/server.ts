@@ -2,8 +2,9 @@
 // layer makes, links, admits and deletes boards; the board's ticks decide who reads and writes its tasks.
 
 import { defineFacet } from "@earendil-works/pi-roam/v1";
-import { thingServer } from "@earendil-works/pi-roam/v1/server";
+import { ServerRuntime, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { BoardKind } from "./contract.ts";
+import { takeIntoWork } from "./dispatch.ts";
 import { KanbanStore, serveStore } from "./store.ts";
 
 export default defineFacet((host) => {
@@ -11,6 +12,7 @@ export default defineFacet((host) => {
 	thingServer(host, BoardKind, {
 		implement: ({ thing: board, self }) => {
 			const store = self.get(KanbanStore, {});
+			const runtime = self.registry(ServerRuntime);
 			return {
 				tasks: () => self.list("tasks", [[store.tasks.ofBoard, { board }]]).value,
 				add: (args, ctx) => store.add({ board, ...args }, ctx),
@@ -18,6 +20,7 @@ export default defineFacet((host) => {
 				describe: (args, ctx) => store.describe({ board, ...args }, ctx),
 				edit: (args, ctx) => store.edit({ board, ...args }, ctx),
 				remove: (args, ctx) => store.remove({ board, ...args }, ctx),
+				takeIntoWork: ({ task }, ctx) => takeIntoWork(runtime, store, board, task, ctx),
 			};
 		},
 		deleted: async (board, ctx) => {

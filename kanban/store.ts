@@ -14,6 +14,7 @@ import {
 	queries,
 	query,
 	str,
+	union,
 	uuidv7,
 } from "@earendil-works/pi-roam/v1";
 import {
@@ -45,6 +46,10 @@ export const KanbanStore = kanbanPlugin.local("store", {
 		),
 		edit: method(obj({ board: BoardId, task: TaskId, edits: DescriptionEdits }), obj({ version: int() })),
 		remove: method(obj({ board: BoardId, task: TaskId }), nul()),
+		/** One task of a board; `null`: none. */
+		one: method(obj({ board: BoardId, task: TaskId }), union([Task, nul()])),
+		/** Links a task to the session working on it and moves it to In progress. */
+		link: method(obj({ board: BoardId, task: TaskId, session: str({ min: 1, max: 64 }) }), nul()),
 		/** Removes every task of a board. Safe to repeat. */
 		clear: method(obj({ board: BoardId }), nul()),
 	},
@@ -94,6 +99,29 @@ export function applyEdits(text: string, edits: readonly { readonly old: string;
 	return next;
 }
 
+/** A stored row as the board lists it. */
+function taskOf(row: {
+	readonly task: string;
+	readonly title: string;
+	readonly column: string;
+	readonly description: string;
+	readonly version: number;
+	readonly madeAt: number;
+	readonly movedAt: number;
+	readonly session: string;
+}): Task {
+	return {
+		task: row.task,
+		title: row.title,
+		column: row.column as Column,
+		description: row.description,
+		version: row.version,
+		madeAt: row.madeAt as Task["madeAt"],
+		movedAt: row.movedAt as Task["movedAt"],
+		session: row.session,
+	};
+}
+
 export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(KanbanStore, (_params, self) => {
 		const tasks = self.table(Tasks);
@@ -101,16 +129,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			tasks: self.queries(
 				tasks,
 				{
-					map: (row) => ({
-						task: row.task,
-						title: row.title,
-						column: row.column as Column,
-						description: row.description,
-						version: row.version,
-						madeAt: row.madeAt as Task["madeAt"],
-						movedAt: row.movedAt as Task["movedAt"],
-						session: row.session,
-					}),
+					map: taskOf,
 					reads: ["task", "title", "column", "description", "version", "madeAt", "movedAt", "session"],
 				},
 				{
@@ -174,6 +193,22 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					checkSize(markdown);
 					tx.update(tasks, { board, task }, { description: markdown, version: row.version + 1 });
 					return { version: row.version + 1 };
+				}, ctx),
+			one: ({ board, task }, ctx) =>
+				self.tx(async (tx) => {
+					const row = await tx.get(tasks, { board, task });
+					return row === undefined ? null : taskOf(row);
+				}, ctx),
+			link: ({ board, task, session }, ctx) =>
+				self.tx(async (tx) => {
+					const row = await tx.get(tasks, { board, task });
+					if (row === undefined) throw gone(task);
+					tx.update(
+						tasks,
+						{ board, task },
+						{ session, ...(row.column === "doing" ? {} : { column: "doing", movedAt: Date.now() }) },
+					);
+					return null;
 				}, ctx),
 			remove: ({ board, task }, ctx) =>
 				self.tx(async (tx) => {

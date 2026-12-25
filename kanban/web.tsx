@@ -3,19 +3,21 @@
 // type and spacing are Elanor's tokens alone, so a theme (ours: Catppuccin) restyles it as the rest of Pi.
 
 import { Button, Card, IconButton, Input, TextArea } from "@earendil-works/elanor-react";
-import { type Context, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { type Context, defineFacet, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
 	AddIcon,
 	CloseIcon,
 	ConfirmPopover,
 	ErrorLine,
+	OpenInNewIcon,
 	PickRow,
 	Recommended,
 	RowList,
 	type ThingViewProps,
 	thingPage,
 	useAction,
+	useLinks,
 	useMessages,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
@@ -54,10 +56,14 @@ type Picked = { readonly kind: "task"; readonly task: string } | { readonly kind
 /** The board's calls a write grant gives (`held.can.write`). */
 type Write = NonNullable<ThingViewProps<typeof BoardKind, typeof BOARD_READ>["held"]["can"]["write"]>;
 
+/** The board's call a dispatch grant gives (`held.can.dispatch`: people only). */
+type Dispatch = NonNullable<ThingViewProps<typeof BoardKind, typeof BOARD_READ>["held"]["can"]["dispatch"]>;
+
 function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_READ>) {
 	const { t } = useMessages(messages);
 	const tasks = held.data.tasks.rows;
 	const write = held.can.write;
+	const dispatch = held.can.dispatch;
 	const action = useAction(held);
 	const [picked, setPicked] = useState<Picked>(undefined);
 	const [dragged, setDragged] = useState<string | undefined>(undefined);
@@ -142,6 +148,9 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 												{task.description === "" ? null : (
 													<span className={styles.preview}>{firstLine(task.description)}</span>
 												)}
+												{task.session === "" ? null : (
+													<span className={styles.linked}>{t("inSession")}</span>
+												)}
 											</Card>
 										</li>
 									))}
@@ -161,7 +170,13 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 					/>
 				)
 			) : shown === undefined ? null : (
-				<TaskDetails key={shown.task} onClose={() => setPicked(undefined)} task={shown} write={write} />
+				<TaskDetails
+					dispatch={dispatch}
+					key={shown.task}
+					onClose={() => setPicked(undefined)}
+					task={shown}
+					write={write}
+				/>
 			)}
 		</div>
 	);
@@ -239,14 +254,18 @@ function NewTask({
 function TaskDetails({
 	task,
 	write,
+	dispatch,
 	onClose,
 }: {
 	readonly task: Task;
 	readonly write: Write | undefined;
+	readonly dispatch: Dispatch | undefined;
 	readonly onClose: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const action = useAction();
+	const links = useLinks();
+	const openSession = (session: string) => links.open({ kind: "workspace", workspace: session as WorkspaceId });
 	const [title, setTitle] = useState(task.title);
 	// The description being written and the version it started from; `undefined`: not being written.
 	const [draft, setDraft] = useState<{ readonly text: string; readonly version: number } | undefined>(undefined);
@@ -301,6 +320,23 @@ function TaskDetails({
 					value={task.column}
 				/>
 			</RowList>
+			{task.session !== "" ? (
+				<div className={styles.actions}>
+					<Button hierarchy="secondary" iconStart={<OpenInNewIcon />} onClick={() => openSession(task.session)}>
+						{t("openSession")}
+					</Button>
+				</div>
+			) : dispatch === undefined ? null : (
+				<div className={styles.actions}>
+					<Button
+						hierarchy="secondary"
+						onClick={() => void action.run((ctx) => dispatch.takeIntoWork({ task: task.task }, ctx))}
+						pending={action.pending}
+					>
+						{t("takeIntoWork")}
+					</Button>
+				</div>
+			)}
 			<TextArea
 				aria-label={t("description")}
 				className={styles.text}

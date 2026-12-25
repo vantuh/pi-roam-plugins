@@ -5,6 +5,7 @@
 // silently overwrites an edit made meanwhile. Data only: every facet imports it.
 
 import {
+	admin,
 	arr,
 	EpochMs,
 	editor,
@@ -17,6 +18,7 @@ import {
 	oneOf,
 	opt,
 	participant,
+	SessionId,
 	type Static,
 	str,
 	viewer,
@@ -88,6 +90,12 @@ export const BoardKind = kanbanPlugin.thing("board", {
 		edit: method(obj({ task: TaskId, edits: DescriptionEdits }), obj({ version: int() })),
 		/** Deletes a task. Safe to repeat. */
 		remove: method(obj({ task: TaskId }), nul()),
+		/**
+		 * Takes a task into work, as the person calling: a new session where the board lives, named as the task, its first
+		 * message from them naming the task; the task moves to In progress, linked to the session. A task linked already
+		 * answers its session, making none.
+		 */
+		takeIntoWork: method(obj({ task: TaskId }), obj({ session: SessionId })),
 	},
 	ticks: {
 		read: { label: messages.message("tickRead"), gives: ["tasks"], atLeast: viewer },
@@ -95,6 +103,12 @@ export const BoardKind = kanbanPlugin.thing("board", {
 			label: messages.message("tickWrite"),
 			gives: ["read", "add", "update", "describe", "edit", "remove"],
 			atLeast: participant,
+		},
+		// People only (agents at Admin): a session's agents never start sessions from the board.
+		dispatch: {
+			label: messages.message("tickDispatch"),
+			gives: ["read", "takeIntoWork"],
+			atLeast: { people: participant, agents: admin },
 		},
 	},
 	input: obj({}),

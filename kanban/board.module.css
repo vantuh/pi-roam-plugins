@@ -137,6 +137,11 @@
 	white-space: nowrap;
 }
 
+.linked {
+	color: var(--semantic-color-text-information);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
 .details {
 	border-inline-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 	display: flex;
