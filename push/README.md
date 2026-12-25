@@ -32,7 +32,9 @@ to reach the Pi's owner. Turning it off forgets this device only. Only the Pi's 
   the conversation. Pressing it focuses an open Pi window and shows the session, or opens the session's address.
 - **The service worker** (`sw.ts`, served at `/x/vantuh.push/sw.js`, scope `/x/vantuh.push/`) only shows pushes and
   opens them. Pi Roam's own worker (`/sw.js`, scope `/`) keeps the app; this one never controls a page, so a press asks
-  the open page to move over a `BroadcastChannel`.
+  the open page to move over a `BroadcastChannel`. It also leaves the press in Cache Storage (`vantuh.push.open`), which
+  the page takes on load and on coming back to the front, for 60 seconds: iOS opens a killed Home Screen app at its
+  start address (`/`, whatever `openWindow` names), and a page still loading misses the channel.
 
 ## Configuration
 

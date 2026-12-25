@@ -24,7 +24,7 @@ import {
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { preferenceSection } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { OPEN_CHANNEL, Push, WORKER_SCOPE, WORKER_URL, WorkingSessions } from "./contract.ts";
+import { OPEN_CACHE, OPEN_CHANNEL, OPEN_KEY, Push, WORKER_SCOPE, WORKER_URL, WorkingSessions } from "./contract.ts";
 import { messages } from "./messages.ts";
 
 export default defineFacet((_host, self) => {
@@ -88,14 +88,41 @@ function PushHold() {
 		if (Date.now() - request.at < OPEN_FRESH_MS) open(request.session);
 	}, [request]);
 
+	/** The press of a web push this page followed last (its `at`): the channel and the cache may both bring it. */
+	const pressed = useRef<number | undefined>(undefined);
+	const follow = useEffectEvent((press: Press) => {
+		if (press.at === pressed.current) return;
+		pressed.current = press.at;
+		open(press.session);
+	});
+
+	// A web push pressed: over the channel while this page runs, else left in the cache (a cold start, which iOS opens
+	// at the start address; a page that loaded or woke after the worker spoke), taken once.
 	useEffect(() => {
-		if (typeof BroadcastChannel === "undefined") return;
-		const channel = new BroadcastChannel(OPEN_CHANNEL);
-		channel.onmessage = (event: MessageEvent<unknown>) => {
-			const session = sessionOf(event.data);
-			if (session !== undefined) open(session);
+		const take = () => {
+			void takePress().then((press) => {
+				if (press !== undefined && Date.now() - press.at < PRESS_FRESH_MS) follow(press);
+			});
 		};
-		return () => channel.close();
+		const woke = () => {
+			if (document.visibilityState === "visible") take();
+		};
+		take();
+		document.addEventListener("visibilitychange", woke);
+		window.addEventListener("pageshow", take);
+		const channel = typeof BroadcastChannel === "undefined" ? undefined : new BroadcastChannel(OPEN_CHANNEL);
+		if (channel !== undefined)
+			channel.onmessage = (event: MessageEvent<unknown>) => {
+				const press = pressOf(event.data);
+				if (press === undefined) return;
+				void takePress();
+				follow(press);
+			};
+		return () => {
+			document.removeEventListener("visibilitychange", woke);
+			window.removeEventListener("pageshow", take);
+			channel?.close();
+		};
 	}, []);
 
 	// A newer script replaces the worker at the next load, not only at the next Enable.
@@ -284,7 +311,29 @@ function inDesktopApp(): boolean {
 	return typeof channel === "object" && channel !== null && typeof Reflect.get(channel, "postMessage") === "function";
 }
 
-function sessionOf(data: unknown): WorkspaceId | undefined {
-	const session = typeof data === "object" && data !== null ? Reflect.get(data, "session") : undefined;
-	return typeof session === "string" ? (session as WorkspaceId) : undefined;
+/** A pressed web push: its session and when the worker saw the press. */
+type Press = { readonly session: WorkspaceId; readonly at: number };
+
+/** How recent a web push's press must be to follow it: a cold start of the phone's app is slow, an old one never. */
+const PRESS_FRESH_MS = 60_000;
+
+function pressOf(data: unknown): Press | undefined {
+	if (typeof data !== "object" || data === null) return undefined;
+	const session = Reflect.get(data, "session");
+	const at = Reflect.get(data, "at");
+	return typeof session === "string" && typeof at === "number" ? { session: session as WorkspaceId, at } : undefined;
+}
+
+/** The press the worker left in the cache, removed so no other page or wake follows it again. */
+async function takePress(): Promise<Press | undefined> {
+	if (typeof caches === "undefined") return undefined;
+	try {
+		const cache = await caches.open(OPEN_CACHE);
+		const kept = await cache.match(OPEN_KEY);
+		if (kept === undefined) return undefined;
+		await cache.delete(OPEN_KEY);
+		return pressOf(await kept.json());
+	} catch {
+		return undefined;
+	}
 }

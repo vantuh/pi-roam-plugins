@@ -2,9 +2,11 @@
 // (`assets/sw.js`). It only shows pushes and opens them: Pi Roam's own worker (`/sw.js`, scope `/`) keeps the app, so
 // this one is registered under the plugin's folder and never controls a page. A pressed notification focuses an open
 // window and asks it to show the session over `OPEN_CHANNEL` (a worker that doesn't control a page can't navigate it),
-// or opens the session's address in a new one.
+// or opens the session's address in a new one. The press is also left in Cache Storage (`OPEN_CACHE`): iOS opens a
+// killed Home Screen app at its start address whatever `openWindow` names, and a page still loading misses the channel,
+// so the page takes it from there once it runs.
 
-import { OPEN_CHANNEL } from "./contract.ts";
+import { OPEN_CACHE, OPEN_CHANNEL, OPEN_KEY } from "./contract.ts";
 
 export const WORKER_SOURCE = `"use strict";
 (() => {
@@ -51,6 +53,18 @@ export const WORKER_SOURCE = `"use strict";
 		const url = session === null ? "/" : "/at/w/" + session;
 		event.waitUntil(
 			(async () => {
+				const at = Date.now();
+				if (session !== null) {
+					try {
+						const cache = await caches.open(${JSON.stringify(OPEN_CACHE)});
+						await cache.put(
+							${JSON.stringify(OPEN_KEY)},
+							new Response(JSON.stringify({ session, at }), { headers: { "Content-Type": "application/json" } }),
+						);
+					} catch {
+						// No Cache Storage: the channel and the address only.
+					}
+				}
 				const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
 				const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
 				if (open !== undefined) {
@@ -58,7 +72,7 @@ export const WORKER_SOURCE = `"use strict";
 						await open.focus();
 						if (session !== null) {
 							const channel = new BroadcastChannel(${JSON.stringify(OPEN_CHANNEL)});
-							channel.postMessage({ session });
+							channel.postMessage({ session, at });
 							channel.close();
 						}
 						return;

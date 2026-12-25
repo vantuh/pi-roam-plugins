@@ -26,6 +26,14 @@ export const WORKER_SCOPE = pushPlugin.route("");
 /** The channel the service worker asks the open pages on to show a session (a pressed notification). */
 export const OPEN_CHANNEL = "vantuh.push.open";
 
+/**
+ * Where the service worker leaves the last pressed notification ({ session, at }) for a page that loads or wakes later:
+ * iOS opens a killed Home Screen app at its start address, not `openWindow`'s, and a page still loading misses the
+ * channel. A Cache Storage entry, which the worker and the pages share.
+ */
+export const OPEN_CACHE = "vantuh.push.open";
+export const OPEN_KEY = pushPlugin.route("open");
+
 /** A push service's address, as the browser gives it. */
 const Endpoint = str({ min: 1, max: 2048 });
 
