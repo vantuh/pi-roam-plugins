@@ -3,6 +3,7 @@
 
 import {
 	allow,
+	BACKGROUND_CONTEXT,
 	constant,
 	defineFacet,
 	deny,
@@ -12,8 +13,9 @@ import {
 	NOT_ASKED,
 	type PiRoamPrincipal,
 } from "@earendil-works/pi-roam/v1";
-import { makeThing, Things, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { makeThing, ServerRuntime, Things, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { DESCRIPTION_BYTES_MAX, TaskKind, TaskText } from "./contract.ts";
+import { placeTask } from "./done-place.ts";
 import { placeFor, TaskMaking } from "./making.ts";
 import { messages } from "./messages.ts";
 import { tasksPlugin } from "./plugin.ts";
@@ -51,6 +53,7 @@ export default defineFacet((host) => {
 		implement: ({ thing, caller, self }) => {
 			const text = Text.at(self, thing, caller);
 			const store = self.get(TaskStore, {});
+			const runtime = self.registry(ServerRuntime);
 			// One read of the task's row, declared by whichever of status and priority is built first.
 			let row: ReturnType<typeof read> | undefined;
 			const read = () => self.liveQuery(store.rows.one, { task: thing }, { first: 1 });
@@ -62,7 +65,14 @@ export default defineFacet((host) => {
 				...text.members,
 				status: () => self.derive([theRow()], ([{ rows }]) => rows[0]?.status ?? "todo"),
 				priority: () => self.derive([theRow()], ([{ rows }]) => rows[0]?.priority ?? "medium"),
-				setStatus: async ({ status }, ctx) => store.set({ task: thing, status }, ctx),
+				setStatus: async ({ status }, ctx) => {
+					await store.set({ task: thing, status }, ctx);
+					// Done goes to the project's "Done" subproject, and back up when reopened (`done-place.ts`): after this
+					// call answered, since the caller's hold on the task may go with the move.
+					const host = runtime.value.host;
+					void placeTask((fn) => host.root(fn, BACKGROUND_CONTEXT), thing, status, caller, BACKGROUND_CONTEXT);
+					return null;
+				},
 				setPriority: async ({ priority }, ctx) => store.set({ task: thing, priority }, ctx),
 				readText: async (_args, ctx) => ({ markdown: (await text.read(ctx)).text }),
 				writeText: async ({ markdown }, ctx) => {

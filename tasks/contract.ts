@@ -1,5 +1,5 @@
 // The task kind (`vantuh.tasks.task`): one task of a project, a thing of its own so it can be linked, mentioned, moved
-// and archived like any other. Its name is its title; it has a status, a priority and a Markdown description, one live
+// and deleted like any other. Its name is its title; it has a status, a priority and a Markdown description, one live
 // text people and agents edit at once. Read sees all of it; Write changes it and includes Read. Data only: every facet
 // imports it.
 

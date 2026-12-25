@@ -1,7 +1,7 @@
 # Tasks
 
-A project's tasks as things of their own (`vantuh.tasks.task`): each one is linked, mentioned, moved and archived like any
-other thing, and its agents see the open ones.
+A project's tasks as things of their own (`vantuh.tasks.task`): each one is linked, mentioned, moved and deleted like any
+other thing (Pi Roam archives workspaces, not things), and its agents see the open ones.
 
 ## What a task is
 
@@ -14,6 +14,18 @@ other thing, and its agents see the open ones.
 Made with **+ New** in a place (Editor there; in a project it is under Recommended here) or by an agent. A task in a
 project shows at the project's top in the coding rail (a kind with a view of its own is content), and opens in the main
 area: its Status and Priority rows over the description.
+
+## Done tasks out of the way
+
+A project's done tasks live in its subproject **Done**, folded in the rail until opened. Whoever sets a task's status
+(a person, or a session's agents with `update`) moves it with that change: to **Done**, into its project's Done (made
+there on the first one, working in the project's folder, by whoever set the status); from Done to another status, back
+up to the project. The plugin's server moves it as the server (`done-place.ts`), after the status call answered: only
+tasks, only between a project and its own Done, as Pi archives a session for its agents (their right checked in the
+session, the archive done as the server). A task outside a project stays where it is; so does one whose project's
+sessions work in no folder (no Done can be made there). A failed move is reported and leaves the status changed. A
+task's view open where it lived follows it. Tasks in Done reach no session's open tasks section (no session is below
+it), which is what done means.
 
 ## For agents
 

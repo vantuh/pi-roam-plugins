@@ -1,7 +1,7 @@
 // The task on the page: the kind's title, icon and one view (its status and priority rows over its description, one
 // live text), its tasks mentionable with @, and its texts.
 
-import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { defineFacet, ThingPlace, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
 	ErrorLine,
@@ -15,9 +15,12 @@ import {
 	useAction,
 	useCollabText,
 	useErrorText,
+	useHeld,
+	useLinks,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
+import { useEffect, useRef } from "react";
 import { PRIORITIES, type Priority, STATUSES, type Status, TaskKind, TaskText, TaskView } from "./contract.ts";
 import { messages } from "./messages.ts";
 import styles from "./task.module.css";
@@ -44,14 +47,36 @@ export default defineFacet((_host, self) => {
 });
 
 const TASK_READ = ["status", "priority"] as const;
+const PLACE = ["workspace"] as const;
 
-function TaskScreen({ held }: ThingViewProps<typeof TaskKind, typeof TASK_READ>) {
+/**
+ * Follows the task when the server moves it (into its project's "Done" and back, `done-place.ts`): a view open where
+ * it lived opens it where it lives now. A view of it through a session stays (it comes down there, or is gone from it).
+ */
+function useFollowMove(workspace: TaskViewWorkspace, thing: TaskViewThing): void {
+	const place = useHeld(ThingPlace, { thing }, PLACE);
+	const home = place.kind === "ready" && place.held.data.workspace !== "" ? place.held.data.workspace : undefined;
+	const links = useLinks();
+	const last = useRef(home);
+	useEffect(() => {
+		const before = last.current;
+		last.current = home;
+		if (home !== undefined && before === workspace && home !== workspace)
+			links.replace({ kind: "thing", workspace: home, thing });
+	}, [home, workspace, thing, links]);
+}
+
+type TaskViewWorkspace = ThingViewProps<typeof TaskKind>["workspace"];
+type TaskViewThing = ThingViewProps<typeof TaskKind>["thing"];
+
+function TaskScreen({ held, workspace, thing }: ThingViewProps<typeof TaskKind, typeof TASK_READ>) {
 	const { status, priority } = held.data;
 	const write = held.can.write;
 	const action = useAction(held);
 	const text = useCollabText(TaskText, held.can.read, write);
 	const errorText = useErrorText();
 	const { t } = useMessages(messages);
+	useFollowMove(workspace, thing);
 	const statuses = STATUSES.map((value) => ({ value, label: t(value) }));
 	const priorities = PRIORITIES.map((value) => ({ value, label: t(value) }));
 	return (
