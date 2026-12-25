@@ -1,0 +1,350 @@
+// The board on the page: its four columns of task cards (dragged between columns to move them), New task above them,
+// and a task's details beside the columns once one is picked (its title, column and description; Delete). Colours,
+// type and spacing are Elanor's tokens alone, so a theme (ours: Catppuccin) restyles it as the rest of Pi.
+
+import { Button, Card, IconButton, Input, TextArea } from "@earendil-works/elanor-react";
+import { type Context, defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
+import {
+	AddIcon,
+	CloseIcon,
+	ConfirmPopover,
+	ErrorLine,
+	PickRow,
+	Recommended,
+	RowList,
+	type ThingViewProps,
+	thingPage,
+	useAction,
+	useMessages,
+	ViewAgendaIcon,
+} from "@earendil-works/pi-roam/v1/web";
+import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
+import { useEffect, useState } from "react";
+import styles from "./board.module.css";
+import { BoardKind, BoardView, COLUMNS, type Column, type Task } from "./contract.ts";
+import { messages } from "./messages.ts";
+
+export default defineFacet((_host, self) => {
+	thingPage(self, BoardKind, {
+		title: messages.message("kindTitle"),
+		icon: ViewAgendaIcon,
+		views: [
+			{
+				id: BoardView,
+				title: messages.message("view"),
+				area: "main",
+				component: BoardScreen,
+				read: BOARD_READ,
+				keepMounted: true,
+			},
+		],
+	});
+	thingMention(self, BoardKind, { title: messages.message("kindTitle"), icon: ViewAgendaIcon });
+	// "+ New" in a project offers a board under Recommended here.
+	self.contribute(Recommended, [{ place: Project, kinds: [BoardKind] }]);
+	self.contribute(Translations, messages.translations);
+});
+
+const BOARD_READ = ["tasks"] as const;
+
+/** What a picked card shows beside the columns: a task by id, or a new one being written. */
+type Picked = { readonly kind: "task"; readonly task: string } | { readonly kind: "new" } | undefined;
+
+/** The board's calls a write grant gives (`held.can.write`). */
+type Write = NonNullable<ThingViewProps<typeof BoardKind, typeof BOARD_READ>["held"]["can"]["write"]>;
+
+function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_READ>) {
+	const { t } = useMessages(messages);
+	const tasks = held.data.tasks.rows;
+	const write = held.can.write;
+	const action = useAction(held);
+	const [picked, setPicked] = useState<Picked>(undefined);
+	const [dragged, setDragged] = useState<string | undefined>(undefined);
+	const [over, setOver] = useState<Column | undefined>(undefined);
+	const shown = picked?.kind === "task" ? tasks.find((task) => task.task === picked.task) : undefined;
+	// A task deleted meanwhile (by an agent, on another page) closes its details.
+	useEffect(() => {
+		if (picked?.kind === "task" && shown === undefined) setPicked(undefined);
+	}, [picked, shown]);
+	const move = (task: string, column: Column) => {
+		if (write === undefined) return;
+		const now = tasks.find((row) => row.task === task);
+		if (now === undefined || now.column === column) return;
+		void action.run((ctx) => write.update({ task, column }, ctx));
+	};
+	return (
+		<div className={styles.screen} data-kanban-board="">
+			<div className={styles.main}>
+				{write === undefined ? null : (
+					<div className={styles.bar}>
+						<Button hierarchy="primary" iconStart={<AddIcon />} onClick={() => setPicked({ kind: "new" })}>
+							{t("newTask")}
+						</Button>
+					</div>
+				)}
+				<ErrorLine text={action.error} />
+				<div className={styles.columns}>
+					{COLUMNS.map((column) => {
+						const cards = tasks.filter((task) => task.column === column);
+						return (
+							<section
+								aria-label={t(column)}
+								className={styles.column}
+								data-kanban-column={column}
+								data-over={over === column ? "" : undefined}
+								key={column}
+								onDragLeave={() => setOver((now) => (now === column ? undefined : now))}
+								onDragOver={(event) => {
+									if (dragged === undefined || write === undefined) return;
+									event.preventDefault();
+									setOver(column);
+								}}
+								onDrop={(event) => {
+									event.preventDefault();
+									setOver(undefined);
+									if (dragged !== undefined) move(dragged, column);
+									setDragged(undefined);
+								}}
+							>
+								<header className={styles.head}>
+									<span className={styles.dot} data-column={column} />
+									<span className={styles.name}>{t(column)}</span>
+									<span className={styles.count}>{cards.length}</span>
+								</header>
+								<ol className={styles.cards}>
+									{cards.length === 0 ? <li className={styles.empty}>{t("empty")}</li> : null}
+									{cards.map((task) => (
+										<li key={task.task}>
+											<Card
+												aria-current={
+													picked?.kind === "task" && picked.task === task.task ? "true" : undefined
+												}
+												className={styles.card}
+												data-kanban-task={task.task}
+												draggable={write !== undefined}
+												onClick={() => setPicked({ kind: "task", task: task.task })}
+												onDragEnd={() => setDragged(undefined)}
+												onDragStart={(event) => {
+													event.dataTransfer.effectAllowed = "move";
+													setDragged(task.task);
+												}}
+												onKeyDown={(event) => {
+													if (event.key === "Enter" || event.key === " ") {
+														event.preventDefault();
+														setPicked({ kind: "task", task: task.task });
+													}
+												}}
+												role="button"
+												tabIndex={0}
+											>
+												<span className={styles.title}>{task.title}</span>
+												{task.description === "" ? null : (
+													<span className={styles.preview}>{firstLine(task.description)}</span>
+												)}
+											</Card>
+										</li>
+									))}
+								</ol>
+							</section>
+						);
+					})}
+				</div>
+			</div>
+			{picked === undefined ? null : picked.kind === "new" ? (
+				write === undefined ? null : (
+					<NewTask
+						key="new"
+						onClose={() => setPicked(undefined)}
+						onMade={(task) => setPicked({ kind: "task", task })}
+						write={write}
+					/>
+				)
+			) : shown === undefined ? null : (
+				<TaskDetails key={shown.task} onClose={() => setPicked(undefined)} task={shown} write={write} />
+			)}
+		</div>
+	);
+}
+
+function firstLine(markdown: string): string {
+	const line = markdown.split("\n").find((text) => text.trim() !== "") ?? "";
+	return line.replace(/^[#>*\-\s]+/, "").trim();
+}
+
+/** A new task's title and description, added to To do. */
+function NewTask({
+	write,
+	onClose,
+	onMade,
+}: {
+	readonly write: Write;
+	readonly onClose: () => void;
+	readonly onMade: (task: string) => void;
+}) {
+	const { t } = useMessages(messages);
+	const action = useAction();
+	const [title, setTitle] = useState("");
+	const [description, setDescription] = useState("");
+	const add = () => {
+		if (title.trim() === "") return;
+		void action
+			.run((ctx) => write.add({ title: title.trim(), description }, ctx))
+			.then((result) => {
+				if (result.kind === "done") onMade(result.value.task);
+			});
+	};
+	return (
+		<aside aria-label={t("newTask")} className={styles.details}>
+			<header className={styles.detailsHead}>
+				<span className={styles.name}>{t("newTask")}</span>
+				<IconButton aria-label={t("close")} onClick={onClose}>
+					<CloseIcon />
+				</IconButton>
+			</header>
+			<Input
+				aria-label={t("title")}
+				autoFocus
+				onChange={(event) => setTitle(event.currentTarget.value)}
+				onKeyDown={(event) => {
+					if (event.key === "Enter") add();
+				}}
+				placeholder={t("title")}
+				value={title}
+			/>
+			<TextArea
+				aria-label={t("description")}
+				className={styles.text}
+				onChange={(event) => setDescription(event.currentTarget.value)}
+				placeholder={t("description")}
+				value={description}
+			/>
+			<ErrorLine text={action.error} />
+			<div className={styles.actions}>
+				<Button disabled={title.trim() === ""} hierarchy="primary" onClick={add} pending={action.pending}>
+					{t("add")}
+				</Button>
+				<Button hierarchy="tertiary" onClick={onClose}>
+					{t("cancel")}
+				</Button>
+			</div>
+		</aside>
+	);
+}
+
+/**
+ * A task's details: its title (saved on Enter or leaving the field), its column, its description (saved with Save,
+ * against the version it was read at: an edit made meanwhile refuses it, the text kept), Delete.
+ */
+function TaskDetails({
+	task,
+	write,
+	onClose,
+}: {
+	readonly task: Task;
+	readonly write: Write | undefined;
+	readonly onClose: () => void;
+}) {
+	const { t } = useMessages(messages);
+	const action = useAction();
+	const [title, setTitle] = useState(task.title);
+	// The description being written and the version it started from; `undefined`: not being written.
+	const [draft, setDraft] = useState<{ readonly text: string; readonly version: number } | undefined>(undefined);
+	// Another's change of the title shows unless one is being written.
+	useEffect(() => setTitle(task.title), [task.title]);
+	const saveTitle = () => {
+		const next = title.trim();
+		if (write === undefined || next === "" || next === task.title) return;
+		void action.run((ctx) => write.update({ task: task.task, title: next }, ctx));
+	};
+	const saveDescription = () => {
+		if (write === undefined || draft === undefined) return;
+		void action
+			.run((ctx: Context) => write.describe({ task: task.task, markdown: draft.text, version: draft.version }, ctx))
+			.then((result) => {
+				if (result.kind === "done") setDraft(undefined);
+				// Refused because it changed meanwhile: the text stays, now against the version shown, so Save replaces it.
+				else if (result.kind === "failed")
+					setDraft((now) => (now === undefined ? now : { text: now.text, version: task.version }));
+			});
+	};
+	const options = COLUMNS.map((value) => ({ value, label: t(value) }));
+	return (
+		<aside aria-label={task.title} className={styles.details} data-kanban-details={task.task}>
+			<header className={styles.detailsHead}>
+				<Input
+					aria-label={t("title")}
+					className={styles.titleInput}
+					disabled={write === undefined}
+					onBlur={saveTitle}
+					onChange={(event) => setTitle(event.currentTarget.value)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") saveTitle();
+					}}
+					value={title}
+				/>
+				<IconButton aria-label={t("close")} onClick={onClose}>
+					<CloseIcon />
+				</IconButton>
+			</header>
+			<RowList>
+				<PickRow<Column>
+					label={t("status")}
+					onPick={
+						write === undefined
+							? undefined
+							: (column) => void action.run((ctx) => write.update({ task: task.task, column }, ctx))
+					}
+					options={options}
+					pending={action.pending}
+					presentation="dropdown"
+					value={task.column}
+				/>
+			</RowList>
+			<TextArea
+				aria-label={t("description")}
+				className={styles.text}
+				disabled={write === undefined}
+				onChange={(event) => {
+					const text = event.currentTarget.value;
+					setDraft((now) => ({ text, version: now?.version ?? task.version }));
+				}}
+				placeholder={t("noDescription")}
+				value={draft?.text ?? task.description}
+			/>
+			<ErrorLine text={action.error} />
+			{write === undefined ? null : (
+				<div className={styles.actions}>
+					<Button
+						disabled={draft === undefined}
+						hierarchy="primary"
+						onClick={saveDescription}
+						pending={action.pending}
+					>
+						{t("save")}
+					</Button>
+					{draft === undefined ? null : (
+						<Button hierarchy="tertiary" onClick={() => setDraft(undefined)}>
+							{t("cancel")}
+						</Button>
+					)}
+					<span className={styles.spacer} />
+					<ConfirmPopover
+						act={t("remove")}
+						onConfirm={async (ctx) => {
+							await write.remove({ task: task.task }, ctx);
+							onClose();
+						}}
+						text={task.title}
+						title={t("remove")}
+						trigger={
+							<Button hierarchy="tertiary" semantic="negative">
+								{t("remove")}
+							</Button>
+						}
+					/>
+				</div>
+			)}
+		</aside>
+	);
+}

@@ -1,0 +1,27 @@
+// The board kind on the server: its tasks in the plugin's store, listed whole per board, deleted with it. The things
+// layer makes, links, admits and deletes boards; the board's ticks decide who reads and writes its tasks.
+
+import { defineFacet } from "@earendil-works/pi-roam/v1";
+import { thingServer } from "@earendil-works/pi-roam/v1/server";
+import { BoardKind } from "./contract.ts";
+import { KanbanStore, serveStore } from "./store.ts";
+
+export default defineFacet((host) => {
+	serveStore(host);
+	thingServer(host, BoardKind, {
+		implement: ({ thing: board, self }) => {
+			const store = self.get(KanbanStore, {});
+			return {
+				tasks: () => self.list("tasks", [[store.tasks.ofBoard, { board }]]).value,
+				add: (args, ctx) => store.add({ board, ...args }, ctx),
+				update: (args, ctx) => store.update({ board, ...args }, ctx),
+				describe: (args, ctx) => store.describe({ board, ...args }, ctx),
+				edit: (args, ctx) => store.edit({ board, ...args }, ctx),
+				remove: (args, ctx) => store.remove({ board, ...args }, ctx),
+			};
+		},
+		deleted: async (board, ctx) => {
+			await (await ctx.get(KanbanStore, {})).clear({ board }, ctx);
+		},
+	});
+});
