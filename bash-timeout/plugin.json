@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.bash-timeout",
+	"version": "0.1.0",
+	"title": "Bash timeout",
+	"icon": "terminal",
+	"description": "Two timers on every bash call of the agents: a command silent for too long is killed, and none runs past a limit of minutes, whatever the model asked for. Set per place in Settings (Bash limits), or in pi.json.",
+	"requires": ["pi.harness"]
+}
