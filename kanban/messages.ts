@@ -1,5 +1,6 @@
 // The plugin's texts people see: the kind's title, its ticks, the board's columns and controls.
 
+import { formatBytes } from "@earendil-works/pi-roam/v1";
 import { kanbanPlugin } from "./plugin.ts";
 
 export const messages = kanbanPlugin.messages({
@@ -34,5 +35,15 @@ export const messages = kanbanPlugin.messages({
 		tooLarge: "The description would be larger than 64 KiB.",
 		titleNeeded: "A task needs a title.",
 		notFound: "This task is gone.",
+		attach: "Attach files",
+		attachments: "Attachments",
+		attachmentGone: "This attachment is gone.",
+		tooBig: (name: string, max: number) => `${name} is too large: at most ${formatBytes(max)}.`,
+		size: (bytes: number) => formatBytes(bytes),
+		uploading: (received: number, size: number) => `${formatBytes(received)} of ${formatBytes(size)}`,
+		files: (count: number) => (count === 1 ? "1 file" : `${count} files`),
+		viewPicture: (name: string) => `View ${name}`,
+		download: (name: string) => `Download ${name}`,
+		detach: (name: string) => `Delete ${name}`,
 	},
 });

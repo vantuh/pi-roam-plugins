@@ -1,7 +1,10 @@
 // "Take into work" on a real server with a faux model: a session made where the board lives, the task linked to it and
-// in progress, its first message placed and answered; one session however often it is pressed; people only.
+// in progress, its first message placed and answered; one session however often it is pressed; people only. Its agent
+// reads the task's attachments as files of its machine.
 
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, beforeEach, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -21,6 +24,7 @@ import type { ModelId } from "@earendil-works/pi-roam/v1/providers";
 import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
+	callAnswer,
 	owner,
 	TEST_MODEL_PROVIDER,
 	type TestServer,
@@ -29,8 +33,21 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { type BoardId, BoardKind } from "../contract.ts";
+import { attachFile } from "../transfer.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+
+/** What the agent does first: each attachment of its board's tasks read as a file, what they said kept in `seen.txt`. */
+const READ_ATTACHMENTS = callAnswer("codemode", {
+	code: `const [{ thing: board }] = await tools.pi__things__workspace__things({ kind: "vantuh__kanban__board" });
+		const seen = [];
+		for (const { task } of (await tools.vantuh__kanban__board__list({ board })).tasks)
+			for (const { attachment } of (await tools.vantuh__kanban__board__read({ board, task })).attachments) {
+				const { path } = await tools.vantuh__kanban__board__attachment({ board, attachment });
+				seen.push(path, await tools.read({ path }));
+			}
+		await tools.write({ path: "seen.txt", content: seen.join("\\n") });`,
+});
 
 let t: TestServer;
 let me: Awaited<ReturnType<typeof owner>>;
@@ -40,7 +57,11 @@ beforeEach(async () => {
 	t = await testServer({ plugins: [ROOT, TEST_MODEL_PROVIDER] }, context);
 	me = await owner(t, context);
 	const pi = await t.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
-	const provider = await testModelProvider(t, { workspace: pi, by: me, script: ["On it."] }, context);
+	const provider = await testModelProvider(
+		t,
+		{ workspace: pi, by: me, script: [READ_ATTACHMENTS, "On it."] },
+		context,
+	);
 	await t.host.root(async (ctx) => {
 		const things = await ctx.get(Things, {});
 		const by = { kind: "person", person: me.person } as const;
@@ -106,4 +127,17 @@ it("refuses a task that is not on the board, making no session", async () => {
 	await asMe(async (ref, ctx) => {
 		await assert.rejects(ref.takeIntoWork!({ task: "0190a0a0-0000-7000-8000-000000000000" }, ctx), /no task/);
 	});
+});
+
+it("gives the task's agent its attachments as files", async () => {
+	const session = await asMe(async (ref, ctx) => {
+		const { task } = await ref.add!({ title: "Fix login" }, ctx);
+		const file = new File(["500 on submit"], "лог входу.txt", { type: "text/plain" });
+		await attachFile({ attach: ref.attach!, append: ref.append!, detach: ref.detach! }, task, file, ctx);
+		return (await ref.takeIntoWork!({ task }, ctx)).session;
+	});
+	await firstAnswer(session);
+	const [path, ...text] = (await readFile(join(t.home, "seen.txt"), "utf8")).split("\n");
+	assert.match(path!, new RegExp(`/${session}/[0-9a-f]{8}-лог входу\\.txt$`));
+	assert.match(text.join("\n"), /500 on submit/);
 });

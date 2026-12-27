@@ -1,5 +1,5 @@
-// The board kind on a session's worker: the agents' tools (list, read, add, update, edit, write, remove) and a prompt
-// section with the open tasks of each board the session's agents hold (a project's board reaches every session in it).
+// The board kind on a session's worker: the agents' tools (list, read, attachment, add, update, edit, write, remove) and
+// a prompt section with the open tasks of each board the session's agents hold (a project's board reaches every session in it).
 // Where no board reaches the session, neither: the part withholds the kind's tools and gives no section, so a project
 // without a board costs the agent nothing.
 
@@ -9,6 +9,7 @@ import {
 	arr,
 	BACKGROUND_CONTEXT,
 	type Context,
+	contribute,
 	defineFacet,
 	int,
 	type ListOf,
@@ -20,7 +21,8 @@ import {
 	withCancel,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { chord, type PromptSection } from "@earendil-works/pi-roam/v1/worker";
+import { chord, type ExecutionEnv, type PromptSection, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
+import { MachineUploads } from "@earendil-works/pi-roam/v1/worker/environments";
 import {
 	answered,
 	defineTool,
@@ -31,7 +33,21 @@ import {
 	thingHarness,
 	thingTools,
 } from "@earendil-works/pi-roam/v1/worker/harness";
-import { BoardId, BoardKind, Column, Description, DescriptionEdits, type Task, TaskId, Title } from "./contract.ts";
+import {
+	type Attachment,
+	AttachmentId,
+	BoardId,
+	BoardKind,
+	Column,
+	Description,
+	DescriptionEdits,
+	type Task,
+	TaskId,
+	Title,
+} from "./contract.ts";
+import { kanbanPlugin } from "./plugin.ts";
+import { saveCopy } from "./saved-copy.ts";
+import { bytesOf } from "./transfer.ts";
 
 const BOARD_FROM = "`board` from the kanban section of your prompt";
 const TASK_FROM = `\`task\` from the kanban section or ${agentTool(BoardKind.name, "list")}`;
@@ -44,19 +60,31 @@ const INSTRUCTIONS = [
 		"`doing` being worked on, `review` finished and waiting for a person to look, `done` accepted.",
 	"When you start on a task move it to `doing`; when you finish, to `review` (a person moves it to `done`). Keep what " +
 		"you learn in its description with edit (exact replacements) so the next session finds it.",
+	"A task's attachments (pictures, files) are part of what it asks: read lists them, attachment gives each as a file " +
+		"on your machine; look at it with `tools.read({ path })` before you start.",
 	"People edit descriptions too: read a task right before writing its whole description.",
 ].join("\n");
 
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
+	// Registries are read from an object's `self`, once the environments plugin serves its own: only `attachment` waits.
+	let folder: Folder | undefined;
+	contribute(host, kanbanPlugin.id("uploads"), (self) => {
+		const uploads = self.registry(MachineUploads);
+		const session = self.registry(WorkerRuntime).value.session;
+		folder = async (env, context) => `${await uploads.value.folder(env, context)}/${session}`;
+	});
 	thingTools(self, BoardKind, {
 		description: DESCRIPTION,
 		instructions: INSTRUCTIONS,
-		tools: () => [list(), read(), add(), update(), edit(), write(), remove()],
+		tools: () => [list(), read(), attachment(() => folder), add(), update(), edit(), write(), remove()],
 	});
 	thingHarness(self, BoardKind, (things, objects) =>
 		things.length === 0 ? WITHHELD : boardsPart(things, sessionOf(objects.here)),
 	);
 });
+
+/** The session's folder in the uploads folder of the machine `env` works on, where a composer's uploads land. */
+type Folder = (env: ExecutionEnv, context: Context) => Promise<string>;
 
 /** No board reaches the session: no tools, no section. */
 const WITHHELD: HarnessPart = { kindTools: "withheld" };
@@ -143,6 +171,9 @@ function oneLine(text: string): string {
 	return text.replace(/\s+/g, " ").trim();
 }
 
+/** An attachment as `read` lists it. */
+const Attached = obj({ attachment: AttachmentId, name: str(), type: str(), size: int() });
+
 const Listed = obj({ task: TaskId, title: str(), column: Column, session: str() });
 
 function list() {
@@ -166,9 +197,15 @@ function list() {
 function read() {
 	return defineTool({
 		name: "read",
-		description: `Reads a task (${TASK_FROM}) of a board (${BOARD_FROM}): its title, column, description and the description's version. Answers \`{ title, column, markdown, version }\`.`,
+		description: `Reads a task (${TASK_FROM}) of a board (${BOARD_FROM}): its title, column, description, the description's version and its attachments (${agentTool(BoardKind.name, "attachment")} gives one's content). Answers \`{ title, column, markdown, version, attachments }\`.`,
 		parameters: obj({ board: BoardId, task: TaskId }),
-		structuredOutputSchema: obj({ title: str(), column: Column, markdown: str(), version: int() }),
+		structuredOutputSchema: obj({
+			title: str(),
+			column: Column,
+			markdown: str(),
+			version: int(),
+			attachments: arr(Attached),
+		}),
 		replay: "safe",
 		execute: async ({ board, task }, _api, context) =>
 			answered(
@@ -176,9 +213,39 @@ function read() {
 					const ref = await getThingWith(BoardKind, board, "read", ctx);
 					const found = (await rowsOf(ref.tasks, ctx)).find((row) => row.task === task);
 					if (found === undefined) throw new Error(`kanban: no task ${task} on board ${board}`);
-					return { title: found.title, column: found.column, markdown: found.description, version: found.version };
+					const attachments = (await rowsOf(ref.attachments, ctx))
+						.filter((row) => row.task === task && row.received === row.size)
+						.map(({ attachment, name, type, size }) => ({ attachment, name, type, size }));
+					const { title, column, description: markdown, version } = found;
+					return { title, column, markdown, version, attachments };
 				}, context),
 			),
+	});
+}
+
+function attachment(folderNow: () => Folder | undefined) {
+	return defineTool({
+		name: "attachment",
+		description:
+			`Writes a copy of a task's attachment (\`attachment\` from ${agentTool(BoardKind.name, "read")}; ${BOARD_FROM}) to ` +
+			"your machine. Answers `{ path }`: its full path, for `tools.read()` (a picture is shown fitted to your limits) " +
+			"or a command.",
+		parameters: obj({ board: BoardId, attachment: AttachmentId }),
+		structuredOutputSchema: obj({ path: str() }),
+		replay: "safe",
+		execute: async ({ board, attachment }, { env }, context) => {
+			const folder = folderNow();
+			if (env === undefined || folder === undefined)
+				throw new Error("kanban: an attachment needs a machine to be written to; none here");
+			const { file, bytes } = await chord(async (ctx) => {
+				const ref = await getThingWith(BoardKind, board, "read", ctx);
+				const file = (await rowsOf(ref.attachments, ctx)).find((row) => row.attachment === attachment);
+				if (file === undefined) throw new Error(`kanban: no attachment ${attachment} on board ${board}`);
+				if (file.received < file.size) throw new Error(`kanban: ${file.name} is still being uploaded`);
+				return { file, bytes: await bytesOf(ref, file, ctx) };
+			}, context);
+			return answered({ path: await saveCopy(env, await folder(env, context), file, bytes, context) });
+		},
 	});
 }
 
@@ -254,11 +321,14 @@ function remove() {
 	});
 }
 
-/** A board's tasks now, read once (a list member has a value only while watched). */
-async function rowsOf(tasks: Watchable<ListOf<Task>>, context: Context): Promise<readonly Task[]> {
+/** A board's list now, read once (a list member has a value only while watched). */
+async function rowsOf<Row extends Task | Attachment>(
+	list: Watchable<ListOf<Row>>,
+	context: Context,
+): Promise<readonly Row[]> {
 	const { context: watching, cancel } = withCancel(context);
 	try {
-		const handle = await tasks.watch(watching);
+		const handle = await list.watch(watching);
 		return handle.value.rows;
 	} finally {
 		cancel("read once");

@@ -1,7 +1,11 @@
-// The kanban store: one row per task, keyed by its board and id, listed per board in id order (uuidv7: oldest first).
+// The kanban store: one row per task, keyed by its board and id, listed per board in id order (uuidv7: oldest first);
+// one row per attachment, its bytes in a file on disk (`files.ts`): the store stays small.
 // Server code of this plugin only: it checks no caller (the board's ticks did).
 
 import {
+	and,
+	bytes,
+	type Context,
 	eq,
 	type FacetHost,
 	int,
@@ -13,20 +17,28 @@ import {
 	type PiRoamPrincipal,
 	queries,
 	query,
+	reportError,
 	str,
 	union,
 	uuidv7,
 } from "@earendil-works/pi-roam/v1";
+import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import {
+	ATTACHMENT_BYTES_MAX,
+	Attachment,
+	AttachmentId,
+	AttachmentName,
 	BoardId,
 	Column,
 	DESCRIPTION_BYTES_MAX,
 	Description,
 	DescriptionEdits,
+	PIECE_BYTES_MAX,
 	Task,
 	TaskId,
 	Title,
 } from "./contract.ts";
+import { AttachmentFiles } from "./files.ts";
 import { messages } from "./messages.ts";
 import { kanbanPlugin } from "./plugin.ts";
 
@@ -50,7 +62,32 @@ export const KanbanStore = kanbanPlugin.local("store", {
 		one: method(obj({ board: BoardId, task: TaskId }), union([Task, nul()])),
 		/** Links a task to the session working on it and moves it to In progress. */
 		link: method(obj({ board: BoardId, task: TaskId, session: str({ min: 1, max: 64 }) }), nul()),
-		/** Removes every task of a board. Safe to repeat. */
+		attachments: queries(Attachment, { ofBoard: obj({ board: BoardId }) }),
+		attach: method(
+			obj({
+				board: BoardId,
+				task: TaskId,
+				name: AttachmentName,
+				type: str({ max: 200 }),
+				size: int({ min: 0, max: ATTACHMENT_BYTES_MAX }),
+			}),
+			obj({ attachment: AttachmentId }),
+		),
+		append: method(
+			obj({
+				board: BoardId,
+				attachment: AttachmentId,
+				offset: int({ min: 0 }),
+				bytes: bytes({ min: 1, max: PIECE_BYTES_MAX }),
+			}),
+			nul(),
+		),
+		piece: method(
+			obj({ board: BoardId, attachment: AttachmentId, offset: int({ min: 0 }) }),
+			obj({ bytes: bytes({ max: PIECE_BYTES_MAX }) }),
+		),
+		detach: method(obj({ board: BoardId, attachment: AttachmentId }), nul()),
+		/** Removes every task of a board, attachments with them. Safe to repeat. */
 		clear: method(obj({ board: BoardId }), nul()),
 	},
 });
@@ -72,6 +109,28 @@ const Tasks = kanbanPlugin.table("tasks", {
 	key: ["board", "task"],
 });
 
+const Attachments = kanbanPlugin.table("attachments", {
+	version: 1,
+	columns: {
+		board: BoardId,
+		attachment: str(),
+		task: str(),
+		name: str(),
+		type: str(),
+		size: int(),
+		received: int(),
+	},
+	key: ["board", "attachment"],
+});
+
+/** How long an upload may take: one still not whole after it was cut short (its page closed). */
+const UPLOAD_MS_MAX = 24 * 60 * 60 * 1000;
+
+/** When a uuidv7 was made: its first 48 bits. */
+function madeAtOf(id: string): number {
+	return Number.parseInt(id.replaceAll("-", "").slice(0, 12), 16);
+}
+
 const ENCODER = new TextEncoder();
 
 function checkSize(text: string): void {
@@ -84,6 +143,12 @@ function checkSize(text: string): void {
 
 function gone(task: string) {
 	return invalid("args", `kanban: no task ${task} on this board`, { message: messages.message("notFound") });
+}
+
+function attachmentGone(attachment: string) {
+	return invalid("args", `kanban: no attachment ${attachment} on this board`, {
+		message: messages.message("attachmentGone"),
+	});
 }
 
 /** `text` with each edit applied in order; each `old` must occur exactly once in the text as it is then. */
@@ -125,6 +190,26 @@ function taskOf(row: {
 export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(KanbanStore, (_params, self) => {
 		const tasks = self.table(Tasks);
+		const attachments = self.table(Attachments);
+		const runtime = self.registry(ServerRuntime);
+		const files = () => new AttachmentFiles(runtime.value.dataDir);
+		const ofBoard = ({ board }: { board: BoardId }) =>
+			query(Attachments)
+				.where((row) => eq(row.board, board))
+				.orderBy((row) => row.attachment);
+		/** Removes `board`'s files left without a row. The rows are what counts: a failure is reported, tried next time. */
+		const sweep = async (board: BoardId, ctx: Context): Promise<null> => {
+			const kept = () =>
+				self.tx(async (tx) => {
+					const ids = new Set<string>();
+					for await (const { attachment } of tx.rows(attachments, ofBoard({ board }))) ids.add(attachment);
+					return ids;
+				}, ctx);
+			await files()
+				.sweep(board, kept)
+				.catch((error: unknown) => reportError(`kanban: files of board ${board} not removed`, error, ctx));
+			return null;
+		};
 		return {
 			tasks: self.queries(
 				tasks,
@@ -212,16 +297,69 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					);
 					return null;
 				}, ctx),
-			remove: ({ board, task }, ctx) =>
+			attachments: self.queries(
+				attachments,
+				{
+					map: ({ attachment, task, name, type, size, received }) => ({
+						attachment,
+						task,
+						name,
+						type,
+						size,
+						received,
+					}),
+					reads: ["attachment", "task", "name", "type", "size", "received"],
+				},
+				{ ofBoard },
+			),
+			attach: async ({ board, task, name, type, size }, ctx) => {
+				const attachment = uuidv7();
+				await self.tx(async (tx) => {
+					if ((await tx.get(tasks, { board, task })) === undefined) throw gone(task);
+					for await (const old of tx.rows(attachments, ofBoard({ board })))
+						if (old.received < old.size && madeAtOf(old.attachment) < Date.now() - UPLOAD_MS_MAX)
+							tx.delete(attachments, { board, attachment: old.attachment });
+					tx.put(attachments, { board, attachment, task, name, type, size, received: 0 });
+				}, ctx);
+				await sweep(board, ctx);
+				return { attachment };
+			},
+			append: ({ board, attachment, offset, bytes }, ctx) =>
 				self.tx(async (tx) => {
+					const row = await tx.get(attachments, { board, attachment });
+					if (row === undefined) throw attachmentGone(attachment);
+					const received = offset + bytes.length;
+					if (offset !== row.received || received > row.size)
+						throw invalid("args", `kanban: ${bytes.length} bytes at ${offset} of ${row.received}/${row.size}`);
+					await files().write(board, attachment, offset, bytes);
+					tx.update(attachments, { board, attachment }, { received });
+					return null;
+				}, ctx),
+			piece: async ({ board, attachment, offset }, ctx) => {
+				// The row first: a caller's `attachment` names a file only once it is one of this board's.
+				const row = await self.tx(async (tx) => tx.get(attachments, { board, attachment }), ctx);
+				const bytes = row === undefined ? undefined : await files().read(board, attachment, offset);
+				if (bytes === undefined) throw attachmentGone(attachment);
+				return { bytes };
+			},
+			detach: async ({ board, attachment }, ctx) => {
+				await self.tx(async (tx) => tx.delete(attachments, { board, attachment }), ctx);
+				return sweep(board, ctx);
+			},
+			remove: async ({ board, task }, ctx) => {
+				await self.tx(async (tx) => {
 					tx.delete(tasks, { board, task });
-					return null;
-				}, ctx),
-			clear: ({ board }, ctx) =>
-				self.tx(async (tx) => {
+					tx.deleteWhere(attachments, (row) => and(eq(row.board, board), eq(row.task, task)));
+				}, ctx);
+				return sweep(board, ctx);
+			},
+			clear: async ({ board }, ctx) => {
+				await self.tx(async (tx) => {
 					tx.deleteWhere(tasks, (row) => eq(row.board, board));
-					return null;
-				}, ctx),
+					tx.deleteWhere(attachments, (row) => eq(row.board, board));
+				}, ctx);
+				return sweep(board, ctx);
+			},
 		};
 	});
 }

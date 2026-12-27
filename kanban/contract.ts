@@ -7,6 +7,7 @@
 import {
 	admin,
 	arr,
+	bytes,
 	EpochMs,
 	editor,
 	type IdOf,
@@ -70,15 +71,41 @@ export const Task = obj({
 });
 export type Task = Static<typeof Task>;
 
+/** The largest attachment, as a composer's upload: 25 MB. */
+export const ATTACHMENT_BYTES_MAX = 25 * 1024 * 1024;
+
+/** The most bytes one call carries of an attachment: a page's link closes on a message above 1 MiB. */
+export const PIECE_BYTES_MAX = 512 * 1024;
+
+/** An attachment's id on its board (a uuidv7: newer ids sort later). */
+export const AttachmentId = str({ min: 1, max: 64 });
+
+/** An attachment's file name: one name, never a path. */
+export const AttachmentName = str({ min: 1, max: 255, pattern: "^[^/\\\\\\x00]+$" });
+
+/**
+ * A file attached to a task: the board's own copy, so it stays when the person's file goes. `received` is how much of
+ * its `size` arrived: whole once they are equal.
+ */
+export const Attachment = obj({
+	attachment: AttachmentId,
+	task: TaskId,
+	name: str(),
+	type: str(),
+	size: int({ min: 0 }),
+	received: int({ min: 0 }),
+});
+export type Attachment = Static<typeof Attachment>;
+
 /** The board kind's one view. */
 export const BoardView = kanbanPlugin.view("board");
 
-/** A board: its tasks, oldest first. */
+/** A board: its tasks and their attachments, oldest first. */
 export const BoardKind = kanbanPlugin.thing("board", {
 	version: 1,
 	make: { atLeast: editor },
 	override: true,
-	state: { tasks: listOf(Task) },
+	state: { tasks: listOf(Task), attachments: listOf(Attachment) },
 	methods: {
 		/** A new task, in `column` (To do when left out). */
 		add: method(obj({ title: Title, column: opt(Column), description: opt(Description) }), obj({ task: TaskId })),
@@ -88,8 +115,30 @@ export const BoardKind = kanbanPlugin.thing("board", {
 		describe: method(obj({ task: TaskId, markdown: Description, version: int({ min: 0 }) }), obj({ version: int() })),
 		/** Exact replacements in the description now, all or nothing; answers the new version. */
 		edit: method(obj({ task: TaskId, edits: DescriptionEdits }), obj({ version: int() })),
-		/** Deletes a task. Safe to repeat. */
+		/** Deletes a task with its attachments. Safe to repeat. */
 		remove: method(obj({ task: TaskId }), nul()),
+		/** Starts attaching a file of `size` bytes to a task; its bytes follow through `append`. */
+		attach: method(
+			obj({
+				task: TaskId,
+				name: AttachmentName,
+				type: str({ max: 200 }),
+				size: int({ min: 0, max: ATTACHMENT_BYTES_MAX }),
+			}),
+			obj({ attachment: AttachmentId }),
+		),
+		/** The attachment's next bytes, from `offset`: what arrived before. */
+		append: method(
+			obj({ attachment: AttachmentId, offset: int({ min: 0 }), bytes: bytes({ min: 1, max: PIECE_BYTES_MAX }) }),
+			nul(),
+		),
+		/** The attachment's bytes from `offset`, at most `PIECE_BYTES_MAX`; the next ones start after them. */
+		piece: method(
+			obj({ attachment: AttachmentId, offset: int({ min: 0 }) }),
+			obj({ bytes: bytes({ max: PIECE_BYTES_MAX }) }),
+		),
+		/** Deletes an attachment. Safe to repeat. */
+		detach: method(obj({ attachment: AttachmentId }), nul()),
 		/**
 		 * Takes a task into work, as the person calling: a new session where the board lives, named as the task, its first
 		 * message from them naming the task; the task moves to In progress, linked to the session. A task linked already
@@ -98,10 +147,10 @@ export const BoardKind = kanbanPlugin.thing("board", {
 		takeIntoWork: method(obj({ task: TaskId }), obj({ session: SessionId })),
 	},
 	ticks: {
-		read: { label: messages.message("tickRead"), gives: ["tasks"], atLeast: viewer },
+		read: { label: messages.message("tickRead"), gives: ["tasks", "attachments", "piece"], atLeast: viewer },
 		write: {
 			label: messages.message("tickWrite"),
-			gives: ["read", "add", "update", "describe", "edit", "remove"],
+			gives: ["read", "add", "update", "describe", "edit", "remove", "attach", "append", "detach"],
 			atLeast: participant,
 		},
 		// People only (agents at Admin): a session's agents never start sessions from the board.

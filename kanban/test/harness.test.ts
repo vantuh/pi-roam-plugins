@@ -1,5 +1,5 @@
 // The board kind on a real worker with a faux model: no tools and no section until a board reaches the session, then
-// the agent adds and moves tasks from a script and reads the open ones in its prompt.
+// the agent adds and moves tasks from a script, reads the open ones in its prompt and what is attached to one.
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";
@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { makeThing, Things } from "@earendil-works/pi-roam/v1/server";
 import {
+	owner,
 	TEST_MODEL_PROVIDER,
 	type TestHarness,
 	type TestServer,
@@ -15,6 +16,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-roam/v1/worker";
 import { BoardKind } from "../contract.ts";
+import { attachFile } from "../transfer.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -80,4 +82,36 @@ it("gives nothing without a board, then tools and the open tasks once one reache
 	assert.match(section, new RegExp(`- Fix login \\(task ${made.task}; doing\\)`));
 	assert.match(section, /1 open, 1 done/);
 	assert.doesNotMatch(section, /Old one/);
+
+	await t.host.root(
+		async (ctx) => {
+			const ref = await ctx.get(BoardKind.contract, { workspace: h.workspace, thing: board });
+			await attachFile(
+				{ attach: ref.attach!, append: ref.append!, detach: ref.detach! },
+				made.task,
+				new File(["trace"], "log.txt", { type: "text/plain" }),
+				ctx,
+			);
+		},
+		context,
+		{ principal: await owner(t, context) },
+	);
+	const read = `const { attachments } = await tools.vantuh__kanban__board__read({ board: "${board}", task: "${made.task}" }); `;
+	h.respond([
+		fauxAssistantMessage([script(`${read} return { attachments };`)], { stopReason: "toolUse" }),
+		fauxAssistantMessage(
+			[
+				script(
+					`${read} return await tools.vantuh__kanban__board__attachment({ board: "${board}", attachment: attachments[0].attachment });`,
+				),
+			],
+			{ stopReason: "toolUse" },
+		),
+		fauxAssistantMessage([fauxText("Read.")]),
+	]);
+	assert.equal((await h.ask("What is attached?", context)).status, "done");
+	const texts = h.results().map(({ text }) => text);
+	const { attachments } = JSON.parse(texts.at(-2)!.slice(texts.at(-2)!.indexOf("{")));
+	assert.deepEqual([attachments[0].name, attachments[0].type, attachments[0].size], ["log.txt", "text/plain", 5]);
+	assert.match(texts.at(-1)!, /needs a machine/, "this harness works on none");
 });

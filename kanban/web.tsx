@@ -1,5 +1,6 @@
 // The board on the page: its four columns of task cards (dragged between columns to move them), New task above them,
-// and a task's details beside the columns once one is picked (its title, column and description; Delete). The dictation
+// and a task's details beside the columns once one is picked (its title, column, description and attachments; Delete).
+// Files are attached with a button, pasted into the description or dropped on the details. The dictation
 // plugin's mic stands under the description, where that plugin is on. Colours, type and spacing are Elanor's tokens alone,
 // so a theme (ours: Catppuccin) restyles it as the rest of Pi.
 
@@ -10,6 +11,7 @@ import {
 	AddIcon,
 	CloseIcon,
 	ConfirmPopover,
+	DraftIcon,
 	ErrorLine,
 	OpenInNewIcon,
 	PickRow,
@@ -25,10 +27,12 @@ import {
 import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { DictationMic } from "../dictation/contract.web.ts";
+import { AttachButton, Attachments, filesTaken } from "./attached-files.tsx";
 import styles from "./board.module.css";
-import { BoardKind, BoardView, COLUMNS, type Column, type Task } from "./contract.ts";
+import { type Attachment, BoardKind, BoardView, COLUMNS, type Column, type Task } from "./contract.ts";
 import { insertAtCaret } from "./insert.ts";
 import { messages } from "./messages.ts";
+import { attachFile, type Reads, shrunk } from "./transfer.ts";
 
 export default defineFacet((_host, self) => {
 	thingPage(self, BoardKind, {
@@ -51,7 +55,7 @@ export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 });
 
-const BOARD_READ = ["tasks"] as const;
+const BOARD_READ = ["tasks", "attachments"] as const;
 
 /** What a picked card shows beside the columns: a task by id, or a new one being written. */
 type Picked = { readonly kind: "task"; readonly task: string } | { readonly kind: "new" } | undefined;
@@ -67,7 +71,17 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 	const tasks = held.data.tasks.rows;
 	const write = held.can.write;
 	const dispatch = held.can.dispatch;
+	const attachments = held.data.attachments.rows;
 	const action = useAction(held);
+	// The uploads are the board's: one goes on when its task's details close.
+	const uploads = useAction(held);
+	const attach =
+		write === undefined
+			? undefined
+			: (task: string, files: readonly File[]) => {
+					for (const file of files)
+						void uploads.overlap(async (ctx) => attachFile(write, task, await shrunk(file), ctx));
+				};
 	const [picked, setPicked] = useState<Picked>(undefined);
 	const [dragged, setDragged] = useState<string | undefined>(undefined);
 	const [over, setOver] = useState<Column | undefined>(undefined);
@@ -93,6 +107,7 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 					</div>
 				)}
 				<ErrorLine text={action.error} />
+				<ErrorLine text={uploads.error} />
 				<div className={styles.columns}>
 					{COLUMNS.map((column) => {
 						const cards = tasks.filter((task) => task.column === column);
@@ -151,6 +166,7 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 												{task.description === "" ? null : (
 													<span className={styles.preview}>{firstLine(task.description)}</span>
 												)}
+												<FileCount count={attachments.filter((file) => file.task === task.task).length} />
 												{task.session === "" ? null : (
 													<span className={styles.linked}>{t("inSession")}</span>
 												)}
@@ -168,12 +184,18 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 					<NewTask
 						key="new"
 						onClose={() => setPicked(undefined)}
-						onMade={(task) => setPicked({ kind: "task", task })}
+						onMade={(task, files) => {
+							attach?.(task, files);
+							setPicked({ kind: "task", task });
+						}}
 						write={write}
 					/>
 				)
 			) : shown === undefined ? null : (
 				<TaskDetails
+					attach={attach}
+					attachments={attachments.filter((file) => file.task === shown.task)}
+					board={held.can.read}
 					dispatch={dispatch}
 					key={shown.task}
 					onClose={() => setPicked(undefined)}
@@ -188,6 +210,17 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 function firstLine(markdown: string): string {
 	const line = markdown.split("\n").find((text) => text.trim() !== "") ?? "";
 	return line.replace(/^[#>*\-\s]+/, "").trim();
+}
+
+/** How many files a card's task has; nothing for none. */
+function FileCount({ count }: { readonly count: number }) {
+	const { t } = useMessages(messages);
+	return count === 0 ? null : (
+		<span className={styles.files}>
+			<DraftIcon />
+			{t("files", count)}
+		</span>
+	);
 }
 
 /** The dictation plugin's mic for `field`; nothing where that plugin is off or the person may not dictate. */
@@ -207,7 +240,7 @@ function FieldMic({ field }: { readonly field: RefObject<HTMLTextAreaElement | n
 	);
 }
 
-/** A new task's title and description, added to To do. */
+/** A new task's title, description and files, added to To do. */
 function NewTask({
 	write,
 	onClose,
@@ -215,23 +248,25 @@ function NewTask({
 }: {
 	readonly write: Write;
 	readonly onClose: () => void;
-	readonly onMade: (task: string) => void;
+	readonly onMade: (task: string, files: readonly File[]) => void;
 }) {
 	const { t } = useMessages(messages);
 	const action = useAction();
 	const [title, setTitle] = useState("");
 	const [description, setDescription] = useState("");
+	const [files, setFiles] = useState<readonly File[]>([]);
+	const addFiles = (more: readonly File[]) => setFiles((now) => [...now, ...more]);
 	const descriptionField = useRef<HTMLTextAreaElement>(null);
 	const add = () => {
 		if (title.trim() === "") return;
 		void action
 			.run((ctx) => write.add({ title: title.trim(), description }, ctx))
 			.then((result) => {
-				if (result.kind === "done") onMade(result.value.task);
+				if (result.kind === "done") onMade(result.value.task, files);
 			});
 	};
 	return (
-		<aside aria-label={t("newTask")} className={styles.details}>
+		<aside aria-label={t("newTask")} className={styles.details} {...filesTaken(addFiles)}>
 			<header className={styles.detailsHead}>
 				<span className={styles.name}>{t("newTask")}</span>
 				<IconButton aria-label={t("close")} onClick={onClose}>
@@ -256,6 +291,24 @@ function NewTask({
 				ref={descriptionField}
 				value={description}
 			/>
+			{files.length === 0 ? null : (
+				<ul aria-label={t("attachments")} className={styles.attachments}>
+					{files.map((file, index) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: two files may share a name, and a row holds no state.
+						<li className={styles.attachment} key={index}>
+							<DraftIcon />
+							<span className={styles.fileName}>{file.name}</span>
+							<span className={styles.fileSize}>{t("size", file.size)}</span>
+							<IconButton
+								aria-label={t("detach", file.name)}
+								onClick={() => setFiles((now) => now.filter((other) => other !== file))}
+							>
+								<CloseIcon />
+							</IconButton>
+						</li>
+					))}
+				</ul>
+			)}
 			<ErrorLine text={action.error} />
 			<div className={styles.actions}>
 				<Button disabled={title.trim() === ""} hierarchy="primary" onClick={add} pending={action.pending}>
@@ -265,6 +318,7 @@ function NewTask({
 					{t("cancel")}
 				</Button>
 				<span className={styles.spacer} />
+				<AttachButton onFiles={addFiles} />
 				<FieldMic field={descriptionField} />
 			</div>
 		</aside>
@@ -273,15 +327,21 @@ function NewTask({
 
 /**
  * A task's details: its title (saved on Enter or leaving the field), its column, its description (saved with Save,
- * against the version it was read at: an edit made meanwhile refuses it, the text kept), Delete.
+ * against the version it was read at: an edit made meanwhile refuses it, the text kept), its attachments, Delete.
  */
 function TaskDetails({
 	task,
+	attachments,
+	board,
+	attach,
 	write,
 	dispatch,
 	onClose,
 }: {
 	readonly task: Task;
+	readonly attachments: readonly Attachment[];
+	readonly board: Reads | undefined;
+	readonly attach: ((task: string, files: readonly File[]) => void) | undefined;
 	readonly write: Write | undefined;
 	readonly dispatch: Dispatch | undefined;
 	readonly onClose: () => void;
@@ -312,9 +372,15 @@ function TaskDetails({
 					setDraft((now) => (now === undefined ? now : { text: now.text, version: task.version }));
 			});
 	};
+	const addFiles = attach === undefined ? undefined : (files: readonly File[]) => attach(task.task, files);
 	const options = COLUMNS.map((value) => ({ value, label: t(value) }));
 	return (
-		<aside aria-label={task.title} className={styles.details} data-kanban-details={task.task}>
+		<aside
+			aria-label={task.title}
+			className={styles.details}
+			data-kanban-details={task.task}
+			{...filesTaken(addFiles)}
+		>
 			<header className={styles.detailsHead}>
 				<Input
 					aria-label={t("title")}
@@ -374,6 +440,9 @@ function TaskDetails({
 				ref={descriptionField}
 				value={draft?.text ?? task.description}
 			/>
+			{board === undefined || attachments.length === 0 ? null : (
+				<Attachments board={board} files={attachments} write={write} />
+			)}
 			<ErrorLine text={action.error} />
 			{write === undefined ? null : (
 				<div className={styles.actions}>
@@ -391,6 +460,7 @@ function TaskDetails({
 						</Button>
 					)}
 					<span className={styles.spacer} />
+					{addFiles === undefined ? null : <AttachButton onFiles={addFiles} />}
 					<FieldMic field={descriptionField} />
 					<ConfirmPopover
 						act={t("remove")}

@@ -15,11 +15,16 @@ export default defineFacet((host) => {
 			const runtime = self.registry(ServerRuntime);
 			return {
 				tasks: () => self.list("tasks", [[store.tasks.ofBoard, { board }]]).value,
+				attachments: () => self.list("attachments", [[store.attachments.ofBoard, { board }]]).value,
 				add: (args, ctx) => store.add({ board, ...args }, ctx),
 				update: (args, ctx) => store.update({ board, ...args }, ctx),
 				describe: (args, ctx) => store.describe({ board, ...args }, ctx),
 				edit: (args, ctx) => store.edit({ board, ...args }, ctx),
 				remove: (args, ctx) => store.remove({ board, ...args }, ctx),
+				attach: (args, ctx) => store.attach({ board, ...args }, ctx),
+				append: (args, ctx) => store.append({ board, ...args }, ctx),
+				piece: (args, ctx) => store.piece({ board, ...args }, ctx),
+				detach: (args, ctx) => store.detach({ board, ...args }, ctx),
 				takeIntoWork: ({ task }, ctx) => takeIntoWork(runtime, store, board, task, ctx),
 			};
 		},
