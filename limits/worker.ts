@@ -1,17 +1,18 @@
 // On a session's worker: asks Anthropic with the login Pi Roam gives the session's agents for a request (`authorize`,
-// their Use tick), when the server says a reading is due (`PiLogin`). The token goes to Anthropic alone and stays in
-// this worker; only the windows are reported.
+// their Use tick). Reads the windows when the server says a reading is due, and spends a limit reset an owner confirmed
+// (`PiLogin`). The token goes to Anthropic alone and stays in this worker; only the outcome is reported.
 
 import { type Context, defineFacet, type Reference, reportError } from "@earendil-works/pi-roam/v1";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import { hold } from "@earendil-works/pi-roam/v1/worker";
 import { type InterfaceHeld, thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { PiLogin } from "./own.ts";
-import { ANTHROPIC, type Auth, readAnthropic } from "./readers.ts";
+import { PiLogin, type WaitingSpend } from "./own.ts";
+import { ANTHROPIC, type Auth, readAnthropic, spendAnthropicReset } from "./readers.ts";
 
 /** How often a worker asks whether a reading is due (the server spaces them, for all workers together). */
 const LOOK_MS = 60_000;
 const READ_TIMEOUT_MS = 20_000;
+const SPEND_TIMEOUT_MS = 30_000;
 
 type Held = InterfaceHeld<typeof ModelProvider>;
 type Server = Reference<typeof PiLogin>;
@@ -37,8 +38,11 @@ export default defineFacet((_host, self) => {
 						reportError("limits: Anthropic's limits with Pi's login", error, context);
 					}
 				};
-				// Not awaited: the agent's work never waits for this.
+				// Neither is awaited: the agent's work never waits for this.
 				void look();
+				followSpends(server, () => held, context).catch((error: unknown) => {
+					if (context.abortSignal?.aborted !== true) reportError("limits: following limit resets", error, context);
+				});
 				const timer = setInterval(look, LOOK_MS);
 				timer.unref();
 				context.abortSignal?.addEventListener("abort", () => clearInterval(timer), { once: true });
@@ -70,8 +74,35 @@ function within(ms: number, { abortSignal }: Context): AbortSignal {
 async function report(server: Server, login: Held, context: Context): Promise<void> {
 	const auth = await authOf(login, context);
 	const usage = await readAnthropic(async () => auth, within(READ_TIMEOUT_MS, context));
-	if (usage === undefined) return;
-	// Without its resets: spending one goes through pi's sign-in, which may be another account's.
-	const { resets: _, ...reading } = usage;
-	await server.report(reading, context);
+	if (usage !== undefined) await server.report({ ...usage, login: login.thing }, context);
+}
+
+async function followSpends(server: Server, held: () => readonly Held[], context: Context): Promise<void> {
+	const spendOne = async (waiting: WaitingSpend) => {
+		if (waiting === null) return;
+		// The very login whose grant was shown: another session's may be another account's.
+		const login = held().find((each) => each.thing === waiting.login && usable(each));
+		if (login === undefined) return;
+		const grant = await server.takeSpend({ id: waiting.id }, context);
+		if (grant === null) return;
+		let error: string | undefined;
+		try {
+			const auth = await authOf(login, context);
+			await spendAnthropicReset(async () => auth, within(SPEND_TIMEOUT_MS, context), grant);
+		} catch (thrown) {
+			error = thrown instanceof Error ? thrown.message : String(thrown);
+		}
+		// Spent or not, the figures may have changed: new ones first, so the page reads them with the outcome.
+		await report(server, login, context).catch(() => undefined);
+		await server.endSpend({ id: waiting.id, ...(error === undefined ? {} : { error }) }, context);
+	};
+	const each = (waiting: WaitingSpend) =>
+		spendOne(waiting).catch((error: unknown) => {
+			if (context.abortSignal?.aborted !== true) reportError("limits: a limit reset", error, context);
+		});
+	const watch = await server.spend.watch(context);
+	void each(watch.value);
+	watch.start(async (call) => {
+		if (call.kind === "value") await each(call.value);
+	});
 }

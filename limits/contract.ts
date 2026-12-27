@@ -51,6 +51,8 @@ export const ProviderUsage = obj({
 	error: opt(str()),
 	/** When it was read, where that isn't the result's `at`: a session's worker read it (`pi-login.ts`). */
 	at: opt(num()),
+	/** The Pi login it was read with (its model provider's thing id); none: a sign-in of this machine. */
+	login: opt(str()),
 });
 export type ProviderUsage = Static<typeof ProviderUsage>;
 
@@ -70,8 +72,13 @@ export const Limits = limitsPlugin.remote("limits", {
 	methods: {
 		/** Every signed-in provider's windows; `fresh` reads again unless the last read is under 30 s old. */
 		read: method(obj({ fresh: opt(bool()) }), UsageResult),
-		/** Spends one reset of Anthropic grant `grant`. Irreversible: the page asks first. */
-		spendReset: method(obj({ grant: str({ min: 1, max: 40, pattern: "^[a-z0-9_-]+$" }) })),
+		/**
+		 * Spends one reset of Anthropic grant `grant` with the sign-in it was read with (`login`: `ProviderUsage`'s), so
+		 * never another account's. Irreversible: the page asks first.
+		 */
+		spendReset: method(
+			obj({ grant: str({ min: 1, max: 40, pattern: "^[a-z0-9_-]+$" }), login: opt(str({ max: 200 })) }),
+		),
 	},
 });
 

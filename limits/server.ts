@@ -7,34 +7,84 @@
 // old. A provider that fails keeps its last good reading with the reason; one that answered 429 is left alone five
 // minutes.
 
-import { allow, constant, defineFacet, deny, invalid } from "@earendil-works/pi-roam/v1";
+import {
+	allow,
+	constant,
+	defineFacet,
+	deny,
+	invalid,
+	method,
+	nul,
+	obj,
+	opt,
+	str,
+	union,
+} from "@earendil-works/pi-roam/v1";
 import { admitOwner, createModels, defaultProviderAuthContext } from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { ModelProviderTypes } from "@earendil-works/pi-roam/v1/server/providers";
 import { GRANT_ID, Limits, LimitsLook, type ProviderUsage, type UsageResult } from "./contract.ts";
-import { PiLogin } from "./own.ts";
+import { PiLogin, WaitingSpend } from "./own.ts";
 import { PiAuthFile, signInProblem } from "./pi-auth.ts";
 import { piLoginReading } from "./pi-login.ts";
+import { limitsPlugin } from "./plugin.ts";
 import { collect, PROVIDERS, type ResolveAuth, spendAnthropicReset } from "./readers.ts";
+import { spendDesk } from "./spends.ts";
 
 const CACHE_MS = 4 * 60_000;
 const MIN_FRESH_MS = 30_000;
 const BACKOFF_MS = 5 * 60_000;
 const READ_TIMEOUT_MS = 30_000;
 
+/** The one desk between the owners' clicks and the sessions' workers (`spends.ts`). */
+const Spends = limitsPlugin.local("spends", {
+	version: 1,
+	params: {},
+	members: {
+		waiting: WaitingSpend,
+		spend: method(obj({ login: str(), grant: str() })),
+		take: method(obj({ id: str() }), union([str(), nul()])),
+		end: method(obj({ id: str(), error: opt(str()) })),
+	},
+});
+
 export default defineFacet((host, self) => {
 	// The person's pick of where the limits show: stored only once declared here.
 	self.contribute(Preferences, [LimitsLook]);
 	const piLogin = piLoginReading();
-	host.serve(
-		PiLogin,
-		() => ({
-			due: async () => piLogin.due(),
-			report: async (reading) => {
-				piLogin.report(reading);
+	host.serve(Spends, (_params, self) => {
+		const waiting = self.writable<WaitingSpend>(null);
+		const desk = spendDesk((next) => waiting.set(next));
+		return {
+			waiting: self.derive([waiting], ([now]) => now),
+			spend: async ({ login, grant }) => {
+				await desk.spend(login, grant).catch((error: Error) => {
+					throw invalid("args", `limits: ${error.message}`);
+				});
 				return null;
 			},
-		}),
+			take: async ({ id }) => desk.take(id),
+			end: async ({ id, error }) => {
+				desk.end(id, error);
+				return null;
+			},
+		};
+	});
+	host.serve(
+		PiLogin,
+		(_params, _principal, _admitted, self) => {
+			const spends = self.get(Spends, {});
+			return {
+				spend: spends.waiting,
+				due: async () => piLogin.due(),
+				report: async (reading) => {
+					piLogin.report(reading);
+					return null;
+				},
+				takeSpend: (args, ctx) => spends.take(args, ctx),
+				endSpend: (args, ctx) => spends.end(args, ctx),
+			};
+		},
 		{
 			admit: (_params, principal) =>
 				constant(principal.kind === "worker" ? allow({}) : deny("limits: a session's worker only")),
@@ -44,6 +94,7 @@ export default defineFacet((host, self) => {
 		Limits,
 		(_params, _principal, _admitted, self) => {
 			const types = self.registry(ModelProviderTypes);
+			const spends = self.get(Spends, {});
 			// pi-ai over pi's sign-ins, each provider loaded at its first use.
 			const models = createModels({ credentials: new PiAuthFile(), authContext: defaultProviderAuthContext() });
 			const loaded = new Set<string>();
@@ -86,8 +137,9 @@ export default defineFacet((host, self) => {
 					if (cache !== undefined && age < (fresh === true ? MIN_FRESH_MS : CACHE_MS)) return piLogin.over(cache);
 					return piLogin.over(await load());
 				},
-				spendReset: async ({ grant }) => {
+				spendReset: async ({ grant, login }, ctx) => {
 					if (!GRANT_ID.test(grant)) throw invalid("args", "limits: not a reset grant id");
+					if (login !== undefined) return spends.spend({ login, grant }, ctx);
 					try {
 						await spendAnthropicReset(resolveAuth, AbortSignal.timeout(READ_TIMEOUT_MS), grant);
 					} catch (error) {

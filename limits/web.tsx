@@ -143,7 +143,7 @@ function LimitsMeter({
 		[popup, open, onOpenChange, read],
 	);
 	if (limits === undefined) return null;
-	const grants = result?.providers.find((each) => each.resets !== undefined)?.resets ?? [];
+	const granting = result?.providers.find((each) => each.resets !== undefined);
 	const reader = readerFor(provider);
 	const usage = result?.providers.find((each) => each.id === reader);
 	const bucket = usage?.buckets.find((each) => each.session);
@@ -185,7 +185,13 @@ function LimitsMeter({
 				</Popover.Portal>
 			</Popover.Root>
 			{sheet.isOpen(RESETS) ? (
-				<ResetsSheet grants={grants} now={result?.at ?? 0} onClose={sheet.close} onSpent={() => read(true)} />
+				<ResetsSheet
+					grants={granting?.resets ?? []}
+					login={granting?.login}
+					now={result?.at ?? 0}
+					onClose={sheet.close}
+					onSpent={() => read(true)}
+				/>
 			) : null}
 		</span>
 	);
@@ -335,11 +341,14 @@ const DATE = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric"
  */
 function ResetsSheet({
 	grants,
+	login,
 	now,
 	onClose,
 	onSpent,
 }: {
 	readonly grants: readonly ResetGrant[];
+	/** What the grants were read with (`ProviderUsage`'s): spent with the same. */
+	readonly login: string | undefined;
 	readonly now: number;
 	readonly onClose: () => void;
 	readonly onSpent: () => void;
@@ -386,7 +395,7 @@ function ResetsSheet({
 					onClose={() => setAsking(undefined)}
 					onConfirm={async (ctx) => {
 						try {
-							await limits.spendReset({ grant: asking.id }, ctx);
+							await limits.spendReset({ grant: asking.id, ...(login === undefined ? {} : { login }) }, ctx);
 						} finally {
 							// A failed claim may still have gone through: read again either way.
 							onSpent();
