@@ -14,6 +14,7 @@ import {
 	ConfirmPopover,
 	DraftIcon,
 	ErrorLine,
+	MoreHorizIcon,
 	OpenInNewIcon,
 	PickRow,
 	Recommended,
@@ -34,7 +35,7 @@ import styles from "./board.module.css";
 import { type Attachment, BoardKind, BoardView, COLUMNS, type Column, type Task } from "./contract.ts";
 import { insertAtCaret } from "./insert.ts";
 import { messages } from "./messages.ts";
-import { ColumnTabs, PhoneSheet } from "./phone.tsx";
+import { ColumnTabs, MoveSheet, PhoneSheet } from "./phone.tsx";
 import { attachFile, type Reads, shrunk } from "./transfer.ts";
 
 export default defineFacet((_host, self) => {
@@ -102,6 +103,8 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 	const narrow = useNarrowViewport();
 	const columns = useRef<HTMLDivElement>(null);
 	const [column, setColumn] = useState<Column>(COLUMNS[0]);
+	const [moving, setMoving] = useState<string | undefined>(undefined);
+	const moved = moving === undefined ? undefined : tasks.find((task) => task.task === moving);
 	const shown = picked?.kind === "task" ? tasks.find((task) => task.task === picked.task) : undefined;
 	// A task deleted meanwhile (by an agent, on another page) closes its details.
 	useEffect(() => {
@@ -209,7 +212,7 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 								<ol className={styles.cards}>
 									{cards.length === 0 ? <li className={styles.empty}>{t("empty")}</li> : null}
 									{cards.map((task) => (
-										<li key={task.task}>
+										<li className={styles.item} key={task.task}>
 											<Card
 												aria-current={
 													picked?.kind === "task" && picked.task === task.task ? "true" : undefined
@@ -241,6 +244,16 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 													<span className={styles.linked}>{t("inSession")}</span>
 												)}
 											</Card>
+											{narrow && write !== undefined ? (
+												<IconButton
+													aria-label={t("moveTask", task.title)}
+													className={styles.more}
+													density="default"
+													onClick={() => setMoving(task.task)}
+												>
+													<MoreHorizIcon />
+												</IconButton>
+											) : null}
 										</li>
 									))}
 								</ol>
@@ -255,6 +268,9 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 				</PhoneSheet>
 			) : (
 				details
+			)}
+			{moved === undefined ? null : (
+				<MoveSheet onClose={() => setMoving(undefined)} onMove={(to) => move(moved.task, to)} task={moved} />
 			)}
 		</div>
 	);

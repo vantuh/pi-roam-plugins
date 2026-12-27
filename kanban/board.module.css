@@ -247,6 +247,10 @@
 	flex: 1;
 }
 
+.item {
+	position: relative;
+}
+
 /* A phone (the page's own rule, `useNarrowViewport`): one column at a time, a task's details in a sheet. */
 @media (width < 48rem) {
 	.bar {
@@ -317,12 +321,22 @@
 		display: none;
 	}
 
+	.title {
+		padding-inline-end: 1.75rem;
+	}
+
 	.preview {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		overflow-wrap: anywhere;
 		white-space: normal;
+	}
+
+	.more {
+		inset-block-start: 0;
+		inset-inline-end: 0;
+		position: absolute;
 	}
 
 	.details {

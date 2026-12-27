@@ -21,6 +21,8 @@ export const messages = kanbanPlugin.messages({
 		done: "Done",
 		columns: "Columns",
 		task: "Task",
+		moveTo: "Move to",
+		moveTask: (title: string) => `Move ${title}`,
 		newTask: "New task",
 		title: "Title",
 		description: "Description",

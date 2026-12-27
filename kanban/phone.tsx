@@ -1,11 +1,21 @@
 // The board's parts on a phone (below 48rem), where a column takes the screen's width and there is no room beside it:
-// the row of columns over the board, and a task's details in a sheet of the whole screen.
+// the row of columns over the board, a task's details in a sheet of the whole screen, and the sheet that moves a card
+// (a column off the screen is hard to drag to).
 
 import { IconButton } from "@earendil-works/elanor-react";
-import { AddIcon, SheetFrame, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
+import {
+	AddIcon,
+	ChoiceRow,
+	RowList,
+	RowSheet,
+	SheetFrame,
+	useMessages,
+	useSheet,
+	ViewAgendaIcon,
+} from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import styles from "./board.module.css";
-import { COLUMNS, type Column } from "./contract.ts";
+import { COLUMNS, type Column, type Task } from "./contract.ts";
 import { messages } from "./messages.ts";
 
 /** The columns with their counts, the one in view marked; a press scrolls to it. New task at the end. */
@@ -83,4 +93,43 @@ export function PhoneSheet({
 			{children}
 		</SheetFrame>
 	) : null;
+}
+
+/** Asks which column a card goes to. */
+export function MoveSheet({
+	task,
+	onMove,
+	onClose,
+}: {
+	readonly task: Task;
+	readonly onMove: (column: Column) => void;
+	readonly onClose: () => void;
+}) {
+	const { t } = useMessages(messages);
+	return (
+		<RowSheet
+			data={{ "data-kanban-move": task.task }}
+			Icon={ViewAgendaIcon}
+			line={t("moveTo")}
+			onClose={onClose}
+			title={task.title}
+		>
+			{({ close }) => (
+				<RowList>
+					{COLUMNS.map((column) => (
+						<ChoiceRow
+							current={column === task.column}
+							Icon={undefined}
+							key={column}
+							name={t(column)}
+							onChoose={() => {
+								close();
+								onMove(column);
+							}}
+						/>
+					))}
+				</RowList>
+			)}
+		</RowSheet>
+	);
 }
