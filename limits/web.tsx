@@ -298,6 +298,7 @@ function ProviderSection({
 			data-vantuh-limits-provider={provider.id}
 		>
 			<div className={styles.name}>{provider.name}</div>
+			{provider.at === undefined ? null : <div className={styles.quiet}>{t("updated", now - provider.at)}</div>}
 			{provider.error === undefined ? null : <ErrorLine text={provider.error} />}
 			{provider.buckets.map((bucket) => (
 				<Window bucket={bucket} key={bucket.label} now={now} />

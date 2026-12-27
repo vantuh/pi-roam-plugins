@@ -26,12 +26,16 @@ The look not picked reads nothing. For the composer meter:
 
 ## Where the tokens come from
 
-Pi Roam's own model providers keep their credentials to themselves, so this reads the machine's other sign-ins, on the
-server, never sending a token to the page:
+A token never goes to the page.
 
-- **Anthropic, OpenCode Go:** pi's sign-ins, `~/.pi/agent/auth.json` (`$PI_CODING_AGENT_DIR`). pi-ai resolves them with
-  the provider Pi Roam's providers plugin loads, so an expired OAuth token is refreshed as pi does and written back
-  under pi's own lock (`pi-auth.ts`). Sign in with `pi` once.
+- **Anthropic:** Pi Roam's own login, the one the chat uses. Only a session's worker gets it (`authorize`, the agents'
+  Use tick), so while a session runs it reads the windows, at most every four minutes for all sessions together, and
+  reports the figures alone (`worker.ts`). With none for ten minutes, pi's sign-in on this machine is read instead
+  (below); when that fails too, the last figures stay, with their age. Limit resets show only with pi's
+  sign-in, as spending one goes through it.
+- **OpenCode Go, and Anthropic's fallback:** pi's sign-ins, `~/.pi/agent/auth.json` (`$PI_CODING_AGENT_DIR`). pi-ai
+  resolves them with the provider Pi Roam's providers plugin loads, so an expired OAuth token is refreshed as pi does
+  and written back under pi's own lock (`pi-auth.ts`).
 - **Kiro:** `kiro-cli` (found through the login shell), its ACP `_kiro/account/getUsage` from 3.0, `/usage` before.
 
 The usage endpoints are undocumented: a change there shows as an error row.

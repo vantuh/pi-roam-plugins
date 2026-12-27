@@ -1,17 +1,20 @@
-// `Limits {}` on the server, for the Pi's owners. Tokens come from this machine's own sign-ins: pi's (`~/.pi/agent`,
+// `Limits {}` on the server, for the Pi's owners. Anthropic's windows come first from Pi Roam's own login: a session's
+// worker reads them and reports them here (`PiLogin`, `worker.ts`). The rest, and Anthropic's while no worker reported
+// lately, come from this machine's own sign-ins: pi's (`~/.pi/agent`,
 // resolved by pi-ai with the provider Pi Roam's providers plugin loads, so an expired OAuth token is refreshed as pi
-// does and written back under pi's lock: `pi-auth.ts`) and kiro-cli's. Pi Roam's own model providers
-// keep their credentials to themselves, so they aren't read.
+// does and written back under pi's lock: `pi-auth.ts`) and kiro-cli's.
 // A reading is kept four minutes (a page reads every five), and a fresh read is skipped while the last is under 30 s
 // old. A provider that fails keeps its last good reading with the reason; one that answered 429 is left alone five
 // minutes.
 
-import { defineFacet, invalid } from "@earendil-works/pi-roam/v1";
+import { allow, constant, defineFacet, deny, invalid } from "@earendil-works/pi-roam/v1";
 import { admitOwner, createModels, defaultProviderAuthContext } from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { ModelProviderTypes } from "@earendil-works/pi-roam/v1/server/providers";
 import { GRANT_ID, Limits, LimitsLook, type ProviderUsage, type UsageResult } from "./contract.ts";
+import { PiLogin } from "./own.ts";
 import { PiAuthFile, signInProblem } from "./pi-auth.ts";
+import { piLoginReading } from "./pi-login.ts";
 import { collect, PROVIDERS, type ResolveAuth, spendAnthropicReset } from "./readers.ts";
 
 const CACHE_MS = 4 * 60_000;
@@ -22,6 +25,21 @@ const READ_TIMEOUT_MS = 30_000;
 export default defineFacet((host, self) => {
 	// The person's pick of where the limits show: stored only once declared here.
 	self.contribute(Preferences, [LimitsLook]);
+	const piLogin = piLoginReading();
+	host.serve(
+		PiLogin,
+		() => ({
+			due: async () => piLogin.due(),
+			report: async (reading) => {
+				piLogin.report(reading);
+				return null;
+			},
+		}),
+		{
+			admit: (_params, principal) =>
+				constant(principal.kind === "worker" ? allow({}) : deny("limits: a session's worker only")),
+		},
+	);
 	host.serve(
 		Limits,
 		(_params, _principal, _admitted, self) => {
@@ -49,7 +67,9 @@ export default defineFacet((host, self) => {
 			let generation = 0;
 			const load = (): Promise<UsageResult> => {
 				const started = generation;
-				inflight ??= keep((skip) => collect(resolveAuth, AbortSignal.timeout(READ_TIMEOUT_MS), skip))
+				inflight ??= keep((skip) =>
+					collect(resolveAuth, AbortSignal.timeout(READ_TIMEOUT_MS), [...skip, ...piLogin.skip()]),
+				)
 					.then((providers) => {
 						const result = { providers, at: Date.now() };
 						if (started === generation) cache = result;
@@ -63,8 +83,8 @@ export default defineFacet((host, self) => {
 			return {
 				read: async ({ fresh }) => {
 					const age = cache === undefined ? Number.POSITIVE_INFINITY : Date.now() - cache.at;
-					if (cache !== undefined && age < (fresh === true ? MIN_FRESH_MS : CACHE_MS)) return cache;
-					return load();
+					if (cache !== undefined && age < (fresh === true ? MIN_FRESH_MS : CACHE_MS)) return piLogin.over(cache);
+					return piLogin.over(await load());
 				},
 				spendReset: async ({ grant }) => {
 					if (!GRANT_ID.test(grant)) throw invalid("args", "limits: not a reset grant id");

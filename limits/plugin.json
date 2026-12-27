@@ -1,9 +1,9 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "vantuh.limits",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Usage limits",
 	"icon": "monitoring",
-	"description": "Shows the providers' limits as rings at the foot of the sidebar, or as a meter in the composer's footer with every provider in a popover: Anthropic, OpenCode Go and Kiro, from this machine's pi and Kiro sign-ins.",
-	"requires": ["pi.transcript", "pi.sessions", "pi.providers", "pi.coding", "pi.preferences"]
+	"description": "Shows the providers' limits as rings at the foot of the sidebar, or as a meter in the composer's footer with every provider in a popover: Anthropic, OpenCode Go and Kiro, from this machine's pi and Kiro sign-ins, or Pi's own Anthropic login.",
+	"requires": ["pi.transcript", "pi.sessions", "pi.providers", "pi.coding", "pi.harness", "pi.preferences"]
 }

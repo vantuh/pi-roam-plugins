@@ -22,6 +22,8 @@ export const PROVIDERS = [
 	{ id: "kiro", name: "Kiro" },
 ] as const;
 
+export const ANTHROPIC = "https://api.anthropic.com";
+
 /** Anthropic reports limit resets only to the Claude Code CLI surface. */
 const CLAUDE_CLI_UA = "claude-cli/2.19.1 (external, cli)";
 const TIMEOUT_MS = 15_000;
@@ -93,9 +95,9 @@ export async function readAnthropic(resolveAuth: ResolveAuth, signal: AbortSigna
 	const headers = anthropicHeaders(token);
 	const [body, plan] = await Promise.all([
 		// `cedar_ember=1` adds the limit-reset grants, as Claude Code's `/limit-reset` asks.
-		getJson("https://api.anthropic.com/api/oauth/usage?cedar_ember=1&skip_spend=1", headers, signal),
+		getJson(`${ANTHROPIC}/api/oauth/usage?cedar_ember=1&skip_spend=1`, headers, signal),
 		// The plan only decorates the name: a failing profile read must not fail the usage row.
-		getJson("https://api.anthropic.com/api/oauth/profile", headers, signal).then(anthropicPlan, () => undefined),
+		getJson(`${ANTHROPIC}/api/oauth/profile`, headers, signal).then(anthropicPlan, () => undefined),
 	]);
 	const buckets: Bucket[] = [];
 	for (const [id, label] of ANTHROPIC_WINDOWS) {
@@ -158,20 +160,15 @@ export async function spendAnthropicReset(
 	const token = await subscriptionToken(resolveAuth, signal);
 	if (token === undefined) throw new Error("Anthropic is not signed in with a subscription");
 	const headers = anthropicHeaders(token);
-	const profile = await getJson("https://api.anthropic.com/api/oauth/profile", headers, signal);
+	const profile = await getJson(`${ANTHROPIC}/api/oauth/profile`, headers, signal);
 	const org = recordOf(profile.organization)?.uuid;
 	if (typeof org !== "string" || !/^[0-9a-f-]{36}$/i.test(org))
 		throw new Error("The Anthropic profile has no organization");
-	const answer = await getJson(
-		`https://api.anthropic.com/api/organizations/${org}/reset_rate_limits`,
-		headers,
-		signal,
-		{
-			program: "cedar_ember",
-			grant_id: grantId,
-			request_id: randomUUID(),
-		},
-	);
+	const answer = await getJson(`${ANTHROPIC}/api/organizations/${org}/reset_rate_limits`, headers, signal, {
+		program: "cedar_ember",
+		grant_id: grantId,
+		request_id: randomUUID(),
+	});
 	if (answer.result !== "reset") {
 		const result = typeof answer.result === "string" ? answer.result : "no answer";
 		const reason = typeof answer.reason === "string" ? ` (${answer.reason})` : "";

@@ -55,7 +55,13 @@ function RingsShown() {
 	return createPortal(
 		<div className={styles.rings} data-vantuh-limits-rings="">
 			{providers.map((provider) => (
-				<Ring at={result?.at ?? now} key={provider.id} now={now} onOpen={() => read(true)} provider={provider} />
+				<Ring
+					at={provider.at ?? result?.at ?? now}
+					key={provider.id}
+					now={now}
+					onOpen={() => read(true)}
+					provider={provider}
+				/>
 			))}
 		</div>,
 		foot,

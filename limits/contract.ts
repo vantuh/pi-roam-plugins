@@ -49,6 +49,8 @@ export const ProviderUsage = obj({
 	/** Only a provider granting resets (Anthropic) has the list, empty when there are none. */
 	resets: opt(arr(ResetGrant)),
 	error: opt(str()),
+	/** When it was read, where that isn't the result's `at`: a session's worker read it (`pi-login.ts`). */
+	at: opt(num()),
 });
 export type ProviderUsage = Static<typeof ProviderUsage>;
 
