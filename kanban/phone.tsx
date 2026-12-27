@@ -1,8 +1,9 @@
-// The board's part on a phone (below 48rem), where a column takes the screen's width: the row of columns over the board.
+// The board's parts on a phone (below 48rem), where a column takes the screen's width and there is no room beside it:
+// the row of columns over the board, and a task's details in a sheet of the whole screen.
 
 import { IconButton } from "@earendil-works/elanor-react";
-import { AddIcon, useMessages } from "@earendil-works/pi-roam/v1/web";
-import { useEffect, useRef } from "react";
+import { AddIcon, SheetFrame, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import styles from "./board.module.css";
 import { COLUMNS, type Column } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -52,4 +53,34 @@ export function ColumnTabs({
 			)}
 		</div>
 	);
+}
+
+/**
+ * A task's details on the whole screen, open while mounted; `onClose` once the person closed it (Close, Back, a swipe),
+ * never when the board took it away itself (the screen turned wide: the details go on beside the columns).
+ */
+export function PhoneSheet({
+	title,
+	onClose,
+	children,
+}: {
+	readonly title: string;
+	readonly onClose: () => void;
+	readonly children: ReactNode;
+}) {
+	const { open, close, isOpen } = useSheet();
+	const closed = useRef<(() => void) | undefined>(undefined);
+	// A layout effect's cleanup runs before the sheet's release at the unmount, which ends the sheet.
+	useLayoutEffect(() => {
+		closed.current = onClose;
+		return () => {
+			closed.current = undefined;
+		};
+	}, [onClose]);
+	useEffect(() => open("task", { ended: () => closed.current?.() }), [open]);
+	return isOpen("task") ? (
+		<SheetFrame onClose={close} title={title}>
+			{children}
+		</SheetFrame>
+	) : null;
 }

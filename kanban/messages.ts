@@ -20,6 +20,7 @@ export const messages = kanbanPlugin.messages({
 		review: "Review",
 		done: "Done",
 		columns: "Columns",
+		task: "Task",
 		newTask: "New task",
 		title: "Title",
 		description: "Description",

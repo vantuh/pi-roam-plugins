@@ -168,7 +168,8 @@
 	min-block-size: 12rem;
 }
 
-.actions {
+.actions,
+.foot {
 	align-items: center;
 	display: flex;
 	gap: var(--semantic-dimension-space-gap-small);
@@ -246,12 +247,8 @@
 	flex: 1;
 }
 
-/* A phone (the page's own rule, `useNarrowViewport`): one column at a time, a task's details under them. */
+/* A phone (the page's own rule, `useNarrowViewport`): one column at a time, a task's details in a sheet. */
 @media (width < 48rem) {
-	.screen {
-		flex-direction: column;
-	}
-
 	.bar {
 		align-items: center;
 	}
@@ -329,11 +326,20 @@
 	}
 
 	.details {
-		border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-		border-inline-start: none;
+		border: none;
 		inline-size: auto;
-		padding-block-start: var(--semantic-dimension-space-gap-medium);
-		padding-inline-start: 0;
+		min-block-size: 100%;
+		padding: 0;
+	}
+
+	/* What saves stays in sight over the keyboard while the rest scrolls; the rule runs across the sheet. */
+	.foot {
+		background: var(--semantic-color-background-canvas);
+		border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+		inset-block-end: 0;
+		margin-inline: calc(-1 * var(--sheet-gutter, 0px));
+		padding: var(--semantic-dimension-space-padding-small) var(--sheet-gutter, 0px) 0;
+		position: sticky;
 	}
 }
 
