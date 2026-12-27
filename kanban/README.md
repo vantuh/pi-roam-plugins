@@ -15,22 +15,27 @@ moved by people and by the project's agents.
   who pressed it and named as the task; moves the task to In progress, linked to it; and sends the session its first
   message in their name: the board and task ids, read it, work, move it to `review`. The card then says "In a session"
   and the button is **Open session**. A task has one session: pressing twice makes no second one.
-- **The view**: New task above the columns; each column a list of cards, oldest first, with its count; a card dragged
-  to another column moves the task; a picked card opens its details in a modal over the board (New task opens in one
-  too): its title (saved on Enter or leaving the field), Status, the description (saved with Save), Delete (asked
-  first). ✕, Escape, Back or a press outside closes it. A description or a new task being written outlives closing it,
-  until Cancel or a reload.
+- **The view**: New task above the columns; each column a list of cards, oldest first, with its count and a **+** that
+  starts a task in it; a card dragged to another column moves the task; a picked card opens its details in a modal over
+  the board (New task opens in one too): its title (saved on Enter or leaving the field), the description on the left,
+  Status, Take into work, Copy link, Delete (asked first) and the files on the right. ✕, Escape, Back or a press outside
+  closes it.
+- **The description** shows rendered (its task items as written: a tick is made in the text); a press on it or Edit
+  opens it for writing, Save or Cmd/Ctrl+Enter saves it. A description or a new task being written outlives closing the
+  modal, until Cancel or a reload; the card says "Not saved" meanwhile.
+- **A task's link** (Copy link) is the board's address with the task's id after it (`task-route.ts`): it opens the task
+  over the board, whose own address stays, so a reload shows the board alone.
 - **On a phone** (below 48rem) a column takes most of the width and a swipe stops at the next one. A row above the
   columns names them with their counts, marks the one in view and scrolls to a pressed one, New task (**+**) at its
   end. A card's **⋯** moves it to another column. The details and a new task take the whole screen; Back closes them.
-- **Attachments**: pictures and other files of a task, added with **+** under the description, pasted or dropped, also
-  while a new task is written; a card says how many it has. The board keeps its own copy (a file of its own), so one
+- **Attachments**: pictures and other files of a task, added with **+** under the description, pasted or dropped anywhere
+  over the modal, also while a new task is written; a card says how many it has. The board keeps its own copy (a file of its own), so one
   stays when the person's file is deleted; it goes with its Delete, its task or its board. A picture shows as a thumbnail,
   full screen when pressed; every file has Download. A PNG, JPEG or WebP with a side over 2000 px (Pi's own default
   limit for a model's pictures) is drawn down to it before it is sent, as JPEG or WebP; other files stay as they are.
   At most 25 MB each.
-- **Dictation**: where the `dictation` plugin is on, its mic stands under a task's description, for a new task and a
-  picked one. The words go in at the caret (at the end of a field nobody clicked), saved as typed ones are.
+- **Dictation**: where the `dictation` plugin is on, its mic stands under a task's description while it is written, for
+  a new task and a picked one. The words go in at the caret (at the end of a field nobody clicked), saved as typed ones are.
   Without that plugin, or for anyone but an owner, there is no mic.
 - **Descriptions are versioned**: a save names the version it started from and is refused when the description
   changed meanwhile (an agent edited it), the text kept in the field: Save again replaces it. Agents edit with exact

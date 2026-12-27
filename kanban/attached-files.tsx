@@ -177,7 +177,10 @@ export function AttachButton({ onFiles }: { readonly onFiles: (files: readonly F
 	);
 }
 
-/** An element's handlers taking files dropped on it or pasted into it; none without `onFiles`. */
+/**
+ * An element's handlers taking files dropped on it or pasted into it; none without `onFiles`. Around a sheet React tells
+ * one event twice (its portal lies in another): the second comes prevented, by the first.
+ */
 export function filesTaken(onFiles: ((files: readonly File[]) => void) | undefined) {
 	if (onFiles === undefined) return {};
 	return {
@@ -185,12 +188,12 @@ export function filesTaken(onFiles: ((files: readonly File[]) => void) | undefin
 			if (event.dataTransfer.types.includes("Files")) event.preventDefault();
 		},
 		onDrop: (event: DragEvent) => {
-			if (event.dataTransfer.files.length === 0) return;
+			if (event.defaultPrevented || event.dataTransfer.files.length === 0) return;
 			event.preventDefault();
 			onFiles([...event.dataTransfer.files]);
 		},
 		onPaste: (event: ClipboardEvent) => {
-			if (event.clipboardData.files.length === 0) return;
+			if (event.defaultPrevented || event.clipboardData.files.length === 0) return;
 			event.preventDefault();
 			onFiles([...event.clipboardData.files]);
 		},
