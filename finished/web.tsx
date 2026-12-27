@@ -1,16 +1,25 @@
 // Finished runs on the page: a page hold following the sessions whose agent works (`WorkingSessions`, page-wide). A
 // session that leaves the list and stays out of it for three seconds finished (a parent's report arrives a moment after
 // its subagents end, and a session working again within that time did not finish): two falling notes, and a toast at the
-// top right when it isn't the session on screen, a press anywhere on it opening the session.
+// top right when it isn't the session on screen, saying whether the run finished or failed (`FailedSessions`), a press
+// anywhere on it opening the session.
 
 import { defineFacet, PI_WORKSPACE, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CloseIcon, pageHold, TaskAltIcon, useLinks, useMessages, useSelection } from "@earendil-works/pi-roam/v1/web";
+import {
+	CloseIcon,
+	ErrorIcon,
+	pageHold,
+	TaskAltIcon,
+	useLinks,
+	useMessages,
+	useSelection,
+} from "@earendil-works/pi-roam/v1/web";
 import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./finished.module.css";
 import { messages } from "./messages.ts";
-import { WorkingSessions } from "./working.ts";
+import { FailedSessions, WorkingSessions } from "./working.ts";
 
 export default defineFacet((_host, self) => {
 	pageHold(self, FinishedHold);
@@ -26,11 +35,12 @@ const TOAST_MS = 8000;
 /** The page's own list: one hold serves it across navigations. */
 const PAGE_SCREEN = { screen: "pi.page" } as const;
 
-type Toast = { readonly session: WorkspaceId; readonly name: string };
+type Toast = { readonly session: WorkspaceId; readonly name: string; readonly failed: boolean };
 
 function FinishedHold() {
 	const list = useSelection(WorkingSessions, { workspace: PI_WORKSPACE, ...PAGE_SCREEN });
 	const rows = list.kind === "ready" ? list.rows : undefined;
+	const failures = useSelection(FailedSessions, { workspace: PI_WORKSPACE, ...PAGE_SCREEN });
 	const route = useRoute();
 	const shown = route.kind === "target" || route.kind === "at" ? route.target : undefined;
 	const onScreen = shown?.kind === "workspace" ? shown.workspace : undefined;
@@ -44,7 +54,8 @@ function FinishedHold() {
 		pending.current.delete(session);
 		chime();
 		if (session === onScreen && document.visibilityState === "visible") return;
-		setToasts((before) => [...before.filter((each) => each.session !== session), { session, name }]);
+		const failed = failures.kind === "ready" && failures.rows.some((each) => each.row === session);
+		setToasts((before) => [...before.filter((each) => each.session !== session), { session, name, failed }]);
 		setTimeout(() => setToasts((before) => before.filter((each) => each.session !== session)), TOAST_MS);
 	});
 
@@ -101,8 +112,16 @@ function Toasts({
 	return (
 		<div aria-live="polite" className={styles.stack} data-vantuh-finished="">
 			{toasts.map((toast) => (
-				<div className={styles.toast} key={toast.session}>
-					<TaskAltIcon aria-hidden className={styles.icon} />
+				<div
+					className={styles.toast}
+					data-vantuh-finished-failed={toast.failed ? "" : undefined}
+					key={toast.session}
+				>
+					{toast.failed ? (
+						<ErrorIcon aria-hidden className={`${styles.icon} ${styles.failed}`} />
+					) : (
+						<TaskAltIcon aria-hidden className={styles.icon} />
+					)}
 					<button
 						aria-label={t("open", toast.name)}
 						className={styles.open}
@@ -113,7 +132,7 @@ function Toasts({
 						type="button"
 					>
 						<span className={styles.name}>{toast.name}</span>
-						<span className={styles.line}>{t("finished")}</span>
+						<span className={styles.line}>{t(toast.failed ? "failed" : "finished")}</span>
 					</button>
 					<button
 						aria-label={t("dismiss")}

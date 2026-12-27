@@ -40,6 +40,10 @@
 	color: var(--semantic-color-icon-positive);
 }
 
+.failed {
+	color: var(--semantic-color-icon-negative);
+}
+
 .open {
 	display: flex;
 	flex: 1;
