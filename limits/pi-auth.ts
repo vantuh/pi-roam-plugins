@@ -21,6 +21,15 @@ export function piAuthPath(): string {
 	return join(dir, "auth.json");
 }
 
+/** A failed OAuth refresh as the page may show it: pi-ai's own text carries the provider's answer and a stack. */
+export function signInProblem(error: unknown): Error {
+	return new Error(
+		String(error).includes("invalid_grant")
+			? "pi's sign-in on this machine has expired. Run `pi` and sign in again with /login"
+			: "pi's sign-in on this machine could not be refreshed",
+	);
+}
+
 type AuthFile = Record<string, Credential>;
 
 async function readAll(path: string): Promise<AuthFile> {

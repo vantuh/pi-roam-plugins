@@ -11,7 +11,7 @@ import { admitOwner, createModels, defaultProviderAuthContext } from "@earendil-
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { ModelProviderTypes } from "@earendil-works/pi-roam/v1/server/providers";
 import { GRANT_ID, Limits, LimitsLook, type ProviderUsage, type UsageResult } from "./contract.ts";
-import { PiAuthFile } from "./pi-auth.ts";
+import { PiAuthFile, signInProblem } from "./pi-auth.ts";
 import { collect, PROVIDERS, type ResolveAuth, spendAnthropicReset } from "./readers.ts";
 
 const CACHE_MS = 4 * 60_000;
@@ -36,7 +36,11 @@ export default defineFacet((host, self) => {
 					models.setProvider(await type.value.load());
 					loaded.add(provider);
 				}
-				return (await models.getAuth(provider, { signal }))?.auth;
+				try {
+					return (await models.getAuth(provider, { signal }))?.auth;
+				} catch (error) {
+					throw signInProblem(error);
+				}
 			};
 			const keep = keeper();
 			let cache: UsageResult | undefined;
