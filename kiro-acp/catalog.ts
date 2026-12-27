@@ -26,6 +26,7 @@ import {
 	ModelsRefreshedAt,
 	messages as providersMessages,
 } from "@earendil-works/pi-roam/v1/providers";
+import { getSupportedThinkingLevels } from "@earendil-works/pi-roam/v1/server";
 import { ModelRows, modelRows } from "@earendil-works/pi-roam/v1/server/providers";
 import { createKiroAcpProvider } from "@vantuh/pi-kiro-acp/provider";
 import { kiroPlugin } from "./plugin.ts";
@@ -152,6 +153,7 @@ function infoOf(model: Model<Api>): ModelInfo {
 		model: model.id as ModelId,
 		name: model.name,
 		reasoning: model.reasoning,
+		thinkingLevels: getSupportedThinkingLevels(model),
 		contextWindow: model.contextWindow,
 		cost: model.cost,
 	};
