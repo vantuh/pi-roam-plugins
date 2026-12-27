@@ -17,7 +17,8 @@ moved by people and by the project's agents.
   and the button is **Open session**. A task has one session: pressing twice makes no second one.
 - **The view**: New task above the columns; each column a list of cards, oldest first, with its count; a card dragged
   to another column moves the task; a picked card opens its details beside the columns: its title (saved on Enter or
-  leaving the field), Status, the description (saved with Save), Delete (asked first).
+  leaving the field), Status, the description (saved with Save), Delete (asked first). A
+  description or a new task being written outlives closing its details, until Cancel or a reload.
 - **Attachments**: pictures and other files of a task, added with **+** under the description, pasted or dropped, also
   while a new task is written; a card says how many it has. The board keeps its own copy (a file of its own), so one
   stays when the person's file is deleted; it goes with its Delete, its task or its board. A picture shows as a thumbnail,

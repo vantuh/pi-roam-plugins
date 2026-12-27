@@ -60,6 +60,13 @@ const BOARD_READ = ["tasks", "attachments"] as const;
 /** What a picked card shows beside the columns: a task by id, or a new one being written. */
 type Picked = { readonly kind: "task"; readonly task: string } | { readonly kind: "new" } | undefined;
 
+/** A new task being written. */
+type Fresh = { readonly title: string; readonly description: string; readonly files: readonly File[] };
+const NOTHING: Fresh = { title: "", description: "", files: [] };
+
+/** A task's description being written, and the version it started from. */
+type Draft = { readonly text: string; readonly version: number };
+
 /** The board's calls a write grant gives (`held.can.write`). */
 type Write = NonNullable<ThingViewProps<typeof BoardKind, typeof BOARD_READ>["held"]["can"]["write"]>;
 
@@ -85,6 +92,9 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 	const [picked, setPicked] = useState<Picked>(undefined);
 	const [dragged, setDragged] = useState<string | undefined>(undefined);
 	const [over, setOver] = useState<Column | undefined>(undefined);
+	// What is being written is the board's: closing the details loses none of it. Cancel does.
+	const [fresh, setFresh] = useState(NOTHING);
+	const [drafts, setDrafts] = useState<Readonly<Record<string, Draft | undefined>>>({});
 	const shown = picked?.kind === "task" ? tasks.find((task) => task.task === picked.task) : undefined;
 	// A task deleted meanwhile (by an agent, on another page) closes its details.
 	useEffect(() => {
@@ -96,6 +106,36 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 		if (now === undefined || now.column === column) return;
 		void action.run((ctx) => write.update({ task, column }, ctx));
 	};
+	const close = () => setPicked(undefined);
+	const details =
+		picked === undefined ? null : picked.kind === "new" ? (
+			write === undefined ? null : (
+				<NewTask
+					fresh={fresh}
+					onChange={setFresh}
+					onClose={close}
+					onMade={(task, files) => {
+						attach?.(task, files);
+						setFresh(NOTHING);
+						setPicked({ kind: "task", task });
+					}}
+					write={write}
+				/>
+			)
+		) : shown === undefined ? null : (
+			<TaskDetails
+				attach={attach}
+				attachments={attachments.filter((file) => file.task === shown.task)}
+				board={held.can.read}
+				dispatch={dispatch}
+				draft={drafts[shown.task]}
+				key={shown.task}
+				onClose={close}
+				onDraft={(next) => setDrafts((now) => ({ ...now, [shown.task]: next(now[shown.task]) }))}
+				task={shown}
+				write={write}
+			/>
+		);
 	return (
 		<div className={styles.screen} data-kanban-board="">
 			<div className={styles.main}>
@@ -179,30 +219,7 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 					})}
 				</div>
 			</div>
-			{picked === undefined ? null : picked.kind === "new" ? (
-				write === undefined ? null : (
-					<NewTask
-						key="new"
-						onClose={() => setPicked(undefined)}
-						onMade={(task, files) => {
-							attach?.(task, files);
-							setPicked({ kind: "task", task });
-						}}
-						write={write}
-					/>
-				)
-			) : shown === undefined ? null : (
-				<TaskDetails
-					attach={attach}
-					attachments={attachments.filter((file) => file.task === shown.task)}
-					board={held.can.read}
-					dispatch={dispatch}
-					key={shown.task}
-					onClose={() => setPicked(undefined)}
-					task={shown}
-					write={write}
-				/>
-			)}
+			{details}
 		</div>
 	);
 }
@@ -243,19 +260,21 @@ function FieldMic({ field }: { readonly field: RefObject<HTMLTextAreaElement | n
 /** A new task's title, description and files, added to To do. */
 function NewTask({
 	write,
+	fresh,
+	onChange,
 	onClose,
 	onMade,
 }: {
 	readonly write: Write;
+	readonly fresh: Fresh;
+	readonly onChange: (change: (now: Fresh) => Fresh) => void;
 	readonly onClose: () => void;
 	readonly onMade: (task: string, files: readonly File[]) => void;
 }) {
 	const { t } = useMessages(messages);
 	const action = useAction();
-	const [title, setTitle] = useState("");
-	const [description, setDescription] = useState("");
-	const [files, setFiles] = useState<readonly File[]>([]);
-	const addFiles = (more: readonly File[]) => setFiles((now) => [...now, ...more]);
+	const { title, description, files } = fresh;
+	const addFiles = (more: readonly File[]) => onChange((now) => ({ ...now, files: [...now.files, ...more] }));
 	const descriptionField = useRef<HTMLTextAreaElement>(null);
 	const add = () => {
 		if (title.trim() === "") return;
@@ -277,7 +296,10 @@ function NewTask({
 			<Input
 				aria-label={t("title")}
 				autoFocus
-				onChange={(event) => setTitle(event.currentTarget.value)}
+				onChange={(event) => {
+					const next = event.currentTarget.value;
+					onChange((now) => ({ ...now, title: next }));
+				}}
 				onKeyDown={(event) => {
 					if (event.key === "Enter") add();
 				}}
@@ -287,7 +309,10 @@ function NewTask({
 			<TextArea
 				aria-label={t("description")}
 				className={styles.text}
-				onChange={(event) => setDescription(event.currentTarget.value)}
+				onChange={(event) => {
+					const next = event.currentTarget.value;
+					onChange((now) => ({ ...now, description: next }));
+				}}
 				placeholder={t("description")}
 				ref={descriptionField}
 				value={description}
@@ -303,7 +328,9 @@ function NewTask({
 							<IconButton
 								aria-label={t("detach", file.name)}
 								density="default"
-								onClick={() => setFiles((now) => now.filter((other) => other !== file))}
+								onClick={() =>
+									onChange((now) => ({ ...now, files: now.files.filter((other) => other !== file) }))
+								}
 							>
 								<CloseIcon />
 							</IconButton>
@@ -316,7 +343,13 @@ function NewTask({
 				<Button disabled={title.trim() === ""} hierarchy="primary" onClick={add} pending={action.pending}>
 					{t("add")}
 				</Button>
-				<Button hierarchy="tertiary" onClick={onClose}>
+				<Button
+					hierarchy="tertiary"
+					onClick={() => {
+						onChange(() => NOTHING);
+						onClose();
+					}}
+				>
 					{t("cancel")}
 				</Button>
 				<span className={styles.spacer} />
@@ -338,6 +371,8 @@ function TaskDetails({
 	attach,
 	write,
 	dispatch,
+	draft,
+	onDraft,
 	onClose,
 }: {
 	readonly task: Task;
@@ -346,6 +381,9 @@ function TaskDetails({
 	readonly attach: ((task: string, files: readonly File[]) => void) | undefined;
 	readonly write: Write | undefined;
 	readonly dispatch: Dispatch | undefined;
+	/** The description being written; `undefined`: not being written. */
+	readonly draft: Draft | undefined;
+	readonly onDraft: (next: (now: Draft | undefined) => Draft | undefined) => void;
 	readonly onClose: () => void;
 }) {
 	const { t } = useMessages(messages);
@@ -354,8 +392,6 @@ function TaskDetails({
 	const openSession = (session: string) => links.open({ kind: "workspace", workspace: session as WorkspaceId });
 	const [title, setTitle] = useState(task.title);
 	const descriptionField = useRef<HTMLTextAreaElement>(null);
-	// The description being written and the version it started from; `undefined`: not being written.
-	const [draft, setDraft] = useState<{ readonly text: string; readonly version: number } | undefined>(undefined);
 	// Another's change of the title shows unless one is being written.
 	useEffect(() => setTitle(task.title), [task.title]);
 	const saveTitle = () => {
@@ -368,10 +404,10 @@ function TaskDetails({
 		void action
 			.run((ctx: Context) => write.describe({ task: task.task, markdown: draft.text, version: draft.version }, ctx))
 			.then((result) => {
-				if (result.kind === "done") setDraft(undefined);
+				if (result.kind === "done") onDraft(() => undefined);
 				// Refused because it changed meanwhile: the text stays, now against the version shown, so Save replaces it.
 				else if (result.kind === "failed")
-					setDraft((now) => (now === undefined ? now : { text: now.text, version: task.version }));
+					onDraft((now) => (now === undefined ? now : { text: now.text, version: task.version }));
 			});
 	};
 	const addFiles = attach === undefined ? undefined : (files: readonly File[]) => attach(task.task, files);
@@ -451,7 +487,7 @@ function TaskDetails({
 				disabled={write === undefined}
 				onChange={(event) => {
 					const text = event.currentTarget.value;
-					setDraft((now) => ({ text, version: now?.version ?? task.version }));
+					onDraft((now) => ({ text, version: now?.version ?? task.version }));
 				}}
 				placeholder={t("noDescription")}
 				ref={descriptionField}
@@ -472,7 +508,7 @@ function TaskDetails({
 						{t("save")}
 					</Button>
 					{draft === undefined ? null : (
-						<Button hierarchy="tertiary" onClick={() => setDraft(undefined)}>
+						<Button hierarchy="tertiary" onClick={() => onDraft(() => undefined)}>
 							{t("cancel")}
 						</Button>
 					)}
