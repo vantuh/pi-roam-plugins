@@ -1,5 +1,6 @@
 // The board on the page: its four columns of task cards (dragged between columns to move them), New task above them,
 // and a task's details beside the columns once one is picked (its title, column, description and attachments; Delete).
+// On a phone the columns are scrolled one by one (phone.tsx).
 // Files are attached with a button, pasted into the description or dropped on the details. The dictation
 // plugin's mic stands under the description, where that plugin is on. Colours, type and spacing are Elanor's tokens alone,
 // so a theme (ours: Catppuccin) restyles it as the rest of Pi.
@@ -22,6 +23,7 @@ import {
 	useAction,
 	useLinks,
 	useMessages,
+	useNarrowViewport,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
@@ -32,6 +34,7 @@ import styles from "./board.module.css";
 import { type Attachment, BoardKind, BoardView, COLUMNS, type Column, type Task } from "./contract.ts";
 import { insertAtCaret } from "./insert.ts";
 import { messages } from "./messages.ts";
+import { ColumnTabs } from "./phone.tsx";
 import { attachFile, type Reads, shrunk } from "./transfer.ts";
 
 export default defineFacet((_host, self) => {
@@ -95,6 +98,9 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 	// What is being written is the board's: closing the details loses none of it. Cancel does.
 	const [fresh, setFresh] = useState(NOTHING);
 	const [drafts, setDrafts] = useState<Readonly<Record<string, Draft | undefined>>>({});
+	const narrow = useNarrowViewport();
+	const columns = useRef<HTMLDivElement>(null);
+	const [column, setColumn] = useState<Column>(COLUMNS[0]);
 	const shown = picked?.kind === "task" ? tasks.find((task) => task.task === picked.task) : undefined;
 	// A task deleted meanwhile (by an agent, on another page) closes its details.
 	useEffect(() => {
@@ -139,7 +145,17 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 	return (
 		<div className={styles.screen} data-kanban-board="">
 			<div className={styles.main}>
-				{write === undefined ? null : (
+				{narrow ? (
+					<ColumnTabs
+						counts={countsOf(tasks)}
+						onNew={write === undefined ? undefined : () => setPicked({ kind: "new" })}
+						onShow={(to) => {
+							const list = columns.current;
+							if (list !== null) list.scrollTo({ left: COLUMNS.indexOf(to) * strideOf(list) });
+						}}
+						shown={column}
+					/>
+				) : write === undefined ? null : (
 					<div className={styles.bar}>
 						<Button hierarchy="primary" iconStart={<AddIcon />} onClick={() => setPicked({ kind: "new" })}>
 							{t("newTask")}
@@ -148,7 +164,15 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 				)}
 				<ErrorLine text={action.error} />
 				<ErrorLine text={uploads.error} />
-				<div className={styles.columns}>
+				<div
+					className={styles.columns}
+					onScroll={(event) => {
+						const list = event.currentTarget;
+						const at = Math.round(Math.abs(list.scrollLeft) / strideOf(list));
+						setColumn(COLUMNS[at] ?? COLUMNS[0]);
+					}}
+					ref={columns}
+				>
 					{COLUMNS.map((column) => {
 						const cards = tasks.filter((task) => task.column === column);
 						return (
@@ -222,6 +246,19 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 			{details}
 		</div>
 	);
+}
+
+/** How far a phone's columns scroll from one to the next. */
+function strideOf(columns: HTMLElement): number {
+	const [first, second] = columns.children;
+	if (first === undefined || second === undefined) return 1;
+	return Math.abs(second.getBoundingClientRect().left - first.getBoundingClientRect().left);
+}
+
+function countsOf(tasks: readonly Task[]): Record<Column, number> {
+	const counts: Record<Column, number> = { todo: 0, doing: 0, review: 0, done: 0 };
+	for (const task of tasks) counts[task.column] += 1;
+	return counts;
 }
 
 function firstLine(markdown: string): string {

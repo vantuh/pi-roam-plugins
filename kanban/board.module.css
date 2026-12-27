@@ -246,9 +246,86 @@
 	flex: 1;
 }
 
-@media (max-width: 48rem) {
+/* A phone (the page's own rule, `useNarrowViewport`): one column at a time, a task's details under them. */
+@media (width < 48rem) {
 	.screen {
 		flex-direction: column;
+	}
+
+	.bar {
+		align-items: center;
+	}
+
+	.tabs {
+		display: flex;
+		flex: 1;
+		gap: var(--semantic-dimension-space-gap-small);
+		min-inline-size: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.tab {
+		background: none;
+		border: none;
+		border-block-end: var(--semantic-dimension-border-width-focus-halo) solid transparent;
+		color: var(--semantic-color-text-secondary);
+		cursor: pointer;
+		flex: none;
+		font: var(--semantic-typography-ui-secondary);
+		min-block-size: 2.25rem;
+		padding: 0 var(--semantic-dimension-space-gap-x-small);
+	}
+
+	.tab:focus-visible {
+		outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-ring);
+		outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+	}
+
+	.tab[aria-current="true"] {
+		border-color: var(--semantic-color-text-secondary);
+		color: var(--semantic-color-text-primary);
+	}
+
+	.tab[aria-current="true"][data-column="doing"] {
+		border-color: var(--semantic-color-text-information);
+	}
+
+	.tab[aria-current="true"][data-column="review"] {
+		border-color: var(--semantic-color-icon-on-secondary-fill-warning);
+	}
+
+	.tab[aria-current="true"][data-column="done"] {
+		border-color: var(--semantic-color-text-positive);
+	}
+
+	.tabCount {
+		color: var(--semantic-color-text-secondary);
+		font: var(--semantic-typography-ui-tertiary);
+		margin-inline-start: var(--semantic-dimension-space-gap-x-small);
+	}
+
+	/* The next column's edge stays in view to say there is more. */
+	.columns {
+		grid-template-columns: repeat(4, 85%);
+		scroll-snap-type: x mandatory;
+	}
+
+	.column {
+		scroll-snap-align: start;
+	}
+
+	/* The row of columns above says it. */
+	.head {
+		display: none;
+	}
+
+	.preview {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow-wrap: anywhere;
+		white-space: normal;
 	}
 
 	.details {
@@ -257,5 +334,11 @@
 		inline-size: auto;
 		padding-block-start: var(--semantic-dimension-space-gap-medium);
 		padding-inline-start: 0;
+	}
+}
+
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+	.columns {
+		scroll-behavior: smooth;
 	}
 }

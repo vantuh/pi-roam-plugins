@@ -19,6 +19,9 @@ moved by people and by the project's agents.
   to another column moves the task; a picked card opens its details beside the columns: its title (saved on Enter or
   leaving the field), Status, the description (saved with Save), Delete (asked first). A
   description or a new task being written outlives closing its details, until Cancel or a reload.
+- **On a phone** (below 48rem) a column takes most of the width and a swipe stops at the next one. A row above the
+  columns names them with their counts, marks the one in view and scrolls to a pressed one, New task (**+**) at its
+  end. The details open under the columns.
 - **Attachments**: pictures and other files of a task, added with **+** under the description, pasted or dropped, also
   while a new task is written; a card says how many it has. The board keeps its own copy (a file of its own), so one
   stays when the person's file is deleted; it goes with its Delete, its task or its board. A picture shows as a thumbnail,
