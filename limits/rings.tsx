@@ -4,14 +4,16 @@
 // Copied, look and all, from Mayhopar's i-need-to-pi `limits` plugin; the readings are this plugin's (`Limits`).
 
 import { Popover } from "@earendil-works/elanor-react";
-import { ErrorLine, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { ErrorLine, useAction, useHeld, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { type Bucket, Limits, LimitsLook, type ProviderUsage, type UsageResult } from "./contract.ts";
 import { keep, kept } from "./kept.ts";
+import link from "./limits.module.css";
 import { MARKS, type Mark } from "./marks.ts";
 import { messages } from "./messages.ts";
+import { RESETS, ResetsSheet, resetsLeft } from "./resets.tsx";
 import styles from "./rings.module.css";
 
 const REFRESH_MS = 5 * 60_000;
@@ -45,6 +47,7 @@ function RingsShown() {
 		return () => clearInterval(timer);
 	}, [read]);
 	const now = useNow();
+	const sheet = useSheet();
 	const [foot, setFoot] = useState<Element | null>(null);
 	// The foot is drawn beside the rail, in the same commit; looked for again in case Pi drew another since.
 	useLayoutEffect(() => {
@@ -52,7 +55,8 @@ function RingsShown() {
 	});
 	const providers = result?.providers.filter((each) => MARKS[each.id] !== undefined) ?? [];
 	if (limits === undefined || foot === null || providers.length === 0) return null;
-	return createPortal(
+	const granting = providers.find((each) => each.resets !== undefined);
+	const rings = createPortal(
 		<div className={styles.rings} data-vantuh-limits-rings="">
 			{providers.map((provider) => (
 				<Ring
@@ -60,11 +64,26 @@ function RingsShown() {
 					key={provider.id}
 					now={now}
 					onOpen={() => read(true)}
+					onResets={() => sheet.open(RESETS)}
 					provider={provider}
 				/>
 			))}
 		</div>,
 		foot,
+	);
+	return (
+		<>
+			{rings}
+			{sheet.isOpen(RESETS) ? (
+				<ResetsSheet
+					grants={granting?.resets ?? []}
+					login={granting?.login}
+					now={now}
+					onClose={sheet.close}
+					onSpent={() => read(true)}
+				/>
+			) : null}
+		</>
 	);
 }
 
@@ -98,21 +117,27 @@ function Ring({
 	now,
 	at,
 	onOpen,
+	onResets,
 }: {
 	readonly provider: ProviderUsage;
 	readonly now: number;
 	readonly at: number;
 	readonly onOpen: () => void;
+	readonly onResets: () => void;
 }) {
 	const { t } = useMessages(messages);
+	const [open, setOpen] = useState(false);
+	const resets = resetsLeft(provider);
 	const mark = MARKS[provider.id] as Mark;
 	const tightest = ringOf(provider.buckets, now);
 	const summary = provider.buckets.map((bucket) => `${bucket.label} ${usedNow(bucket, now)}%`).join(", ");
 	return (
 		<Popover.Root
-			onOpenChange={(open) => {
-				if (open) onOpen();
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (next) onOpen();
 			}}
+			open={open}
 		>
 			<Popover.Trigger
 				aria-label={t("ringName", provider.name, summary)}
@@ -150,7 +175,21 @@ function Ring({
 								<Row bucket={bucket} key={bucket.label} now={now} />
 							))}
 						</div>
-						<div className={styles.age}>{t("updated", now - at)}</div>
+						<div className={styles.foot}>
+							<span>{t("updated", now - at)}</span>
+							{resets === 0 ? null : (
+								<button
+									className={link.link}
+									onClick={() => {
+										setOpen(false);
+										onResets();
+									}}
+									type="button"
+								>
+									{t("resets", resets)}
+								</button>
+							)}
+						</div>
 					</Popover.Popup>
 				</Popover.Positioner>
 			</Popover.Portal>

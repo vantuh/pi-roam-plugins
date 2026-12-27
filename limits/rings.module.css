@@ -163,7 +163,11 @@
 	color: var(--semantic-color-text-secondary);
 }
 
-.age {
+.foot {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	justify-content: space-between;
 	padding: 0 12px 10px;
 	color: var(--semantic-color-text-secondary);
 	font-size: 11px;

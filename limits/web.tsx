@@ -4,25 +4,21 @@
 // Owners only: anyone else sees nothing.
 // The page reads every five minutes and when the popover opens; the server keeps a reading four minutes.
 
-import { Button, IconButton, Meter } from "@earendil-works/elanor-react";
+import { IconButton, Meter } from "@earendil-works/elanor-react";
 import { defineFacet, type SessionId, Translations } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import {
-	ConfirmSheet,
 	type ConversationView,
 	ErrorLine,
 	MonitoringIcon,
 	Popover,
 	RefreshIcon,
-	RowList,
-	SheetFrame,
 	useAction,
 	useHeld,
 	useMessages,
 	usePopup,
 	useSheet,
-	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
 import {
@@ -39,7 +35,6 @@ import {
 	LimitsLook,
 	type Look,
 	type ProviderUsage,
-	type ResetGrant,
 	readerFor,
 	type UsageResult,
 } from "./contract.ts";
@@ -47,6 +42,7 @@ import { keep, kept } from "./kept.ts";
 import styles from "./limits.module.css";
 import { messages, SHORT } from "./messages.ts";
 import { limitsPlugin } from "./plugin.ts";
+import { RESETS, ResetsSheet, resetsLeft } from "./resets.tsx";
 import { Rings } from "./rings.tsx";
 
 export default defineFacet((_host, self) => {
@@ -197,9 +193,6 @@ function LimitsMeter({
 	);
 }
 
-/** The resets sheet's id among this component's sheets. */
-const RESETS = "resets";
-
 /** The provider of `conversation`'s newest answer (pi's id: `anthropic`, `openai-codex`, …). */
 function useNewestProvider(session: SessionId, conversation: ConversationKey): string | undefined {
 	const hold = useHeld(AgentConversation, { session, conversation }, VIEW);
@@ -297,7 +290,7 @@ function ProviderSection({
 	readonly onResets: () => void;
 }) {
 	const { t } = useMessages(messages);
-	const left = provider.resets?.reduce((sum, each) => sum + each.left, 0) ?? 0;
+	const left = resetsLeft(provider);
 	return (
 		<section
 			className={`${styles.provider} ${current ? styles.current : ""}`}
@@ -330,81 +323,5 @@ function Window({ bucket, now }: { readonly bucket: Bucket; readonly now: number
 			<BucketMeter pct={bucket.pct} wide />
 			{resets === "" ? null : <div className={styles.quiet}>{resets}</div>}
 		</div>
-	);
-}
-
-const DATE = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
-
-/**
- * Anthropic's limit-reset grants in a sheet, the unused first (the spent ones stay below, as a record); Use asks again
- * before it spends one.
- */
-function ResetsSheet({
-	grants,
-	login,
-	now,
-	onClose,
-	onSpent,
-}: {
-	readonly grants: readonly ResetGrant[];
-	/** What the grants were read with (`ProviderUsage`'s): spent with the same. */
-	readonly login: string | undefined;
-	readonly now: number;
-	readonly onClose: () => void;
-	readonly onSpent: () => void;
-}) {
-	const { t } = useMessages(messages);
-	const hold = useHeld(Limits, {}, NO_READ);
-	const limits = hold.kind === "ready" ? hold.held.plain : undefined;
-	const [asking, setAsking] = useState<ResetGrant | undefined>(undefined);
-	const sorted = grants.toSorted((a, b) => Number(a.left === 0) - Number(b.left === 0));
-	const describe = (grant: ResetGrant) =>
-		[
-			t("grantLine", grant.left, grant.total),
-			...(grant.endsAt === null || grant.endsAt < now ? [] : [t("useBy", DATE.format(grant.endsAt))]),
-			...(grant.left > 0 && !grant.usable ? [grant.reason ?? t("notUsable")] : []),
-		].join(" · ");
-	return (
-		<SheetFrame onClose={onClose} title={t("resetsTitle")}>
-			<div className={styles.quiet}>{t("resetsLine")}</div>
-			<RowList data={{ "data-vantuh-limits-resets": "" }}>
-				{sorted.map((grant) => (
-					<ValueRow
-						control={
-							grant.left === 0 || limits === undefined ? undefined : (
-								<Button
-									density="compact"
-									disabled={!grant.usable}
-									hierarchy="secondary"
-									onClick={() => setAsking(grant)}
-								>
-									{t("use")}
-								</Button>
-							)
-						}
-						description={describe(grant)}
-						key={grant.id}
-						label={grant.label}
-					/>
-				))}
-			</RowList>
-			{asking === undefined || limits === undefined ? null : (
-				<ConfirmSheet
-					act={t("confirm")}
-					danger={false}
-					onClose={() => setAsking(undefined)}
-					onConfirm={async (ctx) => {
-						try {
-							await limits.spendReset({ grant: asking.id, ...(login === undefined ? {} : { login }) }, ctx);
-						} finally {
-							// A failed claim may still have gone through: read again either way.
-							onSpent();
-						}
-					}}
-					text={t("confirmText", asking.label)}
-					title={t("confirmTitle")}
-				/>
-			)}
-		</SheetFrame>
 	);
 }

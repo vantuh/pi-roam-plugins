@@ -5,7 +5,7 @@ Your settings (Usage limits, **Where they show**; a person's own preference, `va
 
 - **Sidebar rings** (the default): a ring per provider at the foot of the coding rail, between Collapse and Inbox: its
   tightest window's share (a single model's window, `7 days Opus`, aside), amber from 70%, red from 90%; hovering one
-  shows a card with every window and when it resets. The rail's foot has no slot: a rail section that draws nothing in
+  shows a card with every window and when it resets, and **Limit resets: N**, a link opening the sheet of the grants. The rail's foot has no slot: a rail section that draws nothing in
   place portals the rings into `[data-coding-rail-foot]` and CSS `order` places them. Look and mount copied from
   Mayhopar's [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi) `limits` plugin.
 - **Composer meter**: the five-hour limit of a conversation's provider as a meter at the end of the session composer's
