@@ -49,7 +49,7 @@ export function Attachments({
 				))}
 			</ul>
 			<ImageViewer.Root handle={viewer}>
-				<ImageViewer.Popup zoom={{}}>
+				<ImageViewer.Popup className={styles.viewer} zoom={{}}>
 					<ImageViewer.Picture />
 					<ImageViewer.Close aria-label={t("close")} />
 				</ImageViewer.Popup>

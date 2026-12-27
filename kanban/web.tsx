@@ -1,6 +1,6 @@
 // The board on the page: its four columns of task cards (dragged between columns to move them), New task above them,
-// and a task's details beside the columns once one is picked (its title, column, description and attachments; Delete).
-// On a phone the columns are scrolled one by one and the details take the whole screen (phone.tsx).
+// and a task's details in a modal over it once one is picked (its title, column, description and attachments; Delete;
+// task-sheet.tsx). On a phone the columns are scrolled one by one (phone.tsx) and the details take the whole screen.
 // Files are attached with a button, pasted into the description or dropped on the details. The dictation
 // plugin's mic stands under the description, where that plugin is on. Colours, type and spacing are Elanor's tokens alone,
 // so a theme (ours: Catppuccin) restyles it as the rest of Pi.
@@ -35,7 +35,8 @@ import styles from "./board.module.css";
 import { type Attachment, BoardKind, BoardView, COLUMNS, type Column, type Task } from "./contract.ts";
 import { insertAtCaret } from "./insert.ts";
 import { messages } from "./messages.ts";
-import { ColumnTabs, MoveSheet, PhoneSheet } from "./phone.tsx";
+import { ColumnTabs, MoveSheet } from "./phone.tsx";
+import { TaskSheet } from "./task-sheet.tsx";
 import { attachFile, type Reads, shrunk } from "./transfer.ts";
 
 export default defineFacet((_host, self) => {
@@ -61,7 +62,7 @@ export default defineFacet((_host, self) => {
 
 const BOARD_READ = ["tasks", "attachments"] as const;
 
-/** What a picked card shows beside the columns: a task by id, or a new one being written. */
+/** What a picked card shows over the board: a task by id, or a new one being written. */
 type Picked = { readonly kind: "task"; readonly task: string } | { readonly kind: "new" } | undefined;
 
 /** A new task being written. */
@@ -96,7 +97,7 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 	const [picked, setPicked] = useState<Picked>(undefined);
 	const [dragged, setDragged] = useState<string | undefined>(undefined);
 	const [over, setOver] = useState<Column | undefined>(undefined);
-	// What is being written is the board's: closing the details (on a phone a swipe or Back does) or turning the phone
+	// What is being written is the board's: closing the details (a press outside or Back does) or turning the phone
 	// loses none of it. Cancel does.
 	const [fresh, setFresh] = useState(NOTHING);
 	const [drafts, setDrafts] = useState<Readonly<Record<string, Draft | undefined>>>({});
@@ -122,7 +123,6 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 			write === undefined ? null : (
 				<NewTask
 					fresh={fresh}
-					narrow={narrow}
 					onChange={setFresh}
 					onClose={close}
 					onMade={(task, files) => {
@@ -141,7 +141,6 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 				dispatch={dispatch}
 				draft={drafts[shown.task]}
 				key={shown.task}
-				narrow={narrow}
 				onClose={close}
 				onDraft={(next) => setDrafts((now) => ({ ...now, [shown.task]: next(now[shown.task]) }))}
 				onLeave={(title) => {
@@ -262,12 +261,10 @@ function BoardScreen({ held }: ThingViewProps<typeof BoardKind, typeof BOARD_REA
 					})}
 				</div>
 			</div>
-			{narrow && details !== null ? (
-				<PhoneSheet onClose={close} title={t(picked?.kind === "new" ? "newTask" : "task")}>
+			{details === null ? null : (
+				<TaskSheet onClose={close} title={t(picked?.kind === "new" ? "newTask" : "task")}>
 					{details}
-				</PhoneSheet>
-			) : (
-				details
+				</TaskSheet>
 			)}
 			{moved === undefined ? null : (
 				<MoveSheet onClose={() => setMoving(undefined)} onMove={(to) => move(moved.task, to)} task={moved} />
@@ -322,18 +319,16 @@ function FieldMic({ field }: { readonly field: RefObject<HTMLTextAreaElement | n
 	);
 }
 
-/** A new task's title, description and files, added to To do. On a phone the sheet around it has the head. */
+/** A new task's title, description and files, added to To do. The sheet around it has the head. */
 function NewTask({
 	write,
 	fresh,
-	narrow,
 	onChange,
 	onClose,
 	onMade,
 }: {
 	readonly write: Write;
 	readonly fresh: Fresh;
-	readonly narrow: boolean;
 	readonly onChange: (change: (now: Fresh) => Fresh) => void;
 	readonly onClose: () => void;
 	readonly onMade: (task: string, files: readonly File[]) => void;
@@ -353,15 +348,6 @@ function NewTask({
 	};
 	return (
 		<aside aria-label={t("newTask")} className={styles.details} {...filesTaken(addFiles)}>
-			{narrow ? null : (
-				<header className={styles.detailsHead}>
-					<span className={styles.name}>{t("newTask")}</span>
-					<span className={styles.spacer} />
-					<IconButton aria-label={t("close")} density="default" onClick={onClose}>
-						<CloseIcon />
-					</IconButton>
-				</header>
-			)}
 			<Input
 				aria-label={t("title")}
 				autoFocus
@@ -431,8 +417,8 @@ function NewTask({
 
 /**
  * A task's details: its title (saved on Enter or leaving the field), its column, its description (saved with Save,
- * against the version it was read at: an edit made meanwhile refuses it, the text kept), its attachments, Delete. On a
- * phone the sheet around it has the head.
+ * against the version it was read at: an edit made meanwhile refuses it, the text kept), its attachments, Delete. The
+ * sheet around it has the head.
  */
 function TaskDetails({
 	task,
@@ -442,7 +428,6 @@ function TaskDetails({
 	write,
 	dispatch,
 	draft,
-	narrow,
 	onDraft,
 	onLeave,
 	onClose,
@@ -455,7 +440,6 @@ function TaskDetails({
 	readonly dispatch: Dispatch | undefined;
 	/** The description being written; `undefined`: not being written. */
 	readonly draft: Draft | undefined;
-	readonly narrow: boolean;
 	readonly onDraft: (next: (now: Draft | undefined) => Draft | undefined) => void;
 	/** The details went with a title typed and not saved. */
 	readonly onLeave: (title: string) => void;
@@ -475,7 +459,7 @@ function TaskDetails({
 		saved.current = next;
 		void action.run((ctx) => write.update({ task: task.task, title: next }, ctx));
 	};
-	// A sheet closed by a swipe or Back takes the field away without leaving it first: its title is saved all the same.
+	// A sheet closed by Escape, a swipe or Back takes the field away without leaving it first: its title is saved all the same.
 	const saved = useRef(task.title);
 	const leave = useRef(() => {});
 	useEffect(() => {
@@ -505,24 +489,16 @@ function TaskDetails({
 			data-kanban-details={task.task}
 			{...filesTaken(addFiles)}
 		>
-			<header className={styles.detailsHead}>
-				<Input
-					aria-label={t("title")}
-					className={styles.titleInput}
-					disabled={write === undefined}
-					onBlur={saveTitle}
-					onChange={(event) => setTitle(event.currentTarget.value)}
-					onKeyDown={(event) => {
-						if (event.key === "Enter") saveTitle();
-					}}
-					value={title}
-				/>
-				{narrow ? null : (
-					<IconButton aria-label={t("close")} density="default" onClick={onClose}>
-						<CloseIcon />
-					</IconButton>
-				)}
-			</header>
+			<Input
+				aria-label={t("title")}
+				disabled={write === undefined}
+				onBlur={saveTitle}
+				onChange={(event) => setTitle(event.currentTarget.value)}
+				onKeyDown={(event) => {
+					if (event.key === "Enter") saveTitle();
+				}}
+				value={title}
+			/>
 			<RowList>
 				<PickRow<Column>
 					label={t("status")}

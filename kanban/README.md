@@ -16,9 +16,10 @@ moved by people and by the project's agents.
   message in their name: the board and task ids, read it, work, move it to `review`. The card then says "In a session"
   and the button is **Open session**. A task has one session: pressing twice makes no second one.
 - **The view**: New task above the columns; each column a list of cards, oldest first, with its count; a card dragged
-  to another column moves the task; a picked card opens its details beside the columns: its title (saved on Enter or
-  leaving the field), Status, the description (saved with Save), Delete (asked first). A
-  description or a new task being written outlives closing its details, until Cancel or a reload.
+  to another column moves the task; a picked card opens its details in a modal over the board (New task opens in one
+  too): its title (saved on Enter or leaving the field), Status, the description (saved with Save), Delete (asked
+  first). ✕, Escape, Back or a press outside closes it. A description or a new task being written outlives closing it,
+  until Cancel or a reload.
 - **On a phone** (below 48rem) a column takes most of the width and a swipe stops at the next one. A row above the
   columns names them with their counts, marks the one in view and scrolls to a pressed one, New task (**+**) at its
   end. A card's **⋯** moves it to another column. The details and a new task take the whole screen; Back closes them.

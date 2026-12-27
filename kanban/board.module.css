@@ -1,4 +1,4 @@
-/* The board: its columns of cards and a task's details beside them. Elanor's tokens only, so the theme restyles it. */
+/* The board: its columns of cards and a task's details in a sheet over them. Elanor's tokens only, so the theme restyles it. */
 
 .screen {
 	display: flex;
@@ -143,29 +143,14 @@
 }
 
 .details {
-	border-inline-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 	display: flex;
-	flex: none;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-medium);
-	inline-size: min(24rem, 34%);
-	min-block-size: 0;
-	padding-inline-start: var(--semantic-dimension-space-gap-medium);
-}
-
-.detailsHead {
-	align-items: center;
-	display: flex;
-	gap: var(--semantic-dimension-space-gap-small);
-}
-
-.titleInput {
-	flex: 1;
 }
 
 .text {
 	flex: 1;
-	min-block-size: 12rem;
+	min-block-size: max(12rem, 35dvh);
 }
 
 .actions,
@@ -173,6 +158,16 @@
 	align-items: center;
 	display: flex;
 	gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* What saves stays in sight while the rest scrolls (on a phone over the keyboard); the rule runs across the sheet. */
+.foot {
+	background: var(--semantic-color-background-canvas);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	inset-block-end: 0;
+	margin-inline: calc(-1 * var(--sheet-gutter, 0px));
+	padding: var(--semantic-dimension-space-padding-small) var(--sheet-gutter, 0px) 0;
+	position: sticky;
 }
 
 .files {
@@ -225,6 +220,11 @@
 	block-size: 100%;
 	inline-size: 100%;
 	object-fit: cover;
+}
+
+/* A dialog opened from another draws no backdrop of its own: the picture would lie over the task's sheet. */
+.viewer {
+	background: var(--semantic-color-background-media);
 }
 
 .fileName {
@@ -340,20 +340,11 @@
 	}
 
 	.details {
-		border: none;
-		inline-size: auto;
 		min-block-size: 100%;
-		padding: 0;
 	}
 
-	/* What saves stays in sight over the keyboard while the rest scrolls; the rule runs across the sheet. */
-	.foot {
-		background: var(--semantic-color-background-canvas);
-		border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-		inset-block-end: 0;
-		margin-inline: calc(-1 * var(--sheet-gutter, 0px));
-		padding: var(--semantic-dimension-space-padding-small) var(--sheet-gutter, 0px) 0;
-		position: sticky;
+	.text {
+		min-block-size: 12rem;
 	}
 }
 
