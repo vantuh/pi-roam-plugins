@@ -36,6 +36,7 @@ describe("a board", () => {
 			);
 
 			await ref.update!({ task: first, column: "doing", title: "Fix the login" }, ctx);
+			await ref.update!({ task: first, column: "doing" }, ctx);
 			assert.deepEqual(await ref.describe!({ task: first, markdown: "500 on submit", version: 0 }, ctx), {
 				version: 1,
 			});

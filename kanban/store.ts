@@ -162,6 +162,8 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					const row = await tx.get(tasks, { board, task });
 					if (row === undefined) throw gone(task);
 					const moved = column !== undefined && column !== row.column;
+					// An update that sets nothing is refused by the store.
+					if (title === undefined && !moved) return null;
 					tx.update(
 						tasks,
 						{ board, task },
