@@ -170,7 +170,7 @@ export function AttachButton({ onFiles }: { readonly onFiles: (files: readonly F
 				ref={field}
 				type="file"
 			/>
-			<IconButton aria-label={t("attach")} onClick={() => field.current?.click()}>
+			<IconButton aria-label={t("attach")} density="default" onClick={() => field.current?.click()}>
 				<AddIcon />
 			</IconButton>
 		</>

@@ -269,7 +269,8 @@ function NewTask({
 		<aside aria-label={t("newTask")} className={styles.details} {...filesTaken(addFiles)}>
 			<header className={styles.detailsHead}>
 				<span className={styles.name}>{t("newTask")}</span>
-				<IconButton aria-label={t("close")} onClick={onClose}>
+				<span className={styles.spacer} />
+				<IconButton aria-label={t("close")} density="default" onClick={onClose}>
 					<CloseIcon />
 				</IconButton>
 			</header>
@@ -301,6 +302,7 @@ function NewTask({
 							<span className={styles.fileSize}>{t("size", file.size)}</span>
 							<IconButton
 								aria-label={t("detach", file.name)}
+								density="default"
 								onClick={() => setFiles((now) => now.filter((other) => other !== file))}
 							>
 								<CloseIcon />
@@ -393,7 +395,7 @@ function TaskDetails({
 					}}
 					value={title}
 				/>
-				<IconButton aria-label={t("close")} onClick={onClose}>
+				<IconButton aria-label={t("close")} density="default" onClick={onClose}>
 					<CloseIcon />
 				</IconButton>
 			</header>
@@ -411,14 +413,12 @@ function TaskDetails({
 					value={task.column}
 				/>
 			</RowList>
-			{task.session !== "" ? (
-				<div className={styles.actions}>
+			<div className={styles.actions}>
+				{task.session !== "" ? (
 					<Button hierarchy="secondary" iconStart={<OpenInNewIcon />} onClick={() => openSession(task.session)}>
 						{t("openSession")}
 					</Button>
-				</div>
-			) : dispatch === undefined ? null : (
-				<div className={styles.actions}>
+				) : dispatch === undefined ? null : (
 					<Button
 						hierarchy="secondary"
 						onClick={() => void action.run((ctx) => dispatch.takeIntoWork({ task: task.task }, ctx))}
@@ -426,8 +426,25 @@ function TaskDetails({
 					>
 						{t("takeIntoWork")}
 					</Button>
-				</div>
-			)}
+				)}
+				<span className={styles.spacer} />
+				{write === undefined ? null : (
+					<ConfirmPopover
+						act={t("remove")}
+						onConfirm={async (ctx) => {
+							await write.remove({ task: task.task }, ctx);
+							onClose();
+						}}
+						text={task.title}
+						title={t("remove")}
+						trigger={
+							<Button hierarchy="tertiary" semantic="negative">
+								{t("remove")}
+							</Button>
+						}
+					/>
+				)}
+			</div>
 			<TextArea
 				aria-label={t("description")}
 				className={styles.text}
@@ -462,20 +479,6 @@ function TaskDetails({
 					<span className={styles.spacer} />
 					{addFiles === undefined ? null : <AttachButton onFiles={addFiles} />}
 					<FieldMic field={descriptionField} />
-					<ConfirmPopover
-						act={t("remove")}
-						onConfirm={async (ctx) => {
-							await write.remove({ task: task.task }, ctx);
-							onClose();
-						}}
-						text={task.title}
-						title={t("remove")}
-						trigger={
-							<Button hierarchy="tertiary" semantic="negative">
-								{t("remove")}
-							</Button>
-						}
-					/>
 				</div>
 			)}
 		</aside>
