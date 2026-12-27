@@ -7,7 +7,7 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { projectsPlugin } from "./plugin.ts";
 
-/** The colours, in the order the picker lists them (the tags plugin's Catppuccin set). */
+/** The colours, in the order the picker lists them (a Catppuccin set). */
 export const COLORS = ["red", "peach", "yellow", "green", "teal", "blue", "mauve", "pink"] as const;
 
 export type Color = (typeof COLORS)[number];

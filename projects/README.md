@@ -5,7 +5,7 @@ Many projects at a glance: your own colour on each project, and a Projects dashb
 ## Colours
 
 - **Setting one.** A project's row menu in the coding rail (right click or ⋯) has **Colour…**, opening a small picker: one
-  row of swatches, None first, then eight colours (the Catppuccin set the tags use), the current one ringed. A swatch
+  row of swatches, None first, then eight colours (a Catppuccin set), the current one ringed. A swatch
   saves and closes; Escape or the backdrop closes it unchanged.
 - **Rail.** The project's folder icon takes its colour (while the row is hovered, the rail shows its fold chevron
   instead, as for every place).
