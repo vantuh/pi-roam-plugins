@@ -26,6 +26,5 @@ itself, so the rest reads its `data-` marks and presses its buttons (`data-termi
 `data-terminals-again`, `data-terminal-state`, `data-terminal-input`, `data-terminals-kill`) and the area's tab ×
 (`data-pane-close`). A change of them in Pi Roam leaves the pane as it behaves on its own, nothing worse.
 
-Pressed again while the Terminals pane is the one shown, it goes back to the chat: the chat's tab is pressed and the
-composer gets the focus (`back-to-chat.ts`, reading the area's `data-coding-area` and `data-pane-tab`). On a phone it
-only opens the pane.
+Pressed again while the Terminals pane is the one shown, it goes back to the chat, on a phone too, and the
+composer gets the focus (`useBackToChat`, bundled from `../panes-as-tabs/back-to-chat.ts`; that plugin need not be on).

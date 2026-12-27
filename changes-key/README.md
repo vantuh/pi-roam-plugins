@@ -17,9 +17,8 @@ sit behind one `Cmd+A` prefix there.
 opens (`opens: "open"`): only its `commands` component is used, mounted in the session view's command scope, where it
 opens pi.vcs's entry by its token (`ChangesPaneToken`).
 
-Pressed again while the Changes pane is the one shown, it goes back to the chat: the chat's tab is pressed and the
-composer gets the focus (`back-to-chat.ts`, reading the area's `data-coding-area` and `data-pane-tab`). On a phone it
-only opens the pane.
+Pressed again while the Changes pane is the one shown, it goes back to the chat, on a phone too, and the
+composer gets the focus (`useBackToChat`, bundled from `../panes-as-tabs/back-to-chat.ts`; that plugin need not be on).
 
 **Escape** while the Changes pane is shown goes back to the chat the same way (`escape-back.ts`); a menu, dialog or
 field (a review comment) keeps its own Escape.

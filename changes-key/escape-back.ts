@@ -4,7 +4,7 @@
 // frame. pi.vcs takes no Escape of its own.
 
 import { useEffect } from "react";
-import { backToChat } from "./back-to-chat.ts";
+import type { BackToChat } from "../panes-as-tabs/back-to-chat.ts";
 
 /** Something open above the pane that Escape belongs to. */
 const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
@@ -24,17 +24,17 @@ function otherSession(target: EventTarget | null, session: string): boolean {
 	return frame !== null && frame.getAttribute("data-coding-session") !== session;
 }
 
-/** Escape in session `session` while it shows pane `pane` shows the chat instead (see the file's head). */
-export function useEscapeBack(session: string, pane: string): void {
+/** Escape in session `session` while it shows pane `pane` shows the chat (`backToChat`) instead (see the file's head). */
+export function useEscapeBack(session: string, pane: string, backToChat: BackToChat): void {
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
 			if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
 			if (typing(event.target) || otherSession(event.target, session)) return;
 			if (document.querySelector(OVERLAY) !== null) return;
-			if (backToChat(session, pane)) event.preventDefault();
+			if (backToChat(pane)) event.preventDefault();
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [session, pane]);
+	}, [session, pane, backToChat]);
 }

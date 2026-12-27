@@ -6,6 +6,7 @@ import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { DockToRightIcon } from "@earendil-works/pi-roam/v1/web";
 import { SessionParts, type SideCommandsProps, sidePart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useAsTabs } from "./as-tabs.ts";
+import { useBackToChat } from "./back-to-chat.ts";
 import { messages } from "./messages.ts";
 import { panesAsTabsPlugin } from "./plugin.ts";
 import { useStepsEscape } from "./steps-escape.ts";
@@ -28,8 +29,8 @@ export default defineFacet((_host, self) => {
 });
 
 /** The watch of one session view's area, and its Escape out of Steps. */
-function Watch({ session }: SideCommandsProps<undefined>) {
+function Watch({ session, conversation }: SideCommandsProps<undefined>) {
 	useAsTabs(session);
-	useStepsEscape(session);
+	useStepsEscape(session, useBackToChat(session, conversation));
 	return null;
 }

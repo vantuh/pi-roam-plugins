@@ -3,7 +3,7 @@
 // already handled (`defaultPrevented`), typed into a field, or pressed while a dialog or menu is open is left alone.
 
 import { useEffect } from "react";
-import { backToChat } from "./back-to-chat.ts";
+import type { BackToChat } from "./back-to-chat.ts";
 
 /** The Steps pane's id, as the session area names it. */
 const STEPS = "side:pi.transcript.steps";
@@ -19,8 +19,8 @@ function typing(target: EventTarget | null): boolean {
 	);
 }
 
-/** Goes back to session `session`'s chat at Escape while its Steps pane is shown (see the file's head). */
-export function useStepsEscape(session: string): void {
+/** Goes back to session `session`'s chat (`backToChat`) at Escape while its Steps pane is shown (see the file's head). */
+export function useStepsEscape(session: string, backToChat: BackToChat): void {
 	useEffect(() => {
 		const onKey = (event: KeyboardEvent) => {
 			if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
@@ -30,9 +30,9 @@ export function useStepsEscape(session: string): void {
 			const frame = document.querySelector(`[data-coding-session="${CSS.escape(session)}"]`);
 			const target = event.target instanceof Node ? event.target : null;
 			if (target !== null && target !== document.body && frame?.contains(target) !== true) return;
-			if (backToChat(session, STEPS)) event.preventDefault();
+			if (backToChat(STEPS)) event.preventDefault();
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, [session]);
+	}, [session, backToChat]);
 }

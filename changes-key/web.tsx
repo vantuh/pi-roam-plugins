@@ -2,7 +2,7 @@
 // its pane, so this plugin does, as a side entry's `commands` (mounted in the session view's command scope, inside its
 // side area), and opens pi.vcs's own entry by its token. The entry itself never opens: `opens: "open"` keeps it out
 // of the area's "+" menu, and nothing opens its token. No default key: keybindings.json gives it one. Pressed again
-// while the Changes pane is the one shown, it goes back to the chat (`back-to-chat.ts`); so does Escape
+// while the Changes pane is the one shown, it goes back to the chat (`useBackToChat`); so does Escape
 // (`escape-back.ts`).
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
@@ -14,7 +14,7 @@ import {
 	useSessionSide,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
-import { backToChat } from "./back-to-chat.ts";
+import { useBackToChat } from "../panes-as-tabs/back-to-chat.ts";
 import { useEscapeBack } from "./escape-back.ts";
 import { messages } from "./messages.ts";
 import { changesKeyPlugin } from "./plugin.ts";
@@ -49,16 +49,17 @@ export default defineFacet((_host, self) => {
 });
 
 /** The handler of Open changes in one session view. */
-function ChangesCommands({ session }: SideCommandsProps<undefined>) {
+function ChangesCommands({ session, conversation }: SideCommandsProps<undefined>) {
 	const side = useSessionSide();
+	const backToChat = useBackToChat(session, conversation);
 	useSplitChanges(session);
-	useEscapeBack(session, CHANGES);
+	useEscapeBack(session, CHANGES, backToChat);
 	useCommand(
 		OpenChanges,
 		side === undefined
 			? undefined
 			: () => {
-					if (!backToChat(session, CHANGES)) side.open(ChangesPaneToken);
+					if (!backToChat(CHANGES)) side.open(ChangesPaneToken);
 				},
 	);
 	return null;
