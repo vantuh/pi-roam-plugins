@@ -403,6 +403,43 @@ html [data-composer-field]:focus-within {
 	border-color: var(--ctp-mauve);
 }
 
+/*
+ * While the agent works, a band of light glides along the box's foot (Ultimate's, https://github.com/HazAT/ultimate).
+ * Stop says that it works; it gives way to Send while something is written, and the light with it. Transform only, so
+ * the compositor moves it. The clip keeps it inside the box.
+ */
+html [data-composer-field]:has([data-composer-stop]) {
+	position: relative;
+}
+
+html [data-composer-field]:has([data-composer-stop])::after {
+	position: absolute;
+	inset-block-end: 0;
+	inset-inline: 0;
+	block-size: 2px;
+	background: linear-gradient(90deg, transparent, var(--ctp-mauve), transparent) no-repeat 50% 0 / 40% 100%;
+	content: "";
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html [data-composer-field]:has([data-composer-stop])::after {
+		animation: composer-glide 2.4s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes composer-glide {
+	from {
+		clip-path: inset(0 0 0 30%);
+		transform: translateX(-30%);
+	}
+
+	to {
+		clip-path: inset(0 30% 0 0);
+		transform: translateX(30%);
+	}
+}
+
 /* Send: a filled mauve square with the arrow in crust; faded while there is nothing to send. */
 html [data-composer-send] {
 	background: var(--ctp-mauve);
