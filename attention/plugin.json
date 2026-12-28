@@ -1,0 +1,10 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.attention",
+	"version": "0.1.0",
+	"title": "Who needs you",
+	"description": "The sidebar's sessions in the order they need you, each with the question it asks or why it failed.",
+	"icon": "inbox",
+	"requires": ["pi.coding", "pi.sessions"],
+	"default": "off"
+}
