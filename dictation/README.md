@@ -1,27 +1,34 @@
 # Dictation
 
-Ported from pi-durable-agent's `dictation` extension. A mic beside Send in every composer: the browser records, and
-this machine transcribes with [transcribe-cpp](https://www.npmjs.com/package/transcribe-cpp) (a Handy whisper or
-parakeet GGUF on Metal). No audio goes to a speech service. Owners only.
+Say it instead of typing it. A mic beside Send records you, and your own machine turns it into text. No audio goes to a
+speech service.
 
-- **Use.** Press the mic to record (a rising tone), again to stop (a falling tone). The words go in at the caret; it
-  never sends. The model loads while you speak (the mic turns yellow while it loads or transcribes). A failure says why
-  above the mic for a few seconds.
-- **Your settings → Preferences → Dictation:** the language you speak (Ukrainian by default, English, or Detect; a
-  parakeet model always detects) and the model (the first found by default: the `large-v3-turbo` `Q8_0` first, then the
-  other turbos, then the rest, under `~/.cache/huggingface/hub`).
-- **In other plugins' fields.** `DictationMic` (`contract.web.ts`) is the same mic as a component token: a plugin here
-  imports it by relative path and puts it beside a field with `insert` (the words, at its caret) and `focus`. It draws
-  nothing where this plugin is off or the person is no owner, so nobody needs to require it. The kanban board uses it.
-- Microphone access needs a secure page (HTTPS or localhost).
+## What it needs
 
-## How it runs
+- **A speech model on the machine Pi runs on.** The plugin doesn't download one. It looks for a whisper or parakeet
+  model of [Handy](https://handy.computer) in Hugging Face's cache, `~/.cache/huggingface/hub`. Hugging Face's own
+  `hf` tool puts one there:
 
-The page resamples a take to 16 kHz mono 16-bit PCM and sends it in parts of 150 kB (`Dictation.audio`), then asks for
-the text (`Dictation.transcribe`); the server joins the parts (32 MiB at most) and hands them to the transcriber.
+  ```sh
+  hf download handy-computer/whisper-large-v3-turbo-gguf whisper-large-v3-turbo-Q8_0.gguf
+  ```
 
-The transcriber (`transcriber.mjs`) is a process under the machine's own Node, found through the login shell: Pi's own
-Node refuses native modules signed by others, and transcribe-cpp is one. It keeps the model loaded (about 900 MB with
-Metal) until ten minutes pass without a dictation, then ends; the next dictation starts it again.
+  Without one the mic is there, but a dictation ends in an error.
+- **A page at an https address or on localhost**, or the browser gives no microphone.
+- **You are the Pi's owner.** Nobody else sees the mic.
 
-`transcribe-cpp` is a dependency of this repository: run `npm install` here, then restart Pi.
+After a first install of this repository run `npm install` in it and restart Pi.
+
+## Use
+
+- Press the mic to record (a rising tone), again to stop (a falling tone). It turns yellow while it transcribes, then
+  the words stand at your cursor. It never sends for you.
+- If something fails, the reason shows above the mic for a few seconds.
+- **Your settings → Preferences → Dictation** has the language you speak (Ukrainian, English or Detect) and the model.
+  Ukrainian is the default: change it if you speak something else.
+- A task on the [kanban](../kanban/) board has the same mic.
+
+## Limits
+
+- The model takes about 900 MB of memory while it is loaded. It goes ten minutes after your last dictation, so the first
+  one after a pause waits for it to load.

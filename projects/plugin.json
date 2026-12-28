@@ -3,7 +3,7 @@
 	"name": "vantuh.projects",
 	"version": "0.1.0",
 	"title": "Projects",
-	"description": "Your projects at a glance: its letters in a colour of its own and what goes on below it in the coding rail, and a Projects dashboard (a Home tile) with each project's sessions, their status, what waits for you and its running terminals.",
+	"description": "Areas such as Work and Personal in the sidebar, each project's letters in a colour of its own with what goes on below it, and a Projects dashboard (a Home tile) with a card per area.",
 	"icon": "folder",
 	"requires": ["pi.coding", "pi.sessions", "pi.home", "pi.environments", "pi.terminals"]
 }

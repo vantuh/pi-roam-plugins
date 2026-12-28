@@ -1,0 +1,15 @@
+# Building footer
+
+What it does for people is in `README.md`.
+
+- The web facet only loads `footer.module.css`: no settings, no agent tools.
+- The built-in row nests where it works and the figures in groups of their own. The stylesheet makes those groups
+  `display: contents`, so each piece is an item of the row placed by `order`, and the middle and end groups each start
+  with an automatic margin.
+- The selectors are the transcript's `data-` marks (`data-composer-footer`, `data-composer-figures`, `data-figure`) and
+  the providers' `data-providers-picker`. A change of those in Pi Roam shows as the built-in order again.
+- In a composer wider than 64rem the middle stands at the row's very centre, whatever the start and the end hold: the
+  cache figure takes a fixed width centred on the row, tok/s ends a gap before it and the context starts a gap after it
+  (out of the flow, so nothing else moves). Narrower, the middle could reach the start, so the automatic margins stay.
+- Up to 40rem Pi hides the cache figure; with no tok/s either, nothing carries the middle's margin.
+- The cache figure's popover opens centred over the figure, as the context's and the branch's do.

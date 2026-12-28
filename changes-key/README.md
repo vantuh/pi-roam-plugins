@@ -1,7 +1,16 @@
 # Open changes command
 
-Adds **Open changes** to the command menu: it shows the session's Changes pane (`pi.vcs`), as Open terminal shows
-the Terminals pane. It has no default key; the Pi's `keybindings.json` binds it:
+What did the agent change? One key to look, the same key to go back to the chat.
+
+- **Open changes** in the command menu shows the session's Changes pane. Pi has the pane but no command for it.
+- Run it again while the pane is shown and you are back in the chat, ready to type. **Escape** does the same.
+- Changes open **side by side**, old on the left, new on the right. Pick Unified by hand and it stays until the pane
+  opens again.
+
+## Use
+
+It is in the command menu at once. It has no key of its own; I use `Cmd+A G`. To bind one, add to
+`keybindings.json` in your Pi's config folder (`~/.config/pi/server/default/` on a Mac); Pi reads it live:
 
 ```jsonc
 {
@@ -9,22 +18,7 @@ the Terminals pane. It has no default key; the Pi's `keybindings.json` binds it:
 }
 ```
 
-The file is kept in the dotfiles: edit `~/dotfiles/home/dot_config/pi/server/default/keybindings.json` and run
-`chezmoi apply`, never the applied copy in `~/.config/pi/server/default/` (Pi Roam reads it live). All of the Pi's keys
-sit behind one `Cmd+A` prefix there.
+## Limits
 
-`pi.vcs` declares no command for its pane, so the command is handled by a side entry of this plugin's own that never
-opens (`opens: "open"`): only its `commands` component is used, mounted in the session view's command scope, where it
-opens pi.vcs's entry by its token (`ChangesPaneToken`).
-
-Pressed again while the Changes pane is the one shown, it goes back to the chat, on a phone too, and the
-composer gets the focus (`useBackToChat`, bundled from `../panes-as-tabs/back-to-chat.ts`; that plugin need not be on).
-
-**Escape** while the Changes pane is shown goes back to the chat the same way (`escape-back.ts`); a menu, dialog or
-field (a review comment) keeps its own Escape.
-
-## Changes open side by side
-
-pi.vcs starts its Changes pane in the Unified layout every time it mounts and has no setting for it, so
-`split-changes.ts` presses the pane's Split item (`data-vcs-layout="split"`) once when it appears in the session's
-frame. Picking Unified by hand afterwards stays until the pane opens again.
+- Escape works in a wide window only. On a phone or in a narrow one, run the command again.
+- Escape inside a menu, a dialog or a review comment keeps its own meaning.

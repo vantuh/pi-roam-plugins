@@ -1,9 +1,12 @@
 # Side-by-side edits
 
-Replaces the card of the `edit` tool so that its Changes in the steps view show side by side: the file before on the
-left, after on the right, each with its own line numbers (they open the file at that line), removed lines on the
-negative fill, added on the positive, colored in the file's language. A closed block shows its first 12 rows.
+What did the agent just change? In a run's steps, an edit shows the file before on the left and after on the right, so
+you read it as a change and not as a riddle of plus and minus signs.
 
-The rest of the card is pi.tools' own (its words "Edited README.md", description, summary), copied: pi.tools does not
-export it. Pi Roam keeps the first card for a tool by plugin name, so the plugin is named `diff.side-by-side` (before
-`pi.tools`); the Plugins page reports `"edit" is contributed twice`, which is expected.
+- Each side has its own line numbers; press one to open the file at that line.
+- Removed lines are red, added ones green, the code coloured in its language.
+- A closed block shows its first 12 rows.
+
+There is nothing to set up. Turned off, Pi Roam's own card is back.
+
+The Plugins page may report `"edit" is contributed twice`. That is expected: this card stands in for Pi Roam's.

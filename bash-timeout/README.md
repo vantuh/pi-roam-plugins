@@ -1,52 +1,31 @@
 # Bash timeout
 
-Adapted from pi-durable-agent's `bash-timeout` extension. Puts two timers on every `bash` call of a session's agents
-(its subagents' and its scripts' nested calls too), so a command that hangs can't hold a conversation forever:
+An agent runs a command, the command hangs, and the whole session waits with it. This plugin puts two timers on every
+command, so nothing hangs forever:
 
-- **Longest silence** (`idleSeconds`, default 120): a command that prints nothing on either stream for this long counts
-  as stuck and is killed. The model reads one error diagnostic, `bash_idle`: `No output for 120s, so the command was
-  killed. Retry with a command that prints progress, or find out why it is silent.`
-- **Longest command** (`minutes`, default 10): the call's `timeout` is set to the limit when the model gave none, an
-  invalid one or a longer one; a shorter one stays. When the limit is what killed the command, the model is told it was
-  the agents' shared limit, not a timeout it asked for, and to split the command up.
+- **Longest silence** (2 minutes): a command that prints nothing for this long is taken as stuck and stopped.
+- **Longest command** (10 minutes): no command runs longer, whatever the agent asked for. A shorter limit it set itself
+  stays.
 
-## Where the limits come from
+The agent is told why its command was stopped, so it can print progress, split the work up or look for the cause. The
+timers cover subagents and scripts too.
 
-The **Bash limits** kind (`vantuh.bash-timeout.limits`), a configuration kind like Coding tools: Pi's own is seeded in
-Global, and a place may **Override here** (other limits for a project) or **Disable here** (no limits there and below).
-The nearest one the agents hold with Use decides; none: commands run as the model sent them. Its Settings part picks
-both limits; a change applies from the next command.
+## Use
 
-Pi's own takes its values from `pi.json` (pushed when the file changes; a change in Settings stands until then), and
-`"lock": true` makes them read only in Settings:
+It works at once with the times above. To change them, open **Bash limits** in Global's Settings for all of Pi, or
+choose **Override here** in a project's. **Disable here** means no limits in that place and below. A change applies from
+the next command.
+
+Or set them in `pi.json` (`~/.config/pi/server/default/pi.json` on a Mac). With `"lock": true` they are read only in
+Settings:
 
 ```jsonc
-// ~/.config/pi/server/default/pi.json
 { "kinds": { "vantuh.bash-timeout.limits": { "value": { "minutes": 10, "idleSeconds": 120 } } } }
 ```
 
-`minutes` is a whole number from 1 to 120, `idleSeconds` from 10 to 3600.
-
-## How
-
-- `guard.ts`: one Durable extension. A wrap on `bash` (`wrapTool`) proxies `api.output` to stamp activity and cancels a
-  child of the call's context when the silence runs out: the environment kills the command's process group, and Stop
-  still reaches it. A `beforeTool` hook sets the timeout and keeps its decision in the call's task memo; `afterTool`
-  reads it back to word the timeout. A normal end, a timeout and the caller's abort are passed on untouched.
-- `worker.ts`: registers the kind on the worker and installs the extension in every conversation (`HarnessPlugins`); it
-  reads the nearest held Bash limits at each call, as code mode reads its own.
-- `server.ts`: each thing's limits in a keyed document, the lock checked in every write's commit, `policy.value` for
-  `pi.json`.
-- `web.tsx`: the Settings part and the make form.
+`minutes` goes from 1 to 120, `idleSeconds` from 10 to 3600.
 
 ## Limits
 
-- Output is an imperfect measure of progress: a step that is legitimately silent (a buffered compile, a slow pull) is
-  killed. The model sees the output so far and is told why.
-- A command printing steadily while stuck satisfies the silence timer; only the longest-command limit stops it.
-- pi-durable-agent's toast in every browser tab when a timer killed a command is left out.
-
-## Tests
-
-`test/guard.test.ts` runs both timers in a real Durable harness with Durable's coding tools and a real
-`NodeExecutionEnv`.
+- Silence doesn't always mean stuck: a quiet build or a slow download is stopped too. Give such a project a longer time.
+- A stuck command that keeps printing is stopped only by the second timer.

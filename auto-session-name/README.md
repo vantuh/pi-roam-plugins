@@ -1,23 +1,18 @@
 # Session names
 
-Ported from pi-durable-agent's `auto-session-name` extension. Names a session from what it was about once a run of its
-main conversation ends, instead of keeping its first message as the name.
+A list of sessions named "Hi, could you…" helps nobody. Once a session's first run ends, this plugin names it by what it
+was about.
 
-- **When.** Only while the session still has the name Pi Roam gave it from its first message (that is Pi Roam's "no
-  name yet"). A name set by hand, or one this plugin set, differs from it and is never replaced, so it happens once
-  per session. A failed call changes nothing; the next run's end tries again.
-- **The request.** The run's own model (its newest answer's) at the cheapest thinking level it supports (Gemini's
-  unsupported `minimal` skipped), 512 output tokens shared with reasoning, no prompt cache, a fresh session id, a
-  90-second abort, its own system prompt and one user message.
-- **The transcript** (`title.ts`): 800 characters of each person's said text, 300 of an intermediate reply and 600 of
-  the newest, 6000 in all with 40% kept for the opening turns; tool calls and results dropped, the middle elided.
-- **The rename** happens on the server (`server.ts`, `Namer`, for the session's own worker only) and only while the name
-  is still the one the first message gave, so a rename by hand during generation wins.
+- **Your name always wins.** It only replaces the stand-in Pi made from your first message. A name you gave, also while
+  the new one is being written, stays.
+- **Once per session.** If it fails, it tries again after the next run.
+- **The session's own model writes it**, at its lowest thinking level, from a short extract of what you and the agent
+  said. No other service sees your words.
 
-Turning the plugin off on the Plugins page is the off switch.
+There is nothing to set up. Turn the plugin off on the Plugins page to stop it.
 
 ## Limits
 
-- No "Generate name" menu item yet: Pi Roam gives a worker the session's models only inside a run's hooks and tools.
-- The title request's spend isn't added to the session's usage.
-- A session whose first message had no text (an image only) keeps its stand-in name and is never named.
+- Each name costs one small request, which the session's usage doesn't count.
+- A session that began with only a picture keeps its stand-in name.
+- There is no menu item to ask for a new name.

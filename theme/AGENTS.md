@@ -1,0 +1,52 @@
+# Building theme
+
+What it does for people is in `README.md`. The web facet only loads `theme.module.css` and `changes.module.css`: no
+settings, no agent tools. It maps Elanor's design tokens onto Catppuccin; colour names below are Catppuccin's.
+
+## Sizes
+
+- 15px body, prose and composer (prose at 1.625), 12px metadata at a regular weight. With a coarse pointer the interface
+  and every field are 16px, or iOS zooms in; prose stays 15px.
+- Inline code is 0.88em on a framed surface0 chip; a fenced block is crust in a soft frame, 12px mono.
+- A Markdown table wears the soft frame, its header row on mantle in semibold, rows ruled in surface0, 6px 12px in every
+  cell.
+
+## The transcript
+
+- A person's message spans the column, mantle with a 3px mauve stripe.
+- A run's line ("Ran a command · 1 step") is framed, its chevron first, its duration in 12px mono, a failed count in a
+  red badge.
+- The steps' marks: each icon on a tint of its colour, green when done, yellow for a call that changed a file (edit,
+  write), pink for a thought, mauve while running, red when failed.
+- Every framed box and an answer's prose start at the composer's edge, the words inside a box a step in. "Start of
+  conversation" is centred on the whole column.
+- An answer's paragraphs span the column, as its lists and tables do (Elanor caps a paragraph at 52rem). A rendered
+  Markdown document or file fills its view the same way.
+- Chips (uploads, pastes, quotes, mentions) are square; a skill's mention is yellow.
+
+## The composer and the frame
+
+- The composer is crust behind a surface1 frame that turns mauve while you write. Send is a filled mauve square, Stop a
+  red tint. While the agent works a band of mauve light glides along the foot (not while writing, nor with reduced
+  motion). The light is Ultimate's (`../THIRD_PARTY_NOTICES.md`).
+- The figures under it are mono; the row's pieces hover and stay open on crust.
+- A session's status is a 10px square: blue unread, red failed, mauve and breathing while its agent works, in place of
+  Pi's comet. With reduced motion the working one is a still frame.
+- The rail has a rule on its side, titles in full ink, the open one on surface0.
+- Every segmented control looks like the sidebar's areas switch (`../projects`): a grey frame, the picked one filled
+  mauve.
+- Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
+- `../pwa-sign-in` keeps a copy of the composer's colours: change them together.
+
+## Changes (`changes.module.css`)
+
+- The Pierre diff sits on the panel (mantle) in 12px mono. A changed line is the panel mixed with green or red as Pierre
+  mixes (80% panel in Mocha, 88% in Latte), its numbers a step lighter and in the hue, a 4px bar of the hue instead of
+  the +/- sign, changed words the hue at 20% (15% in Latte). A selected line takes blue.
+- A hunk's line is 32px, raised (surface0), its words muted, in sans, from the code's column. A split side with no
+  partner line is hatched as Pierre's buffer. The gutter is Pierre's: numbers in 6ch, a 2px panel gap before the code.
+- The files are one list on the panel, no card each. A header is a sticky 36px row with a soft rule over it, in 12px, the
+  path in ink, the counts green and red. A file's status is its letter in a hue: modified yellow, added green, deleted
+  red, renamed blue.
+- The tree and the commits sit on the panel, the picked one raised with a mauve ring. The tree has 30px rows and a deeper
+  indent, no file count on a folder, its summary in 12px mono.

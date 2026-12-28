@@ -1,17 +1,15 @@
 # Hide sharing
 
-Hides Share and Invite from Pi Roam's pages for a Pi used alone:
+For a Pi you use alone. Buttons to invite people are noise when there is nobody to invite, so they go:
 
-- the session dock's Share chip ("Invite people to this session", who is here), its token `SessionHere`
-  replaced;
-- Share in the coding rail's menu;
-- the Share section of Settings;
-- the commands Share… and Copy invite link….
+- the Share chip in a session, and the empty line it stood in;
+- Share in the sidebar's menu and the Share section in Settings;
+- the commands **Share…** and **Copy invite link…**.
 
-The last three have no token to replace: the stylesheet hides them by the `data-` marks Pi Roam sets.
+It only hides. Roles and invite links keep working, and turning the plugin off brings every control back.
 
-With the chip gone, the dock's line over the transcript's lower edge goes too, and the room the transcript kept for it,
-by the coding app's own rules. It stays for the subagents' bar, and for the button of the agents' temporary Admin
-(`SessionElevations`), which stands in that line.
+## Limits
 
-Roles and invite links keep working underneath; turn the plugin off to see the controls again.
+- The two commands are hidden only while Pi speaks English.
+- In the command palette their rows stay, empty, with a **⋯** button.
+- The line in a session stays while it has something to show: subagents, or agents holding Admin for a while.

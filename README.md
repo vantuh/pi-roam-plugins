@@ -30,7 +30,8 @@ like to work.
 
 ## Plugins
 
-Every plugin has a README with what it does, how it works and where its limits are.
+Every plugin has a README with what it is for, how to use it and where its limits are. How it is built is in its
+`AGENTS.md`, for agents and anyone who wants to change it.
 
 ### Look
 
@@ -71,7 +72,7 @@ Every plugin has a README with what it does, how it works and where its limits a
 | Plugin | What it does |
 | --- | --- |
 | [limits](limits/) | How much of your Anthropic, OpenCode Go and Kiro limits is used |
-| [context](context/) | What fills the context window, piece by piece |
+| [context](context/) | How full the context window is, and what the system prompt and each tool take |
 | [speed](speed/) | Tokens per second of the last answer |
 | [finished](finished/) | A chime and a toast when a run ends |
 | [push](push/) | A push notification on your phone when a run ends |
@@ -99,8 +100,8 @@ Then in Pi: **Plugins → Add plugin**, and give it the full path of the `pi-roa
 once; turn off the ones you don't want on the same page. After a `git pull`, run `npm install` again and press
 **Apply**.
 
-A few need something of their own, such as a speech model for `dictation` or key bindings for the commands: their
-READMEs say what.
+A few need something of their own first: [dictation](dictation/) a speech model, [kiro-acp](kiro-acp/) Kiro CLI,
+[limits](limits/) a sign-in it can read, [push](push/) an https address for phones. Their READMEs say what.
 
 ## Good to know
 
@@ -110,7 +111,7 @@ READMEs say what.
 
 ## Thanks
 
-Many of these started in pi-durable-agent, my earlier agent app. Other ideas and some code come from
+Some of these I brought over from an older project of mine. Other ideas and some code come from
 [Ultimate](https://github.com/HazAT/ultimate), [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi),
 [Pi Pocket](https://github.com/TannerMidd/pi-pocket), [Strata](https://github.com/Niko1221/Strata) and
 [pi-web-access](https://github.com/nicobailon/pi-web-access).

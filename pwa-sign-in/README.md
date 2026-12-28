@@ -1,12 +1,13 @@
 # Paste a sign-in link
 
-Pi Roam keeps a browser's sign-in in `localStorage`. An app added to an iPhone's Home Screen has storage of its own,
-not Safari's, and no address bar, so it opens signed out and a sign-in link opened in Safari never reaches it.
+Sign in to Pi on an iPhone's Home Screen. The app there has no address bar and doesn't share Safari's sign-in, so it
+opens signed out and a sign-in link has nowhere to go. This plugin gives it a place: a field at the bottom of the
+signed-out page.
 
-This plugin adds a field at the bottom of the signed-out page: paste a sign-in link (Your settings → Sign-ins and
-security → Sign in another device) and press **Sign in**. The link's path and token open at the page's own address,
-inside the app, which then keeps its own sign-in.
+## Use
 
-The field wears the Catppuccin theme's composer look (the theme plugin doesn't run on a signed-out page, so the colours
-are kept here): square, crust behind a surface1 frame that turns mauve while you write and red for a refused link, the
-button a filled mauve square. Mocha for dark, Latte for light, by the theme last seen in this browser, else the device.
+1. Where you are signed in: **Your settings → Sign-ins and security → Sign in another device**, and copy the link.
+2. In the app on the Home Screen: paste it into the field and press **Sign in**.
+
+The app then stays signed in by itself. The field shows on every signed-out page of this Pi, in the
+[theme](../theme/)'s colours.

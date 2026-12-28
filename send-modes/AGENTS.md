@@ -1,0 +1,12 @@
+# Building send-modes
+
+What it does for people is in `README.md`.
+
+- The transcript has no hook for its Send, so this is a `controls` composer part that stands in for it while the
+  conversation is busy (its view's `pi.live.run`). Its stylesheet hides the built-in Send meanwhile, and with it Send's
+  own menu ("Send to Pi" / "Send to people").
+- Steer is the composer's own submit. Queue presses the person's Queue key on the field for them. Interrupt calls the
+  conversation's Stop (`AgentConversation.abort`), then submits.
+- The Send key is taken in the panel's capture phase, before the composer's handler.
+- The pick lasts while the composer shows, Queue over several runs. Only Interrupt goes back to Steer by itself: once sent,
+  or when the run ends.

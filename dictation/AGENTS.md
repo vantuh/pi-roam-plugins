@@ -1,0 +1,17 @@
+# Building dictation
+
+What it does for people is in `README.md`.
+
+- **The path of a take.** The page resamples it to 16 kHz mono 16-bit PCM and sends it in parts of 150 kB
+  (`Dictation.audio`), then asks for the text (`Dictation.transcribe`); the server joins the parts (32 MiB at most) and
+  hands them to the transcriber. The model starts loading as the recording starts.
+- **The transcriber** (`transcriber.mjs`) is a process under the machine's own Node, found through the login shell: Pi's
+  own Node refuses native modules signed by others, and [transcribe-cpp](https://www.npmjs.com/package/transcribe-cpp)
+  is one. It ends after ten minutes without a dictation; the next one starts it again.
+- **The models** are `*.gguf` files in the cache's `models--handy-computer--whisper-*` and `--parakeet-*` repositories.
+  With none picked, the first found is used: the `large-v3-turbo` `Q8_0` first, then the other turbos, then the rest.
+- **The mic in other plugins.** `DictationMic` (`contract.web.ts`) is the same mic as a component token: a plugin here
+  imports it by relative path and puts it beside a field with `insert` (the words, at its caret) and `focus`. It draws
+  nothing where this plugin is off or the person is no owner, so nobody needs to require it. Keep recording, model and
+  preferences here; don't copy them.
+- While it records, the mic keeps its recording look even if the model still loads.
