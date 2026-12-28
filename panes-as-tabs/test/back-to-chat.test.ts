@@ -1,5 +1,5 @@
 // Back to the chat in a browser: the Terminal command run again while its pane is shown, on a desktop and a phone, and
-// Escape in the Steps and Changes panes on a desktop. The composer has the focus after.
+// Escape in the Steps and Changes panes and a terminal's `exit` on a desktop. The composer has the focus after.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -72,3 +72,17 @@ for (const [name, viewport] of [
 		},
 	);
 }
+
+it("A terminal that ends under the keys goes to the chat", { skip: BROWSER_SKIP }, async () => {
+	await openAt(DESKTOP, "pi.terminals.pane");
+	const button = "[data-terminals-empty] button[data-terminals-new]:not(:disabled)";
+	await p.browser.wait(`document.querySelector('${button}') !== null`);
+	await p.browser.click(button);
+	const live = '[data-terminal-state="connected"] [data-terminal-input]';
+	await p.browser.wait(`document.querySelector('${live}') !== null`);
+	await p.browser.type(live, "exit");
+	await p.browser.enter();
+	await p.browser.wait(shows("transcript"));
+	await p.browser.wait(COMPOSER_FOCUSED);
+	assert.deepEqual(p.browser.errors, []);
+});

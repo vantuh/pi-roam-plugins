@@ -15,6 +15,23 @@ const TRANSCRIPT = "transcript";
 /** How long the chat may take to show before the composer's focus is given up. */
 const WAIT_MS = 1000;
 
+/** Focuses the composer of session frame `frame` once its area shows the chat; gives up after `WAIT_MS`. */
+export function focusComposer(frame: Element): void {
+	const until = performance.now() + WAIT_MS;
+	const step = () => {
+		const field = frame.querySelector<HTMLElement>(
+			"[data-composer-field] textarea, [data-composer-field] [contenteditable]",
+		);
+		const shown = frame.querySelector(`[data-coding-area="${TRANSCRIPT}"]`) !== null;
+		if (shown && field !== null && field.getClientRects().length > 0) {
+			field.focus({ preventScroll: true });
+			return;
+		}
+		if (performance.now() < until) requestAnimationFrame(step);
+	};
+	requestAnimationFrame(step);
+}
+
 /** Goes back to the chat if the pane it is given is the one shown; `false`: nothing done. */
 export type BackToChat = (pane: string) => boolean;
 
@@ -27,19 +44,7 @@ export function useBackToChat(session: string, conversation: ConversationKey): B
 			const area = frame?.querySelector("[data-coding-area]");
 			if (open === undefined || frame == null || area?.getAttribute("data-coding-area") !== pane) return false;
 			open(conversation);
-			const until = performance.now() + WAIT_MS;
-			const step = () => {
-				const field = frame.querySelector<HTMLElement>(
-					"[data-composer-field] textarea, [data-composer-field] [contenteditable]",
-				);
-				const shown = area.getAttribute("data-coding-area") === TRANSCRIPT;
-				if (shown && field !== null && field.getClientRects().length > 0) {
-					field.focus({ preventScroll: true });
-					return;
-				}
-				if (performance.now() < until) requestAnimationFrame(step);
-			};
-			requestAnimationFrame(step);
+			focusComposer(frame);
 			return true;
 		},
 		[open, session, conversation],

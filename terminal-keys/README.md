@@ -17,8 +17,9 @@ sit behind one `Cmd+A` prefix there.
   terminal that ended, its Start again (a new terminal in its place, the ended one removed). Then the focus goes into
   the terminal, so you type into it at once (`terminal-focus.ts`).
 - When the shown terminal's program ends (Ctrl+D, `exit`), it is removed from the session's terminals and the
-  Terminals tab closes, so the chat (or the view focused before it) shows again (`terminal-exit.ts`). The next
-  Terminal starts a new one. On a phone (a switcher and chips, no ×) the ended terminal stays.
+  Terminals tab closes, so the chat (or the view focused before it) shows again (`terminal-exit.ts`). If you were
+  typing in that terminal, the composer gets the focus once the chat shows. The next Terminal starts a new one. On a
+  phone (a switcher and chips, no ×) the ended terminal stays.
 
 The command and the watch are a side entry of this plugin's own that never opens (`opens: "open"`): only its
 `commands` component is used, mounted in the session view's command scope. pi.terminals keeps its list and its field to
