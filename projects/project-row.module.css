@@ -1,4 +1,4 @@
-/* A project's row in the coding rail: its letters on a tile. */
+/* A project's row in the coding rail: its letters on a tile, and its counts. */
 
 /* As large as the icon it stands for, full of its colour with the letters cut out of it. Latte's hues are too light
  * for light letters, so they darken there. */
@@ -22,4 +22,44 @@
 		color-mix(in oklab, var(--tile) 50%, var(--semantic-color-text-primary)),
 		color-mix(in oklab, var(--tile) 65%, var(--semantic-color-background-canvas))
 	);
+}
+
+.counts {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	font-family: var(--semantic-font-family-code);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+}
+
+/* A square is somebody at work now. */
+.working {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--semantic-color-text-secondary);
+}
+
+.working::before {
+	content: "";
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+	background: var(--ctp-mauve, var(--semantic-color-background-fill-primary));
+}
+
+/* Amber is what waits for you: the same on a session's row (`vantuh.attention`). */
+.waiting {
+	min-inline-size: 1.125rem;
+	padding: 0.1875rem 0.25rem;
+	background: #fbb91a;
+	color: #33200a;
+	font-weight: 700;
+	text-align: center;
+}
+
+/* Unfolded, the project's own rows say it. The fold is the row's lead (`data-coding-fold`, the coding app's). */
+:has(> [data-coding-fold][aria-expanded="true"]) .folded {
+	display: none;
 }

@@ -1,9 +1,12 @@
-// The rail's project rows without a page: their letters and their colours.
+// The rail's project rows without a page: their letters, their colours, and what is counted below which
+// project.
 
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { ReadAt } from "@earendil-works/pi-roam/v1/sessions";
 import { colorsOf } from "../colors.ts";
+import { countsOf } from "../counts.ts";
 import { lettersOf } from "../letters.ts";
 
 const id = (name: string) => name as WorkspaceId;
@@ -11,6 +14,43 @@ const id = (name: string) => name as WorkspaceId;
 it("takes the letters of the first two words, else a word's first two", () => {
 	const names = ["pi-roam-plugins", "glabscope", "Personal Trader 2", "Нотатки", "3d_print", "x", ""];
 	assert.deepEqual(names.map(lettersOf), ["PR", "GL", "PT", "НО", "3P", "X", ""]);
+});
+
+it("counts agents, requests and unread answers for every project above a session", () => {
+	const projects = [
+		{ row: id("area"), parent: id("pi") },
+		{ row: id("plugins"), parent: id("area") },
+		{ row: id("quiet"), parent: id("area") },
+	];
+	const session = (
+		name: string,
+		parent: string,
+		attention: "working" | "none" | "failed",
+		busy: number,
+		read = 9,
+	) => ({
+		row: id(name),
+		parent: id(parent),
+		attention,
+		summary: { run: "idle", busy, answeredAt: 9, main: "1" },
+		marks: { [ReadAt.name]: read },
+	});
+	const counts = countsOf(
+		projects,
+		[
+			session("works", "plugins", "working", 3),
+			session("unread", "plugins", "none", 0, 5),
+			session("asks", "area", "none", 0),
+			session("rests", "quiet", "none", 0),
+		],
+		[
+			{ workspace: id("asks"), session: id("asks") },
+			{ workspace: id("plugins"), session: undefined },
+		],
+	);
+	assert.deepEqual(counts.get(id("plugins")), { working: 3, waiting: 1, unread: 1 });
+	assert.deepEqual(counts.get(id("area")), { working: 3, waiting: 2, unread: 1 });
+	assert.equal(counts.get(id("quiet")), undefined);
 });
 
 it("gives six projects six colours, and a newer one changes nobody's", () => {

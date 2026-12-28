@@ -1,4 +1,4 @@
-// The plugin's texts people read: the Projects dashboard and the areas switch.
+// The plugin's texts people read: the Projects dashboard, the areas switch and the rail's counts.
 
 import { projectsPlugin } from "./plugin.ts";
 

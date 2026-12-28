@@ -1,4 +1,4 @@
-// The projects on the page: a project's row in the coding rail (its letters in its colour:
+// The projects on the page: a project's row in the coding rail (its letters in its colour and its counts:
 // `project-row.tsx`, the rail's row look for the project kind), the areas switch above the rows, and the dashboard with
 // its Home tile.
 
@@ -12,13 +12,14 @@ import { AreaSwitch } from "./areas.tsx";
 import { Dashboard } from "./dashboard.tsx";
 import { messages } from "./messages.ts";
 import { ProjectsApp, projectsPlugin } from "./plugin.ts";
-import { ProjectsHold, ProjectTile } from "./project-row.tsx";
+import { ProjectCounts, ProjectsHold, ProjectTile } from "./project-row.tsx";
 
 export default defineFacet((_host, self) => {
 	self.contribute(CodingRailRows, [
 		{
 			kind: Project.name,
 			icon: ProjectTile,
+			mark: ProjectCounts,
 		},
 	]);
 	// The areas switch: below Search (order 2).

@@ -10,9 +10,10 @@ Many projects at a glance: a colour of its own for each project, and a Projects 
   the others'. The idea is [Ultimate](https://github.com/HazAT/ultimate/tree/roam)'s.
 - **Rail.** A project's two letters (its first two words', or a single word's first two) stand on a tile full of its
   colour in the folder's place, quieter for a project the page isn't in (while the row is hovered, the rail shows its
-  fold chevron instead, as for every place).
+  fold chevron instead, as for every place). At the row's end: a square and how many agents work anywhere below it, an
+  amber number of what waits for you there, and while it is folded a blue dot for an unread answer.
 
-The coding rail's `CodingRailRows` gives a kind's rows their icon; Pi Roam's coding plugin gives one for
+The coding rail's `CodingRailRows` gives a kind's rows their icon and mark; Pi Roam's coding plugin gives one for
 sessions only, so the project kind (`pi.coding.project`) is free for this plugin's look.
 
 ## Areas
@@ -63,6 +64,7 @@ Escape.
 - The Inbox's first 100 waiting requests are counted.
 - Every project and session below Pi is read (page after page) before the cards show: many hundreds slow the first
   paint.
+- The rail's counts read every project and session below Pi for as long as a page is open.
 - Only the rail's row takes the colour: a project's title and start screen keep their look, and a session's row can't
   take its project's (the coding plugin owns the session kind's row look).
 - No dev servers or git status: both would need server code.
