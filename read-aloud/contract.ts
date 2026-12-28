@@ -15,8 +15,6 @@ export type VoiceName = Static<typeof VoiceName>;
 /** The most characters of one piece: what the speech server takes is 2000, and a WAV has to stay small. */
 export const PIECE_MAX = 400;
 
-const Speed = num({ min: 0.5, max: 2 });
-
 /**
  * How far the voices are: `missing` (nobody accepted their licence here yet), `downloading`, `failed` (`problem` says
  * why), `ready`; `unsupported`: there is no speech server for this machine's system.
@@ -40,10 +38,7 @@ export const Voice = readAloudPlugin.remote("voice", {
 		/** The person accepted the voices' licence: downloads them. Answers at once; `status` tells how far it is. */
 		setUp: method(),
 		/** `text` said, as a WAV. */
-		say: method(
-			obj({ text: str({ min: 1, max: PIECE_MAX }), language: SpokenLanguage, voice: VoiceName, speed: Speed }),
-			bytes(),
-		),
+		say: method(obj({ text: str({ min: 1, max: PIECE_MAX }), language: SpokenLanguage, voice: VoiceName }), bytes()),
 	},
 });
 
@@ -56,9 +51,9 @@ export const ReadingLanguage = readAloudPlugin.preference("language", {
 
 export const ReadingVoice = readAloudPlugin.preference("voice", { version: 1, schema: VoiceName, default: "F1" });
 
-/** Supertonic's own default speed. */
+/** How fast it is played: the voices always speak at their own pace (`player.ts` says why). */
 export const ReadingSpeed = readAloudPlugin.preference("speed", {
 	version: 1,
-	schema: Speed,
+	schema: num({ min: 0.5, max: 2 }),
 	default: 1.05,
 });

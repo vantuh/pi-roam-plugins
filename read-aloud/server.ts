@@ -3,7 +3,7 @@
 
 import { join } from "node:path";
 import { contribute, defineFacet, invalid, method } from "@earendil-works/pi-roam/v1";
-import { admitOwner, ServerRuntime } from "@earendil-works/pi-roam/v1/server";
+import { admitOwner, Http, ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { ReadingLanguage, ReadingSpeed, ReadingVoice, Voice, VoiceStatus } from "./contract.ts";
 import { serverFile, VOICE_FILES } from "./files.ts";
@@ -54,6 +54,11 @@ export default defineFacet((host, self) => {
 	// Held from the start, so a download outlives the page that asked for it.
 	contribute(host, readAloudPlugin.id("voices-held"), (self) => {
 		self.get(Voices, {});
+	});
+
+	// The page plays a WAV from its own memory, which Pi's page allows for pictures only.
+	contribute(host, readAloudPlugin.id("page-audio"), (self) => {
+		self.contribute(Http, { csp: { "media-src": ["blob:"] } });
 	});
 
 	host.serve(

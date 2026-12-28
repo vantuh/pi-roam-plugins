@@ -29,7 +29,6 @@ export type Saying = {
 	readonly text: string;
 	readonly language: SpokenLanguage;
 	readonly voice: VoiceName;
-	readonly speed: number;
 };
 
 type Running = { readonly child: ChildProcess; readonly url: string; readonly token: string };
@@ -82,7 +81,7 @@ export class Speech {
 			const reply = await fetch(`${url}/speak`, {
 				method: "POST",
 				headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-				body: JSON.stringify({ ...saying, voice: `supertonic-${saying.voice}` }),
+				body: JSON.stringify({ ...saying, voice: `supertonic-${saying.voice}`, speed: 1 }),
 				signal: AbortSignal.any(within),
 			});
 			if (!reply.ok) throw new Error(`the speech server answered ${reply.status}: ${await reply.text()}`);

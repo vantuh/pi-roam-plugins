@@ -5,6 +5,10 @@ What it does for people is in `README.md`.
 - **The path of a reading.** `pieces.ts` turns the answer's Markdown into pieces of whole sentences, one language each;
   `player.ts` asks `Voice.say` for them two ahead and plays the WAVs one after the other; `speech.ts` has `pi-speech` say
   them (`POST /speak`). One reading on a page at a time.
+- **The speed is the browser's.** `pi-speech` always speaks at 1 and the page's audio element plays that faster or
+  slower, keeping the pitch. Never pass the speed to `pi-speech`: Supertonic leaves words out at 1.3 and more, short
+  sentences first. The element plays blob URLs, which `server.ts` adds to the page's CSP: a page opened before that needs
+  a reload.
 - **The files** (`files.ts`) are pinned by commit, length and sha256: pi-roam-voice's `pi-speech` for the system and
   Supertonic's voices. For a newer pi-speech take both from the same release (`executables.ts`,
   `speech/crates/engine/src/models.rs`), then listen to it.

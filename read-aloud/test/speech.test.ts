@@ -59,7 +59,7 @@ async function speechOf(voice: Download) {
 	return { folder, told, speech };
 }
 
-const HELLO = { text: "Привіт", language: "uk", voice: "F1", speed: 1.05 } as const;
+const HELLO = { text: "Привіт", language: "uk", voice: "F1" } as const;
 
 const runs = (pid: number) => {
 	try {
@@ -81,7 +81,7 @@ it("downloads once, says with a server of its own that gets no secrets, and ends
 
 	const say = async () => JSON.parse(new TextDecoder().decode(await speech.say(HELLO)));
 	const { pid, ...asked } = await say();
-	assert.deepEqual(asked, { ...HELLO, voice: "supertonic-F1", path: "/speak" });
+	assert.deepEqual(asked, { ...HELLO, voice: "supertonic-F1", speed: 1, path: "/speak" });
 	assert.equal((await say()).pid, pid, "the same server says the next one");
 	await speech.close();
 	while (runs(pid)) await new Promise((resolve) => setTimeout(resolve, 20));

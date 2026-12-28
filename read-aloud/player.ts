@@ -1,17 +1,18 @@
 // The page's one reading: its pieces are said a few ahead and played one after the other. A new reading ends the one
 // before. After Ultimate's `aloud` (`speech.ts`), over whole WAVs instead of voice mode's room.
+//
+// The speed is the browser's, not the voices': asked to speak faster, Supertonic leaves words out (at 1.3 a third of short
+// sentences lost one, at 1.5 three of four).
 
 import type { Piece } from "./pieces.ts";
 
 /** How many pieces are asked for ahead of the one that plays. */
 const AHEAD = 2;
-/** The pause between two pieces, as long as the speech server's own between two sentences. */
-const GAP_S = 0.25;
 
 /** `piece` said, as a WAV; ends early with `signal`. */
 export type Say = (piece: Piece, signal: AbortSignal) => Promise<Uint8Array>;
 
-type Reading = { readonly by: object; sounds: boolean; readonly end: () => void };
+type Reading = { readonly by: object; readonly audio: HTMLAudioElement; sounds: boolean; readonly end: () => void };
 
 let current: Reading | undefined;
 const watchers = new Set<() => void>();
@@ -32,54 +33,109 @@ export function stop(by: object): void {
 	if (current?.by === by) current.end();
 }
 
-/** Reads `pieces` for `by`. Call it in a press: a browser lets sound play only after one. */
-export function read(by: object, pieces: readonly Piece[], say: Say, failed: (why: string) => void): void {
+/** Has `by`'s reading go on at `speed`, with the voice's own pitch. */
+export function setSpeed(by: object, speed: number): void {
+	if (current?.by !== by) return;
+	// The default one is what each next piece starts with.
+	current.audio.defaultPlaybackRate = speed;
+	current.audio.playbackRate = speed;
+}
+
+/** Reads `pieces` for `by` at `speed`. Call it in a press: a browser lets sound play only after one. */
+export function read(
+	by: object,
+	pieces: readonly Piece[],
+	speed: number,
+	say: Say,
+	failed: (why: string) => void,
+): void {
 	current?.end();
-	const audio = new AudioContext();
-	void audio.resume();
+	const audio = new Audio();
 	const over = new AbortController();
 	const end = () => {
 		if (over.signal.aborted) return;
 		over.abort();
-		void audio.close();
+		audio.pause();
+		audio.removeAttribute("src");
 		if (current === mine) current = undefined;
 		changed();
 	};
-	const mine: Reading = { by, sounds: false, end };
+	const mine: Reading = { by, audio, sounds: false, end };
 	current = mine;
+	setSpeed(by, speed);
 	changed();
+	// iOS lets this element play later only if it played in the press, before the first piece is here.
+	const silence = play(audio, SILENCE, over.signal).catch(() => {});
 
-	const play = async () => {
-		const said = new Map<number, Promise<AudioBuffer>>();
+	const readAll = async () => {
+		const said = new Map<number, Promise<Uint8Array>>();
 		const ask = (at: number) => {
 			const piece = pieces[at];
 			if (piece === undefined || said.has(at)) return;
-			const sound = say(piece, over.signal).then((wav) => audio.decodeAudioData(wav.slice().buffer));
+			const wav = say(piece, over.signal);
 			// Awaited at its turn; a reading ended before that lets it fail unheard.
-			sound.catch(() => {});
-			said.set(at, sound);
+			wav.catch(() => {});
+			said.set(at, wav);
 		};
 		for (let at = 0; at < pieces.length; at++) {
 			for (let next = at; next <= at + AHEAD; next++) ask(next);
-			const sound = await said.get(at)!;
+			const wav = await said.get(at)!;
 			said.delete(at);
+			await silence;
 			if (over.signal.aborted) return;
 			if (!mine.sounds) {
 				mine.sounds = true;
 				changed();
 			}
-			await new Promise<void>((resolve) => {
-				const source = audio.createBufferSource();
-				source.buffer = sound;
-				source.connect(audio.destination);
-				source.onended = () => resolve();
-				source.start(audio.currentTime + (at === 0 ? 0 : GAP_S));
-			});
+			await play(audio, wav, over.signal);
 		}
 	};
-	play().then(end, (error: unknown) => {
+	readAll().then(end, (error: unknown) => {
 		if (over.signal.aborted) return;
 		end();
 		failed(error instanceof Error ? error.message : String(error));
 	});
 }
+
+/** Plays `wav` in `audio` to its end, or until `signal`. */
+async function play(audio: HTMLAudioElement, wav: Uint8Array, signal: AbortSignal): Promise<void> {
+	const url = URL.createObjectURL(new Blob([wav.slice()], { type: "audio/wav" }));
+	const heard = new AbortController();
+	try {
+		await new Promise<void>((resolve, reject) => {
+			const { signal: listening } = heard;
+			audio.addEventListener("ended", () => resolve(), { signal: listening });
+			audio.addEventListener("error", () => reject(new Error(audio.error?.message || "the browser can't play it")), {
+				signal: listening,
+			});
+			signal.addEventListener("abort", () => resolve(), { signal: listening });
+			audio.src = url;
+			audio.play().catch(reject);
+		});
+	} finally {
+		heard.abort();
+		URL.revokeObjectURL(url);
+	}
+}
+
+/** A WAV of 10 ms without a sound: 16-bit mono at 8 kHz. */
+const SILENCE = (() => {
+	const data = 160;
+	const view = new DataView(new ArrayBuffer(44 + data));
+	const text = (at: number, words: string) => {
+		for (let index = 0; index < words.length; index++) view.setUint8(at + index, words.charCodeAt(index));
+	};
+	text(0, "RIFF");
+	view.setUint32(4, 36 + data, true);
+	text(8, "WAVEfmt ");
+	view.setUint32(16, 16, true);
+	view.setUint16(20, 1, true);
+	view.setUint16(22, 1, true);
+	view.setUint32(24, 8000, true);
+	view.setUint32(28, 16_000, true);
+	view.setUint16(32, 2, true);
+	view.setUint16(34, 16, true);
+	text(36, "data");
+	view.setUint32(40, data, true);
+	return new Uint8Array(view.buffer);
+})();

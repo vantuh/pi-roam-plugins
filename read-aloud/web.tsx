@@ -26,7 +26,7 @@ import { ReadingLanguage, ReadingSpeed, ReadingVoice, Voice, type VoiceName } fr
 import { SpeakerIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { piecesOf } from "./pieces.ts";
-import { read, readingOf, stop, watchPlayer } from "./player.ts";
+import { read, readingOf, setSpeed, stop, watchPlayer } from "./player.ts";
 import styles from "./read-aloud.module.css";
 import { SetUpSheet } from "./set-up.tsx";
 
@@ -84,6 +84,7 @@ function Speaker({ markdown }: { readonly markdown: string }) {
 		const timer = setTimeout(() => setNotice(undefined), NOTICE_MS);
 		return () => clearTimeout(timer);
 	}, [notice]);
+	useEffect(() => setSpeed(me, speed), [me, speed]);
 	// Leaving the chat, or the settings, ends its reading: nothing is left to stop it with.
 	useEffect(() => () => stop(me), [me]);
 
@@ -98,10 +99,9 @@ function Speaker({ markdown }: { readonly markdown: string }) {
 		read(
 			me,
 			pieces,
+			speed,
 			async (piece, signal) => {
-				const said = await overlap((ctx) =>
-					held.plain.say({ ...piece, voice, speed }, withAbortSignal(signal, ctx)),
-				);
+				const said = await overlap((ctx) => held.plain.say({ ...piece, voice }, withAbortSignal(signal, ctx)));
 				if (said.kind === "failed") throw new Error(said.error);
 				return said.value;
 			},
