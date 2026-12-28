@@ -65,7 +65,6 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | [branch](branch/) | Shows, switches and creates git branches from the composer |
 | [web-search](web-search/) | Gives agents `web_search` and `web_fetch`, no account needed |
 | [bash-timeout](bash-timeout/) | Stops an agent's command that hangs |
-| [kiro-acp](kiro-acp/) | Kiro's models as a model provider |
 
 ### Knowing what goes on
 
@@ -85,23 +84,18 @@ Every plugin has a README with what it is for, how to use it and where its limit
 You need Pi Roam 1.10 or newer, Node 26.15.1 or newer and npm. I run all this on macOS only. Plugins run on your
 machine with access to all of your Pi's data, so read the code first, as with any plugin.
 
-`kiro-acp` builds on [pi-kiro-acp](https://github.com/vantuh/pi-kiro-acp), which has to sit beside this repository. For
-the same reason installing straight from a `git:` address doesn't work yet.
-
 ```sh
-git clone https://github.com/vantuh/pi-kiro-acp.git
-git clone https://github.com/vantuh/pi-roam-plugins.git
-
-cd pi-kiro-acp && npm install && npm run build
-cd ../pi-roam-plugins && npm install
+pi-roam plugin install git:github.com/vantuh/pi-roam-plugins
 ```
 
-Then in Pi: **Plugins → Add plugin**, and give it the full path of the `pi-roam-plugins` folder. All of them arrive at
-once; turn off the ones you don't want on the same page. After a `git pull`, run `npm install` again and press
-**Apply**.
+Or in Pi: **Plugins → Add plugin**, and give it `git:github.com/vantuh/pi-roam-plugins`. All of them arrive at once; turn
+off the ones you don't want on the same page.
 
-A few need something of their own first: [dictation](dictation/) a speech model, [kiro-acp](kiro-acp/) Kiro CLI,
-[limits](limits/) a sign-in it can read, [push](push/) an https address for phones. Their READMEs say what.
+To change them, clone the repository, run `npm install` in it and add its full path instead. After a `git pull`, run
+`npm install` again and press **Apply**.
+
+A few need something of their own first: [dictation](dictation/) a speech model, [limits](limits/) a sign-in it
+can read, [push](push/) an https address for phones. Their READMEs say what.
 
 ## Good to know
 

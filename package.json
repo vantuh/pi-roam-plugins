@@ -29,7 +29,6 @@
 	},
 	"dependencies": {
 		"@mozilla/readability": "0.6.0",
-		"@vantuh/pi-kiro-acp": "file:../pi-kiro-acp",
 		"defuddle": "0.19.3",
 		"linkedom": "0.18.15",
 		"transcribe-cpp": "0.5.2",
