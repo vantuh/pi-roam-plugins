@@ -1,9 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "vantuh.tasks",
-	"version": "0.1.0",
-	"title": "Tasks",
-	"description": "Tasks as things: each one a title, a status, a priority and a Markdown description, living in a project. Its agents see the open ones and work on them with tools; mention one with @.",
-	"icon": "task_alt",
-	"requires": ["pi.harness", "pi.coding"]
-}
