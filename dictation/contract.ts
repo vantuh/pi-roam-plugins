@@ -1,8 +1,10 @@
 // `Dictation {}` on the server, for the Pi's owners: a recording sent in parts, then transcribed whole on this machine;
-// the models to choose from. And the person's two preferences: the language said and the model. Data only.
+// the models to choose from. And the person's three preferences: the language said, the model, and whether a dictation
+// is sent by itself. Data only.
 
 import {
 	arr,
+	bool,
 	int,
 	method,
 	nul,
@@ -72,3 +74,6 @@ export const ChosenModel = dictationPlugin.preference("model", {
 	schema: union([str({ min: 1, max: 4096 }), nul()]),
 	default: null,
 });
+
+/** Whether a dictation in a chat is sent as soon as its words are in; off until the person turns it on. */
+export const AutoSend = dictationPlugin.preference("auto-send", { version: 1, schema: bool(), default: false });

@@ -1,4 +1,4 @@
-// The plugin's texts: the mic's names and refusals, and the two rows in "Your settings".
+// The plugin's texts: the mic's names and refusals, and the rows in "Your settings".
 
 import { dictationPlugin } from "./plugin.ts";
 
@@ -20,6 +20,8 @@ export const messages = dictationPlugin.messages({
 		en: "English",
 		model: "Model",
 		modelLine: "A Handy whisper or parakeet GGUF on this machine.",
+		autoSend: "Send by itself",
+		autoSendLine: "In a chat, stopping the mic also sends the message.",
 		firstFound: "The first one found",
 		noModels: "None found",
 		size: (name: string, megabytes: number) => `${name} · ${megabytes} MB`,

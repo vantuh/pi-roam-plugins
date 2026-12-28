@@ -8,5 +8,6 @@ What it does for people is in `README.md`.
 - Steer is the composer's own submit. Queue presses the person's Queue key on the field for them. Interrupt calls the
   conversation's Stop (`AgentConversation.abort`), then submits.
 - The Send key is taken in the panel's capture phase, before the composer's handler.
+- `../dictation` presses the first button in `[data-vantuh-send-modes]` to send a dictation as picked.
 - The pick lasts while the composer shows, Queue over several runs. Only Interrupt goes back to Steer by itself: once sent,
   or when the run ends.

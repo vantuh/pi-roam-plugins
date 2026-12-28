@@ -22,11 +22,13 @@ After a first install of this repository run `npm install` in it and restart Pi.
 ## Use
 
 - Press the mic to record (a rising tone), again to stop (a falling tone). It turns yellow while it transcribes, then
-  the words stand at your cursor. It never sends for you.
+  the words stand at your cursor, for you to send.
+- Rather not press Send? Turn on **Send by itself** in the settings below, and stopping the mic also sends the message,
+  with whatever else stands in the field. If it heard no words, or you opened another chat meanwhile, nothing is sent.
 - If something fails, the reason shows above the mic for a few seconds.
-- **Your settings → Preferences → Dictation** has the language you speak (Ukrainian, English or Detect) and the model.
-  Ukrainian is the default: change it if you speak something else.
-- A task on the [kanban](../kanban/) board has the same mic.
+- **Your settings → Preferences → Dictation** has the language you speak (Ukrainian, English or Detect), the model and
+  **Send by itself** (off by default). The language starts as Ukrainian: change it if you speak something else.
+- A task on the [kanban](../kanban/) board has the same mic. There it only writes.
 
 ## Limits
 

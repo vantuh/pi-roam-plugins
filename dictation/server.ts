@@ -15,7 +15,7 @@ import { pluginFile } from "@earendil-works/chord/plugins";
 import { defineFacet, invalid } from "@earendil-works/pi-roam/v1";
 import { admitOwner } from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
-import { ChosenModel, Dictation, type Language, type ModelChoice, RATE, SpokenLanguage } from "./contract.ts";
+import { AutoSend, ChosenModel, Dictation, type Language, type ModelChoice, RATE, SpokenLanguage } from "./contract.ts";
 import { findProgram } from "./programs.ts";
 
 /** A take nobody finishes is dropped after this long. */
@@ -32,7 +32,7 @@ const HUB = join(homedir(), ".cache", "huggingface", "hub");
 const REPOS = ["whisper-", "parakeet-"].map((family) => `models--handy-computer--${family}`);
 
 export default defineFacet((host, self) => {
-	self.contribute(Preferences, [SpokenLanguage, ChosenModel]);
+	self.contribute(Preferences, [SpokenLanguage, ChosenModel, AutoSend]);
 	host.serve(
 		Dictation,
 		(_params, _principal, _admitted, self) => {

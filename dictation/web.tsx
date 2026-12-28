@@ -1,21 +1,31 @@
 // Dictation on the page: a mic beside Send in every composer (the owner's: `Dictation` admits only them), and the same
 // mic as `DictationMic` for other plugins' fields. A press starts recording (a rising tone; the model loads meanwhile),
 // a second stops it (a falling tone): the take is resampled to 16 kHz mono PCM, sent in parts and transcribed on the
-// server, and the words go in at the caret. It never sends. A failure says why above the mic for a few seconds. "Your
-// settings" gets the language spoken and the model.
+// server, and the words go in at the caret. A composer's mic then sends the message, if the person turned that on
+// (`AutoSend`). A failure says why above the mic for a few seconds. "Your settings" gets the language spoken, the model
+// and that switch.
 
-import { IconButton } from "@earendil-works/elanor-react";
+import { Composer, IconButton } from "@earendil-works/elanor-react";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { Components, componentOf, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import {
+	Components,
+	componentOf,
+	ErrorLine,
+	SwitchRow,
+	useAction,
+	useHeld,
+	useMessages,
+} from "@earendil-works/pi-roam/v1/web";
 import {
 	PreferenceChoice,
 	type PreferenceControlProps,
 	preferenceView,
 	usePreference,
 } from "@earendil-works/pi-roam/v1/web/preferences";
-import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef, useState } from "react";
-import { ChosenModel, Dictation, type Language, type ModelChoice, SpokenLanguage } from "./contract.ts";
+import { flushSync } from "react-dom";
+import { AutoSend, ChosenModel, Dictation, type Language, type ModelChoice, SpokenLanguage } from "./contract.ts";
 import { DictationMic, type DictationMicProps } from "./contract.web.ts";
 import styles from "./dictation.module.css";
 import { messages } from "./messages.ts";
@@ -24,7 +34,7 @@ import { dictationPlugin } from "./plugin.ts";
 import { beep, microphone, partsOf, recorderType, supportsRecording, toPcm } from "./record.ts";
 
 export default defineFacet((_host, self) => {
-	composerPart(self, { slot: "controls", part: dictationPlugin.id("mic"), component: Mic });
+	composerPart(self, { slot: "controls", part: dictationPlugin.id("mic"), component: ComposerMic });
 	self.contribute(Components, [componentOf(DictationMic, Mic)]);
 	preferenceView(self, {
 		preference: SpokenLanguage,
@@ -40,6 +50,13 @@ export default defineFacet((_host, self) => {
 		description: messages.message("modelLine"),
 		component: ModelRow,
 	});
+	preferenceView(self, {
+		preference: AutoSend,
+		title: messages.message("autoSend"),
+		group: messages.message("group"),
+		description: messages.message("autoSendLine"),
+		component: AutoSendRow,
+	});
 	self.contribute(Translations, messages.translations);
 });
 
@@ -52,23 +69,44 @@ const NOTICE_MS = 6000;
 
 type Mode = "idle" | "recording" | "transcribing";
 
+/** The composer's mic, which can also send what it wrote. */
+function ComposerMic({ insert, focus }: ComposerButtonProps) {
+	const actions = Composer.useActions();
+	const send = (mic: HTMLElement) => {
+		// While the agent works, the send-modes plugin's button stands for Send: pressed, it sends as the person picked.
+		const modes = mic
+			.closest("[data-composer-field]")
+			?.querySelector<HTMLButtonElement>("[data-vantuh-send-modes] > button");
+		if (modes) modes.click();
+		else actions.submit();
+	};
+	return <Mic focus={focus} insert={insert} send={send} />;
+}
+
+type MicProps = DictationMicProps & {
+	/** Sends the message `mic` stands beside; none: the field is no message. */
+	readonly send?: (mic: HTMLElement) => void;
+};
+
 /** The mic; nothing for anyone but an owner. */
-function Mic({ insert, focus }: DictationMicProps) {
+function Mic({ insert, focus, send }: MicProps) {
 	const { t } = useMessages(messages);
 	const hold = useHeld(Dictation, {}, NO_READ);
 	const dictation = hold.kind === "ready" ? hold.held.plain : undefined;
 	const [language] = usePreference(SpokenLanguage);
 	const [model] = usePreference(ChosenModel);
+	const [autoSend] = usePreference(AutoSend);
 	const [mode, setMode] = useState<Mode>("idle");
 	const [loading, setLoading] = useState(false);
 	const [notice, setNotice] = useState<string | undefined>(undefined);
+	const root = useRef<HTMLSpanElement>(null);
 	const recorder = useRef<MediaRecorder | null>(null);
 	const stream = useRef<MediaStream | null>(null);
 	const chunks = useRef<Blob[]>([]);
 	const { overlap } = useAction(dictation);
 	// The field's handlers of the moment: a take that ends after a re-render writes to the field as it is now.
-	const live = useRef({ insert, focus, language, model });
-	live.current = { insert, focus, language, model };
+	const live = useRef({ insert, focus, send, language, model, autoSend });
+	live.current = { insert, focus, send, language, model, autoSend };
 
 	useEffect(() => {
 		if (notice === undefined) return;
@@ -104,7 +142,7 @@ function Mic({ insert, focus }: DictationMicProps) {
 		setNotice(error instanceof Error ? error.message : String(error));
 	};
 
-	/** The take, sent and transcribed; its words in at the caret. Throws why it failed. */
+	/** The take, sent and transcribed; its words in at the caret and, if wanted, sent. Throws why it failed. */
 	const finish = async () => {
 		const taken = chunks.current;
 		chunks.current = [];
@@ -120,10 +158,13 @@ function Mic({ insert, focus }: DictationMicProps) {
 		});
 		if (answer.kind === "failed") throw new Error(answer.error);
 		const text = answer.value.text;
-		if (text !== "") {
-			live.current.insert(text);
-			live.current.focus();
-		}
+		if (text === "") return;
+		const { insert, focus, send, autoSend } = live.current;
+		// Rendered at once: the button `send` may press is disabled until the field has words.
+		flushSync(() => insert(text));
+		// Gone meanwhile (another chat opened): the message isn't sent unseen.
+		if (autoSend && send !== undefined && root.current !== null) send(root.current);
+		else focus();
 	};
 
 	const start = async () => {
@@ -186,7 +227,7 @@ function Mic({ insert, focus }: DictationMicProps) {
 					? t("loading")
 					: t("start");
 	return (
-		<span className={styles.wrap} data-vantuh-dictation={mode}>
+		<span className={styles.wrap} data-vantuh-dictation={mode} ref={root}>
 			<IconButton
 				aria-label={name}
 				aria-pressed={mode === "recording"}
@@ -260,5 +301,22 @@ function ModelRow(named: PreferenceControlProps) {
 			value={model ?? FIRST}
 			{...named}
 		/>
+	);
+}
+
+function AutoSendRow({ label, description }: PreferenceControlProps) {
+	const [autoSend, set] = usePreference(AutoSend);
+	const { overlap, error } = useAction();
+	return (
+		<>
+			<SwitchRow
+				checked={autoSend}
+				data={{ "data-vantuh-dictation-auto-send": "" }}
+				description={description}
+				label={label}
+				onChange={(next) => overlap((ctx) => set(next, ctx))}
+			/>
+			<ErrorLine text={error} />
+		</>
 	);
 }

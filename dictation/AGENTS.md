@@ -14,4 +14,9 @@ What it does for people is in `README.md`.
   imports it by relative path and puts it beside a field with `insert` (the words, at its caret) and `focus`. It draws
   nothing where this plugin is off or the person is no owner, so nobody needs to require it. Keep recording, model and
   preferences here; don't copy them.
+- **Send by itself** (`AutoSend`) is the composer's mic's alone (`ComposerMic`): it submits the composer, or while the
+  agent works presses the button of [send-modes](../send-modes/) (`[data-vantuh-send-modes] > button`), so Queue and
+  Interrupt hold for a dictation too. `DictationMic` has no `send`.
+  `test/auto-send.test.ts` checks both in a browser, only when asked
+  (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`).
 - While it records, the mic keeps its recording look even if the model still loads.
