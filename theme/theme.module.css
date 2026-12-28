@@ -749,3 +749,30 @@ html [class*="markdown-module_root"] thead [class*="table-module_cell"] {
 	background: var(--ctp-mantle);
 	font-weight: 600;
 }
+
+/*
+ * Every segmented control (Changes' Uncommitted / Branch and Unified / Split) as the sidebar's areas switch
+ * (projects/areas.module.css): a grey frame on the background it stands on, the picked one filled with the accent.
+ * No transition here: it would replace the areas switch's own. shortcut: matches Elanor's generated class names.
+ */
+html [class*="segmented-control-module_root"] {
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid var(--ctp-surface1);
+	background: transparent;
+}
+
+html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"] {
+	background: transparent;
+	color: var(--ctp-subtext1);
+}
+
+html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"]:hover:not([data-pressed]) {
+	background: var(--semantic-color-background-fill-ghost-hover);
+	color: var(--ctp-text);
+}
+
+html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"][data-pressed] {
+	background: var(--ctp-mauve);
+	color: var(--ctp-crust);
+}

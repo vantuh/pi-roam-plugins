@@ -20,6 +20,8 @@ answer's prose start at the composer's edge, the words inside a box a step in; "
 whole column. An answer's paragraphs span the column too, as its lists and tables do (Elanor caps a paragraph at 52rem).
 A rendered Markdown document or file fills its view the same way. A Markdown table
 wears the soft frame, its header row on mantle in semibold, rows ruled in surface0, 6px 12px in every cell. Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
+Every segmented control (Changes' Uncommitted / Branch and Unified / Split) looks like the sidebar's areas switch: a
+grey frame, the picked one filled mauve.
 
 The Changes pane (pi.vcs) wears pi-durable-agent's git-history look (`changes.module.css`): its Pierre diff on the
 panel (mantle) in 12px mono, a changed line the panel mixed with green or red as Pierre mixes (80% panel in Mocha, 88%
