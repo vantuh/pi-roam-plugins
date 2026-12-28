@@ -43,7 +43,7 @@ export const messages = readAloudPlugin.messages({
 		uk: "Ukrainian",
 		en: "English",
 		speed: "Speed",
-		times: (value: number) => `${value}×`,
+		times: (value: number) => `${value.toFixed(2)}×`,
 		voice: "Voice",
 		female: (number: string) => `Female ${number}`,
 		male: (number: string) => `Male ${number}`,

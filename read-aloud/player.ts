@@ -33,9 +33,9 @@ export function stop(by: object): void {
 	if (current?.by === by) current.end();
 }
 
-/** Has `by`'s reading go on at `speed`, with the voice's own pitch. */
-export function setSpeed(by: object, speed: number): void {
-	if (current?.by !== by) return;
+/** Has what is being read go on at `speed`, with the voice's own pitch. */
+export function setSpeed(speed: number): void {
+	if (current === undefined) return;
 	// The default one is what each next piece starts with.
 	current.audio.defaultPlaybackRate = speed;
 	current.audio.playbackRate = speed;
@@ -62,7 +62,7 @@ export function read(
 	};
 	const mine: Reading = { by, audio, sounds: false, end };
 	current = mine;
-	setSpeed(by, speed);
+	setSpeed(speed);
 	changed();
 	// iOS lets this element play later only if it played in the press, before the first piece is here.
 	const silence = play(audio, SILENCE, over.signal).catch(() => {});

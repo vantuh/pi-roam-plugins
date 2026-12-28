@@ -1,4 +1,5 @@
 // The speaker in a browser: it stands under a finished answer, and its first press asks before anything is downloaded.
+// And the speed's slider: it moves without saving and saves once let go.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -51,5 +52,24 @@ it("asks before it downloads the voices", { skip: BROWSER_SKIP }, async () => {
 	await p.browser.settled(SHEET);
 	assert.match(await p.browser.text(SHEET), /400 MB[\s\S]*OpenRAIL-M[\s\S]*Accept and download/);
 	assert.equal(await p.browser.evaluate(`document.querySelector('${SHEET}').dataset.vantuhReadAloudSetUp`), "missing");
+	assert.deepEqual(p.browser.errors, []);
+});
+
+it("saves the speed once its slider is let go", { skip: BROWSER_SKIP }, async () => {
+	p = await openPage({ plugins: [ROOT], as: owner, viewport: DESKTOP }, context);
+	const settings = `/?app=${CodingApp}&modal=pi.chrome.me/preferences`;
+	const slider = "[data-vantuh-read-aloud-speed]";
+	const shown = `document.querySelector('${slider}')?.getAttribute("aria-valuetext")`;
+	await p.open(settings);
+	await p.browser.settled(slider);
+	assert.equal(await p.browser.evaluate(shown), "1.05×");
+	const { x, y, width } = await p.browser.box(slider);
+	await p.browser.drag(slider, x + width - 1, y, async () => {
+		assert.equal(await p.browser.evaluate(shown), "2.00×", "it follows the pointer");
+	});
+	await p.browser.wait(`${shown} === "2.00×"`);
+	await p.open(settings);
+	await p.browser.settled(slider);
+	await p.browser.wait(`${shown} === "2.00×"`);
 	assert.deepEqual(p.browser.errors, []);
 });

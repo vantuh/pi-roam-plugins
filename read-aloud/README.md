@@ -10,8 +10,8 @@ English. The voice is made on your own machine, so no text goes to a speech serv
   download goes on with the sheet closed; press the speaker again when it is done.
 - Code blocks and tables are left out. A link is read by its words, a bare address as "link".
 - **Your settings → Preferences → Read aloud** has the language, the speed, one of ten voices and a speaker that plays a
-  sample of them. Detect, the default, reads each sentence in its own language. A new speed holds at once, also in the
-  middle of a reading.
+  sample of them. Detect, the default, reads each sentence in its own language. The speed is a slider
+  from 0.8 to 2; what is being read follows it as you drag.
 
 ## Limits
 

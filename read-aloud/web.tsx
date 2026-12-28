@@ -7,6 +7,7 @@ import { defineFacet, Translations, withAbortSignal } from "@earendil-works/pi-r
 import {
 	Components,
 	componentOf,
+	ErrorLine,
 	StopCircleIcon,
 	useAction,
 	useHeld,
@@ -21,8 +22,16 @@ import {
 	usePreference,
 } from "@earendil-works/pi-roam/v1/web/preferences";
 import { AnswerFoot, type AnswerFootProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { ReadingLanguage, ReadingSpeed, ReadingVoice, Voice, type VoiceName } from "./contract.ts";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import {
+	ReadingLanguage,
+	ReadingSpeed,
+	ReadingVoice,
+	SPEED_MAX,
+	SPEED_MIN,
+	Voice,
+	type VoiceName,
+} from "./contract.ts";
 import { SpeakerIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { piecesOf } from "./pieces.ts";
@@ -84,7 +93,6 @@ function Speaker({ markdown }: { readonly markdown: string }) {
 		const timer = setTimeout(() => setNotice(undefined), NOTICE_MS);
 		return () => clearTimeout(timer);
 	}, [notice]);
-	useEffect(() => setSpeed(me, speed), [me, speed]);
 	// Leaving the chat, or the settings, ends its reading: nothing is left to stop it with.
 	useEffect(() => () => stop(me), [me]);
 
@@ -158,19 +166,64 @@ function LanguageRow(named: PreferenceControlProps) {
 	);
 }
 
-const SPEEDS = [0.8, 0.9, 1, 1.05, 1.1, 1.2, 1.3, 1.5] as const;
-
-function SpeedRow(named: PreferenceControlProps) {
-	const [speed, set] = usePreference(ReadingSpeed);
+/**
+ * The speed on a slider: what is being read follows it while it moves, and it is saved once let go. Elanor has no slider,
+ * so it is the browser's own.
+ */
+function SpeedRow({ label, description }: PreferenceControlProps) {
+	const [saved, set] = usePreference(ReadingSpeed);
 	const { t } = useMessages(messages);
+	const { overlap, error } = useAction();
+	/** Where the slider is until that is saved. */
+	const [moved, setMoved] = useState<number>();
+	const slider = useRef<HTMLInputElement>(null);
+	const save = useEffectEvent(async () => {
+		const speed = Number(slider.current?.value);
+		await overlap((ctx) => set(speed, ctx));
+		// Moved again meanwhile: that one is saved next.
+		setMoved((now) => (now === speed ? undefined : now));
+	});
+	// React's `onChange` is every move; the browser's own `change` is the letting go, and each step of a key.
+	useEffect(() => {
+		const element = slider.current;
+		const letGo = () => void save();
+		element?.addEventListener("change", letGo);
+		return () => element?.removeEventListener("change", letGo);
+	}, []);
+	const speed = moved ?? saved;
 	return (
-		<PreferenceChoice
-			data={{ "data-preference-choice": ReadingSpeed.name }}
-			onPick={set}
-			options={SPEEDS.map((value) => ({ value: value as number, label: t("times", value) }))}
-			value={speed}
-			{...named}
-		/>
+		<>
+			<ValueRow
+				control={
+					<span className={styles.speed}>
+						<input
+							aria-label={label}
+							aria-valuetext={t("times", speed)}
+							data-vantuh-read-aloud-speed=""
+							max={SPEED_MAX}
+							min={SPEED_MIN}
+							onChange={(event) => {
+								const next = Number(event.currentTarget.value);
+								setMoved(next);
+								setSpeed(next);
+							}}
+							ref={slider}
+							step={0.05}
+							type="range"
+							value={speed}
+						/>
+						<span className={styles.times}>{t("times", speed)}</span>
+					</span>
+				}
+				description={description}
+				label={label}
+			/>
+			{error === undefined ? null : (
+				<li>
+					<ErrorLine text={error} />
+				</li>
+			)}
+		</>
 	);
 }
 

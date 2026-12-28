@@ -51,9 +51,13 @@ export const ReadingLanguage = readAloudPlugin.preference("language", {
 
 export const ReadingVoice = readAloudPlugin.preference("voice", { version: 1, schema: VoiceName, default: "F1" });
 
+/** The slowest and the fastest speed offered. */
+export const SPEED_MIN = 0.8;
+export const SPEED_MAX = 2;
+
 /** How fast it is played: the voices always speak at their own pace (`player.ts` says why). */
 export const ReadingSpeed = readAloudPlugin.preference("speed", {
 	version: 1,
-	schema: num({ min: 0.5, max: 2 }),
+	schema: num({ min: 0.5, max: SPEED_MAX }),
 	default: 1.05,
 });
