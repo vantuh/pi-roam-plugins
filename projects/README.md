@@ -1,18 +1,18 @@
 # Projects
 
-Many projects at a glance: your own colour on each project, and a Projects dashboard.
+Many projects at a glance: a colour of its own for each project, and a Projects dashboard.
 
 ## Colours
 
-- **Setting one.** A project's row menu in the coding rail (right click or ⋯) has **Colour…**, opening a small picker: one
-  row of swatches, None first, then eight colours (a Catppuccin set), the current one ringed. A swatch
-  saves and closes; Escape or the backdrop closes it unchanged.
-- **Rail.** The project's folder icon takes its colour (while the row is hovered, the rail shows its fold chevron
-  instead, as for every place).
-- **Only yours.** The colour is a mark (`vantuh.projects.color`, a text: the colour's name, none stored for None): a
-  person's own value on a row.
+- **By itself.** Each project gets one of six colours: sky, peach, teal, pink, lime, lavender, none of them a state's.
+  It follows from the projects' ids, so it is the same on every device and nothing is stored. Older projects choose
+  first: a new one changes nobody's, and none are alike before the seventh. Removing or archiving an older one can move
+  the others'. The idea is [Ultimate](https://github.com/HazAT/ultimate/tree/roam)'s.
+- **Rail.** A project's two letters (its first two words', or a single word's first two) stand on a tile full of its
+  colour in the folder's place, quieter for a project the page isn't in (while the row is hovered, the rail shows its
+  fold chevron instead, as for every place).
 
-The coding rail's `CodingRailRows` gives a kind's rows their icon and menu items; Pi Roam's coding plugin gives one for
+The coding rail's `CodingRailRows` gives a kind's rows their icon; Pi Roam's coding plugin gives one for
 sessions only, so the project kind (`pi.coding.project`) is free for this plugin's look.
 
 ## Areas

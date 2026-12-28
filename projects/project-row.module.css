@@ -1,0 +1,25 @@
+/* A project's row in the coding rail: its letters on a tile. */
+
+/* As large as the icon it stands for, full of its colour with the letters cut out of it. Latte's hues are too light
+ * for light letters, so they darken there. */
+.tile {
+	--tile: var(--project-color, var(--semantic-color-text-secondary));
+
+	display: inline-grid;
+	place-items: center;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	background: light-dark(color-mix(in oklab, var(--tile) 70%, black), var(--tile));
+	color: var(--semantic-color-background-canvas);
+	font-family: var(--semantic-font-family-code);
+	font-size: 0.625rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.tile[data-quiet] {
+	background: light-dark(
+		color-mix(in oklab, var(--tile) 50%, var(--semantic-color-text-primary)),
+		color-mix(in oklab, var(--tile) 65%, var(--semantic-color-background-canvas))
+	);
+}

@@ -36,13 +36,12 @@
 }
 
 .card {
-	--project-color: var(--semantic-color-border-primary);
 	display: flex;
 	flex-direction: column;
 	gap: 0.5rem;
 	padding: 0.875rem 1rem;
 	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
-	border-inline-start: 4px solid var(--project-color);
+	border-inline-start: 4px solid var(--project-color, var(--semantic-color-border-primary));
 	background: var(--semantic-color-background-surface);
 	color: var(--semantic-color-text-primary);
 	text-decoration: none;
@@ -66,7 +65,7 @@
 .icon {
 	display: inline-flex;
 	flex: none;
-	color: var(--project-color);
+	color: var(--project-color, var(--semantic-color-border-primary));
 }
 
 .name {
@@ -145,31 +144,6 @@
 	background: none;
 	color: var(--semantic-color-text-primary);
 	cursor: pointer;
-}
-
-.red {
-	--project-color: var(--ctp-red, #d20f39);
-}
-.peach {
-	--project-color: var(--ctp-peach, #fe640b);
-}
-.yellow {
-	--project-color: var(--ctp-yellow, #df8e1d);
-}
-.green {
-	--project-color: var(--ctp-green, #40a02b);
-}
-.teal {
-	--project-color: var(--ctp-teal, #179299);
-}
-.blue {
-	--project-color: var(--ctp-blue, #1e66f5);
-}
-.mauve {
-	--project-color: var(--ctp-mauve, #8839ef);
-}
-.pink {
-	--project-color: var(--ctp-pink, #ea76cb);
 }
 
 .content > .note {

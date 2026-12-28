@@ -1,20 +1,9 @@
-// The plugin's texts people read: the colour menu and sheet, the colours' names, and the Projects dashboard.
+// The plugin's texts people read: the Projects dashboard and the areas switch.
 
 import { projectsPlugin } from "./plugin.ts";
 
 export const messages = projectsPlugin.messages({
 	en: {
-		menuItem: "Colour…",
-		sheetTitle: "Colour",
-		none: "None",
-		red: "Red",
-		peach: "Orange",
-		yellow: "Yellow",
-		green: "Green",
-		teal: "Teal",
-		blue: "Blue",
-		mauve: "Purple",
-		pink: "Pink",
 		app: "Projects",
 		title: "Areas",
 		loading: "Loading…",

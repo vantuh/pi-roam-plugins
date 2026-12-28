@@ -19,7 +19,6 @@ import {
 	AppsIcon,
 	ErrorLine,
 	FolderIcon,
-	type PagedHold,
 	type Target,
 	useAction,
 	useHeld,
@@ -32,10 +31,12 @@ import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { markOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { ALL, iconOf, LAST, useLastSession } from "./areas.tsx";
-import { AllProjects, AllSessions, type Color, ColorMark, colorOf } from "./colors.ts";
+import colors from "./colors.module.css";
+import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
 import { MachineTerminals } from "./terminals-mirror.ts";
+import { useWhole } from "./whole.ts";
 
 /** The dashboard's lists belong to the app, not a history entry. */
 const SCREEN = { screen: "vantuh.projects.dashboard" } as const;
@@ -97,9 +98,9 @@ export function Dashboard({ path, focus }: AppProps) {
 		};
 		const inArea = (area: WorkspaceId | undefined) => (workspace: WorkspaceId) =>
 			area === undefined || areaOf(workspace) === area;
-		const colorRow = new Map(projects.rows.map((row) => [row.row as WorkspaceId, row]));
+		const colorOf = colorsOf(projects.rows.map((row) => row.row as WorkspaceId));
 		// Pi's id: the app opens as a global one (no path) from Home's tile, so an area's parent tells it.
-		const pi = path[0]?.workspace ?? (areas[0] === undefined ? undefined : colorRow.get(areas[0].workspace)?.parent);
+		const pi = path[0]?.workspace ?? (areas[0] === undefined ? undefined : parentOf.get(areas[0].workspace));
 		const tally = (area: WorkspaceId | undefined) => {
 			const here = inArea(area);
 			const counts = { working: 0, failed: 0, unread: 0 };
@@ -132,7 +133,7 @@ export function Dashboard({ path, focus }: AppProps) {
 					key: area.workspace,
 					name: area.name,
 					icon: iconOf(area.name),
-					color: colorOf(colorRow.get(area.workspace)?.marks[ColorMark.name]),
+					color: colorOf.get(area.workspace),
 					home: area.workspace,
 					...tally(area.workspace),
 				}),
@@ -162,22 +163,6 @@ export function Dashboard({ path, focus }: AppProps) {
 }
 
 /**
- * Reads every page of `list` (each next one once the last is in): the cards count what is anywhere below an area, so a
- * page short of the whole would undercount. Answers `list` itself, ready only once whole.
- */
-function useWhole<R>(list: PagedHold<R>): PagedHold<R> {
-	const { run, pending } = useAction();
-	const ready = list.kind === "ready" ? list : undefined;
-	useEffect(() => {
-		// One page at a time: the next once the last is in (`more` answers when its rows are).
-		if (ready?.moreAfter && !pending) void run((ctx) => ready.more(ctx));
-	}, [ready, pending, run]);
-	return ready?.moreAfter ? LOADING : list;
-}
-
-const LOADING = { kind: "loading" } as const;
-
-/**
  * A card: a link to the session the person was last on there (as the rail's switch keeps it), else its newest
  * session, else the area itself (Pi for All), in Coding; its colour, what is below it, their statuses, its terminals.
  */
@@ -190,7 +175,7 @@ function AreaCard({ card }: { readonly card: Card }) {
 	const href = open === undefined ? undefined : links.href({ kind: "workspace", workspace: open }, IN_CODING);
 	return (
 		<a
-			className={`${styles.card} ${card.color === undefined ? "" : styles[card.color]}`}
+			className={`${styles.card} ${card.color === undefined ? "" : colors[card.color]}`}
 			data-vantuh-area-card={card.key}
 			href={href}
 		>
