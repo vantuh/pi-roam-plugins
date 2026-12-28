@@ -1,5 +1,6 @@
 // The composer's mic in a browser, with a tone for a voice and a stand-in for the transcriber: its words wait in the
-// field until "Send by itself" is on, then they go as the message, and while the agent works as send-modes says.
+// field until "Send by itself" is on, then they go as the message, and while the agent works as send-modes says. The
+// screen stays on while it records.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -80,13 +81,19 @@ createInterface({ input: process.stdin }).on("line", (line) =>
 				tone.start();
 				return out.stream;
 			})`);
+			await p.browser.evaluate(`void (navigator.wakeLock.request = async () => {
+				window.screenLocks = (window.screenLocks ?? 0) + 1;
+				return { release: async () => void window.screenLocks-- };
+			})`);
 		};
 		const dictate = async () => {
 			await p.browser.click(`${MIC} button`);
 			await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "recording"`);
+			assert.equal(await p.browser.evaluate("window.screenLocks"), 1, "the screen stays on while it records");
 			await new Promise((resolve) => setTimeout(resolve, 1200));
 			await p.browser.click(`${MIC} button`);
 			await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "idle"`);
+			assert.equal(await p.browser.evaluate("window.screenLocks"), 0, "and may go off again after");
 		};
 
 		await chat();

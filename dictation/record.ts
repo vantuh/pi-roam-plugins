@@ -25,6 +25,27 @@ export function microphone(): Promise<MediaStream> {
 	});
 }
 
+/**
+ * Keeps the screen on until the answer is called: a phone that locks ends the recording. The browser lets go whenever the
+ * page is hidden, so it is asked again when the page is back; one that refuses (a low battery) locks as ever.
+ */
+export function keepScreenOn(): () => void {
+	const over = new AbortController();
+	let lock: WakeLockSentinel | undefined;
+	const ask = async () => {
+		if (document.visibilityState !== "visible") return;
+		const got = await navigator.wakeLock?.request("screen").catch(() => undefined);
+		if (over.signal.aborted) void got?.release();
+		else lock = got;
+	};
+	document.addEventListener("visibilitychange", () => void ask(), { signal: over.signal });
+	void ask();
+	return () => {
+		over.abort();
+		void lock?.release();
+	};
+}
+
 /** What the recorder heard, as 16 kHz mono 16-bit samples; `undefined` when shorter than a word. */
 export async function toPcm(blob: Blob): Promise<Int16Array | undefined> {
 	const context = new AudioContext();

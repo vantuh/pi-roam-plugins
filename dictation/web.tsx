@@ -34,7 +34,7 @@ import { messages } from "./messages.ts";
 import { MicIcon } from "./mic-icon.tsx";
 import { ModelsSheet } from "./models-sheet.tsx";
 import { dictationPlugin } from "./plugin.ts";
-import { beep, microphone, partsOf, recorderType, supportsRecording, toPcm } from "./record.ts";
+import { beep, keepScreenOn, microphone, partsOf, recorderType, supportsRecording, toPcm } from "./record.ts";
 
 export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "controls", part: dictationPlugin.id("mic"), component: ComposerMic });
@@ -108,6 +108,7 @@ function Mic({ insert, focus, send }: MicProps) {
 	const recorder = useRef<MediaRecorder | null>(null);
 	const stream = useRef<MediaStream | null>(null);
 	const chunks = useRef<Blob[]>([]);
+	const letScreenOff = useRef<(() => void) | undefined>(undefined);
 	const { overlap } = useAction(dictation);
 	// The field's handlers of the moment: a take that ends after a re-render writes to the field as it is now.
 	const live = useRef({ insert, focus, send, language, model, autoSend });
@@ -119,9 +120,11 @@ function Mic({ insert, focus, send }: MicProps) {
 		return () => clearTimeout(timer);
 	}, [notice]);
 
-	const stopTracks = () => {
+	const endCapture = () => {
 		for (const track of stream.current?.getTracks() ?? []) track.stop();
 		stream.current = null;
+		letScreenOff.current?.();
+		letScreenOff.current = undefined;
 	};
 
 	// Leaving drops a take in flight: nothing comes back to a mic that is gone.
@@ -134,7 +137,7 @@ function Mic({ insert, focus, send }: MicProps) {
 				current.onstop = null;
 				current.stop();
 			}
-			stopTracks();
+			endCapture();
 		},
 		[],
 	);
@@ -185,6 +188,7 @@ function Mic({ insert, focus, send }: MicProps) {
 			return;
 		}
 		stream.current = media;
+		letScreenOff.current = keepScreenOn();
 		chunks.current = [];
 		const type = recorderType();
 		const next = new MediaRecorder(media, type === undefined ? undefined : { mimeType: type });
@@ -192,7 +196,7 @@ function Mic({ insert, focus, send }: MicProps) {
 			if (event.data.size > 0) chunks.current.push(event.data);
 		};
 		next.onstop = () => {
-			stopTracks();
+			endCapture();
 			setMode("transcribing");
 			finish()
 				.then(() => setMode("idle"))

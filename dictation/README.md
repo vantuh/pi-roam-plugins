@@ -35,6 +35,7 @@ said by macOS's own voice, so take that row as a hint.</sub>
 
 - Press the mic to record (a rising tone), again to stop (a falling tone). It turns yellow while it transcribes, then
   the words stand at your cursor, for you to send.
+- The screen stays on while it records, so a phone doesn't lock in the middle of a long take.
 - Rather not press Send? Turn on **Send by itself** in the settings below, and stopping the mic also sends the message,
   with whatever else stands in the field. If it heard no words, or you opened another chat meanwhile, nothing is sent.
 - If something fails, the reason shows above the mic for a few seconds.
