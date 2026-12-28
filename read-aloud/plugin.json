@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.read-aloud",
+	"version": "0.1.0",
+	"title": "Read aloud",
+	"icon": "chat_bubble",
+	"description": "A speaker under each answer that reads it out in Ukrainian or English, in one of ten Supertonic voices. The voice is made on this machine; no text leaves it.",
+	"requires": ["pi.transcript", "pi.preferences"]
+}

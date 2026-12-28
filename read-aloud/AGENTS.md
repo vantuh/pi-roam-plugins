@@ -1,0 +1,20 @@
+# Building read-aloud
+
+What it does for people is in `README.md`.
+
+- **The path of a reading.** `pieces.ts` turns the answer's Markdown into pieces of whole sentences, one language each;
+  `player.ts` asks `Voice.say` for them two ahead and plays the WAVs one after the other; `speech.ts` has `pi-speech` say
+  them (`POST /speak`). One reading on a page at a time.
+- **The files** (`files.ts`) are pinned by commit, length and sha256: pi-roam-voice's `pi-speech` for the system and
+  Supertonic's voices. For a newer pi-speech take both from the same release (`executables.ts`,
+  `speech/crates/engine/src/models.rs`), then listen to it.
+- **The recognizer isn't downloaded.** `pi-speech` refuses to speak until its 740 MB recognizer is there, but checks only
+  that file's length and never reads it to speak, so a sparse file stands in for it (`UNUSED_RECOGNIZER`). Check that
+  this still holds before you pin a newer one.
+- **The licence** is accepted by a person, in the sheet of the first press (`set-up.tsx`). Nothing is downloaded before
+  that, and nothing but the files being there records it: delete them and the sheet asks again.
+- **`pi-speech` runs** from the first piece until ten minutes without one, on 127.0.0.1 with a token made at each start,
+  and ends with its input, so with the Pi. It never gets the Pi's environment.
+- **The speaker's place.** Pi Roam has no slot in the row under an answer, so this replaces `AnswerFoot` and draws the
+  built-in row with the speaker beside Quote. Another plugin that replaces `AnswerFoot` hides one of the two.
+- `test/page.test.ts` opens a browser and runs only when asked (its head says how). No test downloads the voices.

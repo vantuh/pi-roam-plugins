@@ -1,0 +1,64 @@
+/* The speaker under an answer, the line saying why a reading failed, and the sheet before the download. */
+
+.wrap {
+	position: relative;
+	display: inline-flex;
+}
+
+.loading {
+	animation: loading 1.2s ease-in-out infinite;
+}
+
+@keyframes loading {
+	50% {
+		opacity: 0.4;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.loading {
+		animation: none;
+	}
+}
+
+.notice {
+	position: absolute;
+	inset-block-end: calc(100% + 0.25rem);
+	inset-inline-start: 0;
+	z-index: 10;
+	inline-size: max-content;
+	max-inline-size: min(20rem, 70vw);
+	padding: var(--semantic-dimension-space-padding-small, 0.5rem);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-surface);
+	box-shadow: var(--semantic-shadow-popup);
+	color: var(--semantic-color-text-negative, var(--ctp-red, #d20f39));
+	font: var(--semantic-typography-ui-tertiary);
+	white-space: normal;
+}
+
+/* In a settings row the sample's speaker stands at the row's end: its line opens towards the row. */
+[data-vantuh-read-aloud-sample] .notice {
+	inset-inline: auto 0;
+}
+
+.setUp {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.uses {
+	margin: 0;
+	padding-inline-start: 1.25rem;
+	font: var(--semantic-typography-ui-secondary, inherit);
+}
+
+.acts {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	margin-block-start: 0.25rem;
+}

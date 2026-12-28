@@ -7,9 +7,14 @@ them say so at their top or beside the code.
 | --- | --- | --- |
 | [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi) | Copyright (c) 2026 Oleg Mayhopar | `limits` (the rings) |
 | [Pi Pocket](https://github.com/TannerMidd/pi-pocket) | Copyright (c) 2026 Tanner Middleton | `dictation` (recording), `limits` (the readers) |
+| [pi-roam-voice](https://github.com/badlogic/pi-roam-voice) | Copyright (c) 2026 Mario Zechner | `read-aloud` (its speech server, downloaded unchanged; how it is started and checked; the list of files; the licence's summary) |
 | [pi-web-access](https://github.com/nicobailon/pi-web-access) | Copyright (c) 2025 Nico Bailon | `web-search` |
 | [Strata](https://github.com/Niko1221/Strata) | Copyright (c) 2026 Niko1221 and the Strata contributors | `web-search` |
-| [Ultimate](https://github.com/HazAT/ultimate) | Copyright (c) 2026 Daniel Griesser | `attention`, `projects` (colours), `theme` (the composer's light) |
+| [Ultimate](https://github.com/HazAT/ultimate) | Copyright (c) 2026 Daniel Griesser | `attention`, `projects` (colours), `read-aloud` (what of an answer is read, one reading at a time), `theme` (the composer's light) |
+
+`read-aloud` also downloads, once a person accepts it, the voices of
+[Supertonic 3](https://huggingface.co/Supertone/supertonic-3), © Supertone Inc., under the BigScience Open RAIL-M License
+with its use restrictions. They are not part of this repository.
 
 ## MIT License
 

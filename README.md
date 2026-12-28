@@ -25,7 +25,7 @@ like to work.
 - **The phone counts too.** I leave the desk while agents work, so the board fits a phone and a notification tells me
   when they are done.
 - **People and agents share the work.** The kanban board is one board for both, not a copy for each.
-- **My data stays mine.** Dictation runs on my machine, and sign-in tokens never reach the page.
+- **My data stays mine.** Dictation and reading aloud run on my machine, and sign-in tokens never reach the page.
 - **Earn your place.** What I don't use gets deleted. Tags and a simpler task list were here once; they are gone.
 
 ## Plugins
@@ -62,6 +62,7 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | [kanban](kanban/) | A board per project that you and its agents share |
 | [send-modes](send-modes/) | Steer, queue or interrupt while the agent works |
 | [dictation](dictation/) | Speak instead of typing, transcribed on your machine |
+| [read-aloud](read-aloud/) | Reads an answer to you in Ukrainian or English, voiced on your machine |
 | [branch](branch/) | Shows, switches and creates git branches from the composer |
 | [web-search](web-search/) | Gives agents `web_search` and `web_fetch`, no account needed |
 | [bash-timeout](bash-timeout/) | Stops an agent's command that hangs |
@@ -107,8 +108,9 @@ can read, [push](push/) an https address for phones. Their READMEs say what.
 
 Some of these I brought over from an older project of mine. Other ideas and some code come from
 [Ultimate](https://github.com/HazAT/ultimate), [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi),
-[Pi Pocket](https://github.com/TannerMidd/pi-pocket), [Strata](https://github.com/Niko1221/Strata) and
-[pi-web-access](https://github.com/nicobailon/pi-web-access).
+[Pi Pocket](https://github.com/TannerMidd/pi-pocket), [Strata](https://github.com/Niko1221/Strata),
+[pi-web-access](https://github.com/nicobailon/pi-web-access) and
+[pi-roam-voice](https://github.com/badlogic/pi-roam-voice).
 
 ## License
 
