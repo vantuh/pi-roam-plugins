@@ -1,0 +1,120 @@
+# pi-roam-plugins
+
+My personal plugins for [Pi Roam](https://pi.dev). I build them for myself, so they follow my taste and change when
+it does. Install them, take one apart, or just borrow an idea.
+
+![A session in Pi Roam with these plugins: areas and coloured projects in the sidebar, the Catppuccin theme, the git branch and the context under the composer](docs/session.png)
+
+<sub>Made-up projects and a demo model; everything else is what the plugins look like.</sub>
+
+## How I want Pi to feel
+
+Pi Roam is already good. These plugins don't try to turn it into something else: they move it a few steps towards how I
+like to work.
+
+- **One plugin, one job.** Each does a single thing and can be turned off alone. A second job is a second plugin.
+- **Go with Pi, not against it.** Use its own components, slots and permissions first, and draw around what is there
+  instead of replacing it. If Pi already does it, I don't write it again. Turn a plugin off and Pi's own behaviour is
+  back.
+- **Quiet by default.** The screen shows what I need now and nothing else. No decoration without a reason: a colour
+  tells projects apart or says how something is doing, and amber means only "this waits for you".
+- **Say it once, where I look.** Which session needs me, how much of a limit is left, which branch I'm on: visible at a
+  glance, details one press away.
+- **Hands on the keyboard.** The places I go most (sessions, terminal, changes) have a command I can bind to a key, and
+  a way straight back to the chat.
+- **The phone counts too.** I leave the desk while agents work, so the board fits a phone and a notification tells me
+  when they are done.
+- **People and agents share the work.** The kanban board is one board for both, not a copy for each.
+- **My data stays mine.** Dictation runs on my machine, and sign-in tokens never reach the page.
+- **Earn your place.** What I don't use gets deleted. Tags and a simpler task list were here once; they are gone.
+
+## Plugins
+
+Every plugin has a README with what it does, how it works and where its limits are.
+
+### Look
+
+| Plugin | What it does |
+| --- | --- |
+| [theme](theme/) | Catppuccin Mocha and Latte, square corners, calm type |
+| [footer](footer/) | Puts the row under the composer in order and hides the cost |
+| [side-diff](side-diff/) | Shows an agent's edits side by side |
+| [no-share](no-share/) | Hides Share and Invite, for a Pi used alone |
+
+### Finding your way
+
+| Plugin | What it does |
+| --- | --- |
+| [projects](projects/) | Areas such as Work and Personal, a colour for each project, a dashboard |
+| [attention](attention/) | Sorts sessions by who needs you and says why; off until you turn it on |
+| [unread](unread/) | Marks a new session's first answer as unread too |
+| [auto-session-name](auto-session-name/) | Names a session by what it was about |
+| [panes-as-tabs](panes-as-tabs/) | Opens Terminals, Steps and Changes as full-width tabs |
+| [rail-keys](rail-keys/) | Steps through the sidebar's sessions with the arrow keys |
+| [terminal-keys](terminal-keys/) | One command into the terminal and back |
+| [changes-key](changes-key/) | One command into the changes and back |
+
+### Working with agents
+
+| Plugin | What it does |
+| --- | --- |
+| [kanban](kanban/) | A board per project that you and its agents share |
+| [send-modes](send-modes/) | Steer, queue or interrupt while the agent works |
+| [dictation](dictation/) | Speak instead of typing, transcribed on your machine |
+| [branch](branch/) | Shows, switches and creates git branches from the composer |
+| [web-search](web-search/) | Gives agents `web_search` and `web_fetch`, no account needed |
+| [bash-timeout](bash-timeout/) | Stops an agent's command that hangs |
+| [kiro-acp](kiro-acp/) | Kiro's models as a model provider |
+
+### Knowing what goes on
+
+| Plugin | What it does |
+| --- | --- |
+| [limits](limits/) | How much of your Anthropic, OpenCode Go and Kiro limits is used |
+| [context](context/) | What fills the context window, piece by piece |
+| [speed](speed/) | Tokens per second of the last answer |
+| [finished](finished/) | A chime and a toast when a run ends |
+| [push](push/) | A push notification on your phone when a run ends |
+| [pwa-sign-in](pwa-sign-in/) | Sign in to Pi added to an iPhone's Home Screen |
+
+![The kanban board of a project: To do, In progress, Review and Done](docs/board.png)
+
+## Install
+
+You need Pi Roam 1.10 or newer, Node 26.15.1 or newer and npm. I run all this on macOS only. Plugins run on your
+machine with access to all of your Pi's data, so read the code first, as with any plugin.
+
+`kiro-acp` builds on [pi-kiro-acp](https://github.com/vantuh/pi-kiro-acp), which has to sit beside this repository. For
+the same reason installing straight from a `git:` address doesn't work yet.
+
+```sh
+git clone https://github.com/vantuh/pi-kiro-acp.git
+git clone https://github.com/vantuh/pi-roam-plugins.git
+
+cd pi-kiro-acp && npm install && npm run build
+cd ../pi-roam-plugins && npm install
+```
+
+Then in Pi: **Plugins → Add plugin**, and give it the full path of the `pi-roam-plugins` folder. All of them arrive at
+once; turn off the ones you don't want on the same page. After a `git pull`, run `npm install` again and press
+**Apply**.
+
+A few need something of their own, such as a speech model for `dictation` or key bindings for the commands: their
+READMEs say what.
+
+## Good to know
+
+- These are my tools, not a product. Things change or disappear without notice.
+- Where Pi Roam has no slot for something, a plugin reads marks on its page. A Pi Roam update can break that; mostly you
+  just get Pi's own look back until I fix it.
+
+## Thanks
+
+Many of these started in pi-durable-agent, my earlier agent app. Other ideas and some code come from
+[Ultimate](https://github.com/HazAT/ultimate), [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi),
+[Pi Pocket](https://github.com/TannerMidd/pi-pocket), [Strata](https://github.com/Niko1221/Strata) and
+[pi-web-access](https://github.com/nicobailon/pi-web-access).
+
+## License
+
+[MIT](LICENSE). What comes from the projects above keeps their notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
