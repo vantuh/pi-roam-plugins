@@ -7,7 +7,6 @@
 import {
 	type EpochMs,
 	PI_WORKSPACE,
-	RequestInbox,
 	type SelectionRow,
 	type SessionId,
 	type WorkspaceId,
@@ -20,7 +19,6 @@ import {
 	ErrorLine,
 	FolderIcon,
 	type Target,
-	useAction,
 	useHeld,
 	useLinks,
 	useMessages,
@@ -36,6 +34,7 @@ import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
 import { MachineTerminals } from "./terminals-mirror.ts";
+import { useWaiting } from "./waiting.ts";
 import { useWhole } from "./whole.ts";
 
 /** The dashboard's lists belong to the app, not a history entry. */
@@ -69,7 +68,11 @@ export function Dashboard({ path, focus }: AppProps) {
 	const level = useWorkspace(PI_WORKSPACE, CHILDREN);
 	const projects = useWhole(useSelection(AllProjects, { workspace: PI_WORKSPACE, ...SCREEN }));
 	const sessions = useWhole(useSelection(AllSessions, { workspace: PI_WORKSPACE, ...SCREEN }));
-	const waiting = useWaiting();
+	const requests = useWaiting();
+	const waiting = useMemo<Pointers>(
+		() => requests.map(({ workspace, session }) => (session === undefined ? [workspace] : [workspace, session])),
+		[requests],
+	);
 	const { pointers: terminals, readers } = useRunningTerminals();
 	useEscapeBack();
 	const areas = useMemo(
@@ -245,40 +248,6 @@ function useCodingBelowPi(pi: WorkspaceId | undefined, focus: Target | null): vo
  * it names Coding.
  */
 const IN_CODING = { kind: "app", app: CodingApp } as const;
-
-const REVISION = ["revision"] as const;
-
-/** At most this many waiting requests are read: past it, the cards undercount. */
-const WAITING_LIMIT = 100;
-
-/** The Inbox's requests waiting for the person, each as the workspaces it names (its place, its session). */
-function useWaiting(): Pointers {
-	const hold = useHeld(RequestInbox, {}, REVISION);
-	const held = hold.kind === "ready" ? hold.held : undefined;
-	const revision = held?.data.revision;
-	const { overlap } = useAction(held);
-	const [read, setRead] = useState<Pointers>(NONE);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: each revision of the Inbox is a reason to read it again
-	useEffect(() => {
-		if (held === undefined) return;
-		let active = true;
-		// Read again at each revision of the Inbox (a request raised, answered, declined).
-		void overlap((ctx) => held.plain.actionablePage({ limit: WAITING_LIMIT }, ctx)).then((reply) => {
-			if (!active || reply.kind !== "done") return;
-			setRead(
-				reply.value.rows.map((request) =>
-					request.conversation === undefined
-						? [request.workspace]
-						: [request.workspace, request.conversation.session as SessionId as WorkspaceId],
-				),
-			);
-		});
-		return () => {
-			active = false;
-		};
-	}, [held, revision, overlap]);
-	return read;
-}
 
 const NONE: Pointers = [];
 
