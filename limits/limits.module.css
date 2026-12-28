@@ -52,6 +52,12 @@
 	block-size: 1rem;
 }
 
+/* What is left of a limit is hatched, so even a narrow meter tells it from what is used. */
+.meter,
+.wideMeter {
+	--hatch: repeating-linear-gradient(135deg, var(--ctp-overlay0, currentcolor) 0 1px, transparent 1px 3px);
+}
+
 .meter {
 	display: inline-flex;
 	align-self: center;
@@ -61,6 +67,7 @@
 	display: block;
 	inline-size: var(--semantic-dimension-size-x-large);
 	block-size: var(--semantic-dimension-size-xxx-small);
+	background: var(--hatch);
 }
 
 .track > span {
@@ -78,7 +85,7 @@
 	display: block;
 	inline-size: 100%;
 	block-size: 6px;
-	background: var(--ctp-surface0, var(--semantic-color-background-fill-secondary));
+	background: var(--hatch);
 }
 
 .wideTrack > span {

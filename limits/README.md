@@ -9,7 +9,7 @@ Your settings (Usage limits, **Where they show**; a person's own preference, `va
   place portals the rings into `[data-coding-rail-foot]` and CSS `order` places them. Look and mount copied from
   Mayhopar's [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi) `limits` plugin.
 - **Composer meter**: the five-hour limit of a conversation's provider as a meter at the end of the session composer's
-  footer, after the figures (`5h ▬ 13%`, warning above 70%, negative above 90%), and every provider's windows in a
+  footer, after the figures (`5h ▬ 13%`, what is left hatched, warning above 70%, negative above 90%), and every provider's windows in a
   popover above it.
 
 The look not picked reads nothing. For the composer meter:

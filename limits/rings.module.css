@@ -141,16 +141,19 @@
 }
 
 .meter {
-	block-size: 4px;
+	block-size: 6px;
 	overflow: hidden;
-	border-radius: 2px;
-	background: color-mix(in oklab, var(--semantic-color-text-primary) 12%, transparent);
+	/* What is left is hatched, as the composer's meter. */
+	background: repeating-linear-gradient(
+		135deg,
+		var(--ctp-overlay0, var(--semantic-color-text-secondary)) 0 1px,
+		transparent 1px 3px
+	);
 }
 
 .meter > span {
 	display: block;
 	block-size: 100%;
-	border-radius: inherit;
 	background: var(--tone);
 }
 
