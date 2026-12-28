@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.follow-fix",
+	"version": "0.1.0",
+	"title": "Chat follow fix",
+	"description": "A temporary fix for a Pi Roam bug: the chat stops following a growing answer after a touchpad move that scrolls it by a few pixels or not at all.",
+	"icon": "arrow_downward",
+	"requires": ["pi.transcript"]
+}
