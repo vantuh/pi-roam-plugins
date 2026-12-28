@@ -20,6 +20,18 @@ export const messages = dictationPlugin.messages({
 		en: "English",
 		model: "Model",
 		modelLine: "A Handy whisper or parakeet GGUF on this machine.",
+		getModel: "Get a speech model",
+		getModelNote: "It is downloaded once, to the machine Pi runs on, and hears you there. One is enough.",
+		parakeet: "Parakeet Ultra",
+		parakeetLine:
+			"Faster, and more accurate for plain Ukrainian or English. Writes English terms inside Ukrainian as they sound. By Moondream, made from NVIDIA's Parakeet. CC BY 4.0.",
+		whisper: "Whisper large-v3-turbo",
+		whisperLine:
+			"Slower, about half a second a phrase. Better at English terms inside Ukrainian, such as React or pull request. By OpenAI. MIT.",
+		download: (megabytes: number) => `Download ${megabytes} MB`,
+		downloading: (name: string) => `Downloading ${name}`,
+		again: "Try again",
+		here: "Here",
 		autoSend: "Send by itself",
 		autoSendLine: "In a chat, stopping the mic also sends the message.",
 		firstFound: "The first one found",

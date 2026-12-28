@@ -7,7 +7,8 @@ English. The voice is made on your own machine, so no text goes to a speech serv
 
 - Press the speaker under an answer to hear it, again to stop. One answer is read at a time. Leaving the chat stops it.
 - **The first press asks before it downloads anything:** 400 MB of voices, once, under a licence you accept there. The
-  download goes on with the sheet closed; press the speaker again when it is done.
+  download goes on with the sheet closed, and after a break in the connection where it stopped. Press the speaker again
+  when it is done.
 - Code blocks and tables are left out. A link is read by its words, a bare address as "link".
 - **Your settings → Preferences → Read aloud** has the language, the speed, one of ten voices and a speaker that plays a
   sample of them. Detect, the default, reads each sentence in its own language. The speed is a slider

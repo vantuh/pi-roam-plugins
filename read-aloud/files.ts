@@ -2,13 +2,7 @@
 // its speech server `pi-speech` as its CI built it (`executables.ts`) and the voices it reads
 // (`speech/crates/engine/src/models.rs`). Each file is used only with the length and the sha256 written here.
 
-/** A file to download: its place in the plugin's folder, where from, its length and its content's sha256 in hex. */
-export type Download = {
-	readonly path: string;
-	readonly url: string;
-	readonly size: number;
-	readonly sha256: string;
-};
+import type { Download } from "./download.ts";
 
 /** Supertonic 3's commit on Hugging Face. */
 const VOICES = "https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323";

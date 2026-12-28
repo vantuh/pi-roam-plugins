@@ -95,8 +95,8 @@ off the ones you don't want on the same page.
 To change them, clone the repository, run `npm install` in it and add its full path instead. After a `git pull`, run
 `npm install` again and press **Apply**.
 
-A few need something of their own first: [dictation](dictation/) a speech model, [limits](limits/) a sign-in it
-can read, [push](push/) an https address for phones. Their READMEs say what.
+A few need something of their own first: [dictation](dictation/) a speech model, which it offers to download,
+[limits](limits/) a sign-in it can read, [push](push/) an https address for phones. Their READMEs say what.
 
 ## Good to know
 

@@ -5,15 +5,11 @@ speech service.
 
 ## What it needs
 
-- **A speech model on the machine Pi runs on.** The plugin doesn't download one. It looks for a whisper or parakeet
-  model of [Handy](https://handy.computer) in Hugging Face's cache, `~/.cache/huggingface/hub`. Hugging Face's own
-  `hf` tool puts one there:
-
-  ```sh
-  hf download handy-computer/whisper-large-v3-turbo-gguf whisper-large-v3-turbo-Q8_0.gguf
-  ```
-
-  Without one the mic is there, but a dictation ends in an error.
+- **A speech model on the machine Pi runs on.** Press the mic: without a model it offers two to download, 740 and
+  886 MB. **Your settings → Preferences → Dictation → Get a speech model** has them too. The download goes on with the
+  sheet closed, and after a break in the connection where it stopped.
+  - They go into Hugging Face's cache, `~/.cache/huggingface/hub`. Any whisper or parakeet model of
+    [Handy](https://handy.computer) already there works as well, whether Handy or the `hf` tool brought it.
 - **A page at an https address or on localhost**, or the browser gives no microphone.
 - **You are the Pi's owner.** Nobody else sees the mic.
 

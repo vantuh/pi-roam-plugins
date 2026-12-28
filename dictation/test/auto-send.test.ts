@@ -7,7 +7,6 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, it } from "node:test";
-import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -22,9 +21,8 @@ import {
 	testModelProvider,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
+import { repositoryOf } from "../../attention/test/repository.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const SEND_MODES = fileURLToPath(new URL("../../send-modes/", import.meta.url));
 const FIELD = "[data-composer-field] [data-message]";
 const MIC = "[data-composer-field] [data-vantuh-dictation]";
 /** A run that goes on until the test ends. */
@@ -55,10 +53,9 @@ createInterface({ input: process.stdin }).on("line", (line) =>
 	process.env.SHELL = script("shell", `#!/bin/sh\necho "${node}"\n`);
 	process.env.HOME = home;
 
-	const p = await openPage(
-		{ plugins: [ROOT, SEND_MODES, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP },
-		context,
-	);
+	// Dictation takes its models' download from read-aloud.
+	const repository = await repositoryOf("dictation", "read-aloud", "send-modes");
+	const p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP }, context);
 	try {
 		const things = await thingsStore(p.server.host, context);
 		const by = { kind: "person", person: p.as.person } as const;
@@ -121,5 +118,6 @@ createInterface({ input: process.stdin }).on("line", (line) =>
 		assert.deepEqual(p.browser.errors, []);
 	} finally {
 		await p.close(context);
+		await repository.remove();
 	}
 });

@@ -43,3 +43,13 @@
 	font: var(--semantic-typography-ui-tertiary);
 	white-space: normal;
 }
+
+/* How far a model's download is, in the row's end. */
+.progress {
+	display: grid;
+	grid-template-columns: 6rem 2.5rem;
+	align-items: center;
+	gap: 0.5rem;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}

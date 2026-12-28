@@ -2,14 +2,14 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { access, mkdtemp, readdir, rm } from "node:fs/promises";
+import { access, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, it } from "node:test";
 import type { VoiceStatus } from "../contract.ts";
-import type { Download } from "../files.ts";
+import type { Download } from "../download.ts";
 import { Speech } from "../speech.ts";
 
 /** Says back what it was asked with, its process and its environment, in place of a WAV; ends with its input. */
@@ -26,12 +26,20 @@ process.stdin.resume().on("end", () => process.exit(0));
 `;
 
 const FILES: Record<string, string> = { "/server": STAND_IN, "/voice": "a voice" };
+const BREAKS = "a voice in two halves";
 let web: Server;
 let origin: string;
 const folders: string[] = [];
 
 before(async () => {
 	web = createServer((request, response) => {
+		if (request.url === "/breaks") {
+			// Half of it, then the line goes dead; the rest to whoever asks for it.
+			const from = /^bytes=(\d+)-$/.exec(request.headers.range ?? "")?.[1];
+			if (from !== undefined) response.writeHead(206).end(BREAKS.slice(Number(from)));
+			else response.writeHead(200).write(BREAKS.slice(0, 9), () => setTimeout(() => response.destroy(), 50));
+			return;
+		}
 		const file = FILES[request.url ?? ""];
 		if (file === undefined) response.writeHead(404).end();
 		else response.end(file);
@@ -96,5 +104,13 @@ it("keeps no file that isn't the one expected, and says why", async () => {
 	assert.deepEqual(await readdir(join(folder, "models")), []);
 	await speech.look();
 	assert.equal(told.at(-1)?.phase, "missing");
+	await speech.close();
+});
+
+it("goes on with a download where the connection broke", async () => {
+	const { folder, told, speech } = await speechOf(file("/breaks", "models/voice", BREAKS));
+	await speech.setUp();
+	assert.equal(told.at(-1)?.phase, "ready");
+	assert.equal(await readFile(join(folder, "models/voice"), "utf8"), BREAKS);
 	await speech.close();
 });

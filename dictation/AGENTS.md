@@ -8,6 +8,10 @@ What it does for people is in `README.md`.
 - **The transcriber** (`transcriber.mjs`) is a process under the machine's own Node, found through the login shell: Pi's
   own Node refuses native modules signed by others, and [transcribe-cpp](https://www.npmjs.com/package/transcribe-cpp)
   is one. It ends after ten minutes without a dictation; the next one starts it again.
+- **The download** (`models.ts`) brings one of two models, pinned by commit, length and sha256, to its place in that
+  cache. It runs in an object held from the plugin's start, so it outlives the page. `fetchFile` is read-aloud's
+  (`../read-aloud/download.ts`): dictation builds only beside it, so the browser tests load both as a repository
+  (`repositoryOf`).
 - **The models** are `*.gguf` files in the cache's `models--handy-computer--whisper-*` and `--parakeet-*` repositories.
   With none picked, the first found is used: the `large-v3-turbo` `Q8_0` first, then the other turbos, then the rest.
 - **The mic in other plugins.** `DictationMic` (`contract.web.ts`) is the same mic as a component token: a plugin here

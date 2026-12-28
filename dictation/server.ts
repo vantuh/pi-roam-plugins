@@ -6,16 +6,16 @@
 
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readdirSync, statSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { pluginFile } from "@earendil-works/chord/plugins";
 import { defineFacet, invalid } from "@earendil-works/pi-roam/v1";
 import { admitOwner } from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
-import { AutoSend, ChosenModel, Dictation, type Language, type ModelChoice, RATE, SpokenLanguage } from "./contract.ts";
+import { AutoSend, ChosenModel, Dictation, type Language, RATE, SpokenLanguage } from "./contract.ts";
+import { Models, modelPaths, serveModels } from "./models.ts";
 import { findProgram } from "./programs.ts";
 
 /** A take nobody finishes is dropped after this long. */
@@ -26,17 +26,15 @@ const MAX_BYTES = 32 * 1024 * 1024;
 const MIN_BYTES = RATE;
 /** The model goes after this long without a dictation (it holds about 900 MB with Metal). */
 const IDLE_MS = 10 * 60_000;
-/** Where Handy keeps the GGUFs it downloaded. */
-const HUB = join(homedir(), ".cache", "huggingface", "hub");
-/** The Handy families offered, by the prefix Handy's cache gives their repositories. */
-const REPOS = ["whisper-", "parakeet-"].map((family) => `models--handy-computer--${family}`);
 
 export default defineFacet((host, self) => {
 	self.contribute(Preferences, [SpokenLanguage, ChosenModel, AutoSend]);
+	serveModels(host);
 	host.serve(
 		Dictation,
 		(_params, _principal, _admitted, self) => {
 			const parts = new Parts();
+			const models = self.get(Models, {});
 			const transcriber = self.open(
 				async () => new Transcriber(),
 				(value) => value.dispose(),
@@ -57,7 +55,10 @@ export default defineFacet((host, self) => {
 					if (pcm.length < MIN_BYTES) throw invalid("args", "dictation: too short to transcribe");
 					return { text: await transcriber.value.transcribe(pcm, modelPath(model), language) };
 				},
-				models: async () => models(),
+				models: self.derive([models.models], ([now]) => now),
+				offers: self.derive([models.offers], ([now]) => now),
+				look: (ctx) => models.look(ctx),
+				download: ({ id }, ctx) => models.download({ id }, ctx),
 			};
 		},
 		{ admit: admitOwner },
@@ -66,52 +67,14 @@ export default defineFacet((host, self) => {
 
 /** The model to load: the person's, else the first found. */
 function modelPath(chosen: string | null | undefined): string {
-	const path = chosen ?? candidates()[0];
+	const path = chosen ?? modelPaths()[0];
 	if (path === undefined)
 		throw invalid(
 			"args",
-			"dictation: no Handy whisper or parakeet GGUF under ~/.cache/huggingface/hub. Download one with Handy.",
+			"dictation: no speech model on this machine. Download one in Your settings → Preferences → Dictation.",
 		);
-	if (!candidates().includes(path)) throw invalid("args", `dictation: no model at ${path}`);
+	if (!modelPaths().includes(path)) throw invalid("args", `dictation: no model at ${path}`);
 	return path;
-}
-
-/** The names in a folder; none where it isn't there. */
-function names(dir: string): string[] {
-	try {
-		return readdirSync(dir);
-	} catch {
-		return [];
-	}
-}
-
-/** Every whisper or parakeet GGUF Handy downloaded: the Q8_0 large-v3-turbo first, the rest of the turbos, then others. */
-function candidates(): string[] {
-	const found: string[] = [];
-	for (const repo of names(HUB).filter((name) => REPOS.some((prefix) => name.startsWith(prefix)))) {
-		const snapshots = join(HUB, repo, "snapshots");
-		for (const revision of names(snapshots)) {
-			const dir = join(snapshots, revision);
-			for (const file of names(dir)) if (file.endsWith(".gguf")) found.push(join(dir, file));
-		}
-	}
-	const turbo = found.filter((path) => path.includes("large-v3-turbo"));
-	const best = turbo.find((path) => path.includes("Q8_0"));
-	return [
-		...(best === undefined ? [] : [best]),
-		...turbo.filter((path) => path !== best),
-		...found.filter((path) => !path.includes("large-v3-turbo")),
-	];
-}
-
-function models(): ModelChoice[] {
-	return candidates().flatMap((path) => {
-		try {
-			return [{ path, name: basename(path), megabytes: Math.round(statSync(path).size / (1024 * 1024)) }];
-		} catch {
-			return [];
-		}
-	});
 }
 
 /** The parts of the recordings in flight. */

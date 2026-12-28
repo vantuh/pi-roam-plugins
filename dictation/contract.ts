@@ -1,5 +1,5 @@
 // `Dictation {}` on the server, for the Pi's owners: a recording sent in parts, then transcribed whole on this machine;
-// the models to choose from. And the person's three preferences: the language said, the model, and whether a dictation
+// the models to choose from and to download. And the person's three preferences: the language said, the model, and whether a dictation
 // is sent by itself. Data only.
 
 import {
@@ -36,13 +36,27 @@ export type Language = Static<typeof Language>;
 export const ModelChoice = obj({ path: str(), name: str(), megabytes: num() });
 export type ModelChoice = Static<typeof ModelChoice>;
 
+/** The models the plugin downloads itself. */
+export const OfferId = oneOf("parakeet-ultra", "whisper-turbo");
+export type OfferId = Static<typeof OfferId>;
+
+/** One of them: `here`, whoever brought it, or how far its download is (`percent`, 0 to 100; `problem` once `failed`). */
+export const Offer = obj({
+	id: OfferId,
+	megabytes: num(),
+	phase: oneOf("missing", "downloading", "failed", "here"),
+	percent: num(),
+	problem: union([str(), nul()]),
+});
+export type Offer = Static<typeof Offer>;
+
 export const Dictation = dictationPlugin.remote("dictation", {
 	version: 1,
 	params: {},
 	hostAddress: () => Server(),
 	// Owners only (`admitOwner`): the model runs on the server's machine.
 	admission: obj({}),
-	state: {},
+	state: { models: arr(ModelChoice), offers: arr(Offer) },
 	methods: {
 		/** Loads `model` (none: the first found) now, so it is ready when the person stops speaking. */
 		warm: method(obj({ model: opt(union([str({ max: 4096 }), nul()])) })),
@@ -56,8 +70,10 @@ export const Dictation = dictationPlugin.remote("dictation", {
 			obj({ id: RecordingId, language: Language, model: opt(union([str({ max: 4096 }), nul()])) }),
 			obj({ text: str() }),
 		),
-		/** The Handy whisper and parakeet GGUFs under `~/.cache/huggingface/hub`, the preferred first. */
-		models: method(obj({}), arr(ModelChoice)),
+		/** Reads which models are there again: Handy or `hf` may have brought one. */
+		look: method(),
+		/** Downloads a model that is offered. Answers at once; `offers` tells how far it is. */
+		download: method(obj({ id: OfferId })),
 	},
 });
 

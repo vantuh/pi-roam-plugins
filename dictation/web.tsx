@@ -2,7 +2,8 @@
 // mic as `DictationMic` for other plugins' fields. A press starts recording (a rising tone; the model loads meanwhile),
 // a second stops it (a falling tone): the take is resampled to 16 kHz mono PCM, sent in parts and transcribed on the
 // server, and the words go in at the caret. A composer's mic then sends the message, if the person turned that on
-// (`AutoSend`). A failure says why above the mic for a few seconds. "Your settings" gets the language spoken, the model
+// (`AutoSend`). Without a model on the server's machine a press opens the sheet to download one (`models-sheet.tsx`). A
+// failure says why above the mic for a few seconds. "Your settings" gets the language spoken, the model
 // and that switch.
 
 import { Composer, IconButton } from "@earendil-works/elanor-react";
@@ -15,6 +16,7 @@ import {
 	useAction,
 	useHeld,
 	useMessages,
+	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
 import {
 	PreferenceChoice,
@@ -25,11 +27,12 @@ import {
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { AutoSend, ChosenModel, Dictation, type Language, type ModelChoice, SpokenLanguage } from "./contract.ts";
+import { AutoSend, ChosenModel, Dictation, type Language, SpokenLanguage } from "./contract.ts";
 import { DictationMic, type DictationMicProps } from "./contract.web.ts";
 import styles from "./dictation.module.css";
 import { messages } from "./messages.ts";
 import { MicIcon } from "./mic-icon.tsx";
+import { ModelsSheet } from "./models-sheet.tsx";
 import { dictationPlugin } from "./plugin.ts";
 import { beep, microphone, partsOf, recorderType, supportsRecording, toPcm } from "./record.ts";
 
@@ -60,7 +63,8 @@ export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 });
 
-const NO_READ = [] as const;
+const MODELS = ["models"] as const;
+const MODELS_AND_OFFERS = ["models", "offers"] as const;
 
 /** A warm-up that answers sooner than this found the model loaded: saying so would only flicker. */
 const LOADING_SHOWN_AFTER_MS = 300;
@@ -91,8 +95,10 @@ type MicProps = DictationMicProps & {
 /** The mic; nothing for anyone but an owner. */
 function Mic({ insert, focus, send }: MicProps) {
 	const { t } = useMessages(messages);
-	const hold = useHeld(Dictation, {}, NO_READ);
+	const hold = useHeld(Dictation, {}, MODELS);
 	const dictation = hold.kind === "ready" ? hold.held.plain : undefined;
+	const noModel = hold.kind === "ready" && hold.held.data.models.length === 0;
+	const [getting, setGetting] = useState(false);
 	const [language] = usePreference(SpokenLanguage);
 	const [model] = usePreference(ChosenModel);
 	const [autoSend] = usePreference(AutoSend);
@@ -209,7 +215,9 @@ function Mic({ insert, focus, send }: MicProps) {
 	};
 
 	const press = () => {
-		if (mode === "idle") void start();
+		// Nothing would hear the take: first a model.
+		if (mode === "idle" && noModel) setGetting(true);
+		else if (mode === "idle") void start();
 		else if (mode === "recording") {
 			beep(false);
 			const current = recorder.current;
@@ -249,6 +257,7 @@ function Mic({ insert, focus, send }: MicProps) {
 					{notice}
 				</span>
 			)}
+			{getting ? <ModelsSheet onClose={() => setGetting(false)} /> : null}
 		</span>
 	);
 }
@@ -272,35 +281,35 @@ function LanguageRow(named: PreferenceControlProps) {
 /** The first found, then every model on the server's machine (an owner's list; anyone else sees the default alone). */
 const FIRST = "";
 
+/** Which model hears, and the way to the ones to download while one of them isn't here. */
 function ModelRow(named: PreferenceControlProps) {
 	const [model, set] = usePreference(ChosenModel);
 	const { t } = useMessages(messages);
-	const hold = useHeld(Dictation, {}, NO_READ);
-	const dictation = hold.kind === "ready" ? hold.held.plain : undefined;
-	const [found, setFound] = useState<readonly ModelChoice[]>([]);
-	const { overlap } = useAction(dictation);
-	useEffect(() => {
-		if (dictation === undefined) return;
-		let alive = true;
-		void overlap((ctx) => dictation.models({}, ctx)).then((answer) => {
-			if (alive && answer.kind === "done") setFound(answer.value);
-		});
-		return () => {
-			alive = false;
-		};
-	}, [dictation, overlap]);
+	const hold = useHeld(Dictation, {}, MODELS_AND_OFFERS);
+	const { models: found = [], offers = [] } = hold.kind === "ready" ? hold.held.data : {};
+	const [getting, setGetting] = useState(false);
 	const options = [
 		{ value: FIRST, label: found.length === 0 ? t("noModels") : t("firstFound") },
 		...found.map((each) => ({ value: each.path, label: t("size", each.name, each.megabytes) })),
 	];
 	return (
-		<PreferenceChoice
-			data={{ "data-preference-choice": ChosenModel.name }}
-			onPick={(value, ctx) => set(value === FIRST ? null : value, ctx)}
-			options={options}
-			value={model ?? FIRST}
-			{...named}
-		/>
+		<>
+			<PreferenceChoice
+				data={{ "data-preference-choice": ChosenModel.name }}
+				onPick={(value, ctx) => set(value === FIRST ? null : value, ctx)}
+				options={options}
+				value={model ?? FIRST}
+				{...named}
+			/>
+			{offers.some(({ phase }) => phase !== "here") ? (
+				<ValueRow
+					data={{ "data-vantuh-dictation-get": "" }}
+					label={t("getModel")}
+					onChoose={() => setGetting(true)}
+				/>
+			) : null}
+			{getting ? <ModelsSheet onClose={() => setGetting(false)} /> : null}
+		</>
 	);
 }
 

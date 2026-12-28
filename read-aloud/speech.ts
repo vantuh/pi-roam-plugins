@@ -4,23 +4,19 @@
 // checks are pi-roam-voice's (`own-process.ts`).
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
-import { createWriteStream } from "node:fs";
-import { mkdir, open, rename, rm, stat } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { mkdir, open, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { Readable } from "node:stream";
-import { pipeline } from "node:stream/promises";
 import type { SpokenLanguage, VoiceName, VoiceStatus } from "./contract.ts";
-import { type Download, UNUSED_RECOGNIZER } from "./files.ts";
+import { type Download, fetchFile, reasonOf } from "./download.ts";
+import { UNUSED_RECOGNIZER } from "./files.ts";
 
 const START_MS = 30_000;
 /** A piece takes well under a second; the first one also loads the voices. */
 const SAY_MS = 60_000;
 /** The voices hold about 280 MB while they are loaded. */
 const IDLE_MS = 10 * 60_000;
-/** A download that brings nothing for this long is given up. */
-const STALLED_MS = 60_000;
 
 /** What of the Pi's environment the server gets: what a system needs, never the Pi's own secrets. */
 const PASSED = /^(TMPDIR|HOME)$/;
@@ -203,49 +199,6 @@ export class Speech {
 	}
 }
 
-/** Downloads `file` below `folder`, whole and checked or not at all; `progress` gets the bytes as they come. */
-export async function fetchFile(
-	{ path, url, size, sha256 }: Download,
-	folder: string,
-	progress: (bytes: number) => void,
-	signal: AbortSignal,
-): Promise<void> {
-	const target = join(folder, path);
-	const part = `${target}.part`;
-	await mkdir(dirname(target), { recursive: true });
-	const stalled = new AbortController();
-	const stall = () => stalled.abort(new Error("nothing came for a minute"));
-	let timer = setTimeout(stall, STALLED_MS);
-	try {
-		const reply = await fetch(url, { signal: AbortSignal.any([signal, stalled.signal]) });
-		if (!reply.ok || reply.body === null) throw new Error(`the server answered ${reply.status}`);
-		const hash = createHash("sha256");
-		let done = 0;
-		await pipeline(
-			Readable.fromWeb(reply.body as Parameters<typeof Readable.fromWeb>[0]),
-			async function* (chunks: AsyncIterable<Uint8Array>) {
-				for await (const chunk of chunks) {
-					clearTimeout(timer);
-					timer = setTimeout(stall, STALLED_MS);
-					done += chunk.byteLength;
-					if (done > size) throw new Error("it is longer than expected");
-					hash.update(chunk);
-					progress(chunk.byteLength);
-					yield chunk;
-				}
-			},
-			createWriteStream(part, { mode: path.startsWith("bin/") ? 0o755 : 0o644 }),
-		);
-		if (done !== size || hash.digest("hex") !== sha256) throw new Error("it isn't the file expected");
-		await rename(part, target);
-	} catch (error) {
-		throw new Error(`downloading ${url.slice(url.lastIndexOf("/") + 1)}: ${reasonOf(error)}`, { cause: error });
-	} finally {
-		clearTimeout(timer);
-		await rm(part, { force: true });
-	}
-}
-
 /** An empty file of `size` at `path`, which takes no room on the disk. */
 async function standIn(path: string, size: number): Promise<void> {
 	await mkdir(dirname(path), { recursive: true });
@@ -274,10 +227,3 @@ function portOf(child: ChildProcess): Promise<number> {
 
 const aborted = (signal: AbortSignal): Promise<never> =>
 	new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
-
-/** Why it failed, in a line: Node puts a connection's reason in the cause. */
-function reasonOf(error: unknown): string {
-	if (!(error instanceof Error)) return String(error);
-	const cause = error.message === "fetch failed" && error.cause instanceof Error ? error.cause.message : "";
-	return cause === "" ? error.message : `${error.message}: ${cause}`;
-}
