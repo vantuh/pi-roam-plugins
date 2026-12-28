@@ -15,6 +15,22 @@ speech service.
 
 After a first install of this repository run `npm install` in it and restart Pi.
 
+## Which model
+
+| | Parakeet Ultra | Whisper large-v3-turbo |
+| --- | --- | --- |
+| Plain Ukrainian, words wrong | **5.9%** | 7.1% |
+| A short phrase, once loaded | **0.04 s** | 0.65 s |
+| English terms inside Ukrainian | as they sound: "реект", "пол реквіст" | **mostly as they are written: "React", "pull request"** |
+| The language you pick | ignored, it tells by itself | taken as a hint |
+
+Take Parakeet, or Whisper if you mix in a lot of English terms. Neither gets every one: "git rebase" came out wrong with
+both. With both here Whisper is used until you pick another under **Model**.
+
+<sub>Measured on an Apple M4 Pro: the words on 249 recordings of
+[FLEURS](https://huggingface.co/datasets/google/fleurs) in Ukrainian, read aloud by people; the terms on only ten phrases
+said by macOS's own voice, so take that row as a hint.</sub>
+
 ## Use
 
 - Press the mic to record (a rising tone), again to stop (a falling tone). It turns yellow while it transcribes, then
