@@ -406,7 +406,8 @@ html [data-composer-field]:focus-within {
 /*
  * While the agent works, a band of light glides along the box's foot (Ultimate's, https://github.com/HazAT/ultimate).
  * Stop says that it works; it gives way to Send while something is written, and the light with it. Transform only, so
- * the compositor moves it. The clip keeps it inside the box.
+ * the compositor moves it. The band is as wide as the light and stops at the box's edges: past them it would widen what
+ * scrolls around the composer (a clip-path hides it there, but still counts).
  */
 html [data-composer-field]:has([data-composer-stop]) {
 	position: relative;
@@ -415,9 +416,9 @@ html [data-composer-field]:has([data-composer-stop]) {
 html [data-composer-field]:has([data-composer-stop])::after {
 	position: absolute;
 	inset-block-end: 0;
-	inset-inline: 0;
+	inset-inline: 30%;
 	block-size: 2px;
-	background: linear-gradient(90deg, transparent, var(--ctp-mauve), transparent) no-repeat 50% 0 / 40% 100%;
+	background: linear-gradient(90deg, transparent, var(--ctp-mauve), transparent);
 	content: "";
 	pointer-events: none;
 }
@@ -430,13 +431,11 @@ html [data-composer-field]:has([data-composer-stop])::after {
 
 @keyframes composer-glide {
 	from {
-		clip-path: inset(0 0 0 30%);
-		transform: translateX(-30%);
+		transform: translateX(-75%);
 	}
 
 	to {
-		clip-path: inset(0 30% 0 0);
-		transform: translateX(30%);
+		transform: translateX(75%);
 	}
 }
 
