@@ -4,6 +4,7 @@
 // The speed is the browser's, not the voices': asked to speak faster, Supertonic leaves words out (at 1.3 a third of short
 // sentences lost one, at 1.5 three of four).
 
+import { shortenPauses } from "./pauses.ts";
 import type { Piece } from "./pieces.ts";
 
 /** How many pieces are asked for ahead of the one that plays. */
@@ -78,7 +79,7 @@ export function read(
 		const ask = (at: number) => {
 			const piece = pieces[at];
 			if (piece === undefined || said.has(at)) return;
-			const wav = say(piece, over.signal);
+			const wav = say(piece, over.signal).then(shortenPauses);
 			// Awaited at its turn; a reading ended before that lets it fail unheard.
 			wav.catch(() => {});
 			said.set(at, wav);

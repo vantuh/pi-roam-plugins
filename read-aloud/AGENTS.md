@@ -9,6 +9,9 @@ What it does for people is in `README.md`.
   slower, keeping the pitch. Never pass the speed to `pi-speech`: Supertonic leaves words out at 1.3 and more, short
   sentences first. The element plays blob URLs, which `server.ts` adds to the page's CSP: a page opened before that needs
   a reload.
+- **The pauses are in the voices' sound,** not a wait for it: Supertonic leaves 1 to 1.5 seconds of silence between two
+  sentences, while a piece is made in a tenth of a second and two pieces ahead. `pauses.ts` cuts every silence to 0.35 s
+  before the page plays it, and the speed shortens that further. Streaming would change nothing.
 - **The files** (`files.ts`) are pinned by commit, length and sha256: pi-roam-voice's `pi-speech` for the system and
   Supertonic's voices. For a newer pi-speech take both from the same release (`executables.ts`,
   `speech/crates/engine/src/models.rs`), then listen to it.
