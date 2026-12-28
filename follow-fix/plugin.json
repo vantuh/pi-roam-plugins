@@ -3,7 +3,7 @@
 	"name": "vantuh.follow-fix",
 	"version": "0.1.0",
 	"title": "Chat follow fix",
-	"description": "A temporary fix for a Pi Roam bug: the chat stops following a growing answer after a touchpad move that scrolls it by a few pixels or not at all.",
+	"description": "A temporary fix of how Pi Roam scrolls the chat: your own send takes it to its end, and an accidental touchpad move no longer stops it from following an answer.",
 	"icon": "arrow_downward",
 	"requires": ["pi.transcript"]
 }

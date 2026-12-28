@@ -66,7 +66,7 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | [branch](branch/) | Shows, switches and creates git branches from the composer |
 | [web-search](web-search/) | Gives agents `web_search` and `web_fetch`, no account needed |
 | [bash-timeout](bash-timeout/) | Stops an agent's command that hangs |
-| [follow-fix](follow-fix/) | Keeps the chat following an answer; temporary, until Pi Roam fixes it |
+| [follow-fix](follow-fix/) | Takes the chat to its end when you send and keeps it following; temporary, until Pi Roam fixes it |
 
 ### Knowing what goes on
 

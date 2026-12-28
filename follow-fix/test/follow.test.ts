@@ -1,5 +1,6 @@
-// The chat follows its end after a wheel move that wasn't meant to leave it, and stays put after one that was.
-// The last case is Pi Roam without this plugin: once it fails, Pi Roam has fixed the bug and the plugin can go.
+// The chat follows its end after a wheel move that wasn't meant to leave it, stays put after one that was, and goes to
+// its end at a send. The last two cases are Pi Roam without this plugin: one failing means Pi Roam does that by itself
+// now, and that half of the plugin can go.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -52,16 +53,26 @@ async function open(plugins: readonly string[]): Promise<void> {
 	assert.ok((await p.browser.evaluate<number>(GAP)) < 1, "it starts at its end");
 }
 
-/**
- * Sends a message and waits until `answers` answers are there and the list is at rest. With no click: a mouse button
- * let go anywhere on the page makes a list within 4 px of its end follow again.
- */
-async function ask(answers: number): Promise<void> {
+/** Sends a message and waits until `answers` answers are there and the list is at rest. */
+async function ask(answers: number, press: () => Promise<void> = () => p.browser.enter()): Promise<void> {
 	await p.browser.settled(FIELD);
 	await p.browser.evaluate(`document.querySelector("${FIELD}").focus({ preventScroll: true })`);
 	await p.browser.call("Input.insertText", { text: "Go on" });
-	await p.browser.enter();
+	await press();
 	await p.browser.wait(`document.querySelectorAll("[data-transcript-answer-foot]").length === ${answers}`);
+	await rest();
+}
+
+/**
+ * Makes the chat longer, as an answer being written does. With no click before it: a mouse button let go anywhere on
+ * the page makes a list within 4 px of its end follow again.
+ */
+async function grow(): Promise<void> {
+	await p.browser.evaluate(`(() => {
+		const more = document.createElement("div");
+		more.style.height = "300px";
+		${LIST}.firstElementChild.append(more);
+	})()`);
 	await rest();
 }
 
@@ -82,7 +93,7 @@ for (const pixels of [1, 3])
 		await open([ROOT]);
 		await wheel(LIST, [[0, -pixels]]);
 		assert.equal(Math.round(await p.browser.evaluate<number>(GAP)), pixels, "the slip scrolled it");
-		await ask(2);
+		await grow();
 		assert.ok((await p.browser.evaluate<number>(GAP)) < 1);
 		assert.deepEqual(p.browser.errors, []);
 	});
@@ -94,7 +105,7 @@ it("follows after a wide block is scrolled sideways with a drift up", { skip: BR
 		[60, -5],
 	]);
 	assert.ok((await p.browser.evaluate<number>(`${WIDE}.scrollLeft`)) > 0, "the block scrolled");
-	await ask(2);
+	await grow();
 	assert.ok((await p.browser.evaluate<number>(GAP)) < 1);
 });
 
@@ -116,23 +127,52 @@ it("follows after a box in the chat is scrolled up to its start", { skip: BROWSE
 		[0, -20],
 	]);
 	assert.equal(await p.browser.evaluate("document.getElementById('box').scrollTop"), 0);
-	await ask(2);
+	await grow();
 	assert.ok((await p.browser.evaluate<number>(GAP)) < 1);
 });
 
 it("stays where the reader scrolled up to", { skip: BROWSER_SKIP }, async () => {
 	await open([ROOT]);
 	await wheel(LIST, [[0, -100]]);
-	await ask(2);
-	assert.ok((await p.browser.evaluate<number>(GAP)) > 200);
+	await grow();
+	assert.equal(Math.round(await p.browser.evaluate<number>(GAP)), 400);
 });
+
+it("goes to the end at a send, by Enter and by the button", { skip: BROWSER_SKIP }, async () => {
+	await open([ROOT]);
+	for (const [answers, press] of [
+		[2, () => p.browser.enter()],
+		[3, () => p.browser.click("[data-composer-send]")],
+	] as const) {
+		await wheel(LIST, [[0, -600]]);
+		assert.equal(Math.round(await p.browser.evaluate<number>(GAP)), 600);
+		await ask(answers, press);
+		assert.ok((await p.browser.evaluate<number>(GAP)) < 1);
+	}
+	assert.deepEqual(p.browser.errors, []);
+});
+
+it("stays at Enter in an empty field", { skip: BROWSER_SKIP }, async () => {
+	await open([ROOT]);
+	await wheel(LIST, [[0, -100]]);
+	await p.browser.evaluate(`document.querySelector("${FIELD}").focus({ preventScroll: true })`);
+	await p.browser.enter();
+	await rest();
+	assert.equal(Math.round(await p.browser.evaluate<number>(GAP)), 100);
+});
+
+const FIXED = "Pi Roam does this by itself now: see the README's When to delete it";
 
 it("Pi Roam alone still loses its end to a slip of 1 px", { skip: BROWSER_SKIP }, async () => {
 	await open([]);
 	await wheel(LIST, [[0, -1]]);
+	await grow();
+	assert.ok((await p.browser.evaluate<number>(GAP)) > 200, FIXED);
+});
+
+it("Pi Roam alone still stays up at a send", { skip: BROWSER_SKIP }, async () => {
+	await open([]);
+	await wheel(LIST, [[0, -100]]);
 	await ask(2);
-	assert.ok(
-		(await p.browser.evaluate<number>(GAP)) > 200,
-		"Pi Roam follows its end by itself now: check the README's cases without this plugin, then delete it",
-	);
+	assert.ok((await p.browser.evaluate<number>(GAP)) > 200, FIXED);
 });
