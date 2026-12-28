@@ -776,3 +776,45 @@ html [class*="segmented-control-module_root"] > [class*="segmented-control-modul
 	background: var(--ctp-mauve);
 	color: var(--ctp-crust);
 }
+
+/*
+ * A session's status (the rail, its header, a project's row, the dashboard) as one square in the state's colour, as
+ * everything here is square: blue for an answer not read yet, red for a failed run, and in the place of Pi's comet a
+ * mauve one that breathes while its agent works.
+ */
+html [data-session-mark]:is([data-session-mark="unread"], [data-session-mark="failed"]) > span,
+html [data-session-mark="working"]::before {
+	inline-size: 0.625rem;
+	block-size: 0.625rem;
+	border-radius: 0;
+}
+
+html [data-session-mark="working"]::before {
+	flex: none;
+	background: var(--ctp-mauve);
+	content: "";
+}
+
+html [data-session-mark][data-session-mark="working"] > span {
+	display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html [data-session-mark="working"]::before {
+		animation: working-breath 1.2s ease-in-out infinite;
+	}
+}
+
+@keyframes working-breath {
+	50% {
+		opacity: 0.35;
+	}
+}
+
+/* Still, it is a frame: so it isn't taken for a square that says something is there to read. */
+@media (prefers-reduced-motion: reduce) {
+	html [data-session-mark="working"]::before {
+		background: none;
+		box-shadow: inset 0 0 0 2px var(--ctp-mauve);
+	}
+}
