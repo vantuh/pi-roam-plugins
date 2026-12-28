@@ -2,7 +2,17 @@
 	"name": "pi-roam-plugins",
 	"version": "0.1.0",
 	"private": true,
+	"description": "Plugins for Pi Roam: kanban, projects, dictation, web search, usage limits, Catppuccin theme and more",
+	"keywords": [
+		"pi-roam-plugin",
+		"pi-roam",
+		"kanban",
+		"dictation",
+		"web-search",
+		"theme"
+	],
 	"license": "MIT",
+	"repository": "github:vantuh/pi-roam-plugins",
 	"type": "module",
 	"engines": {
 		"node": ">=26.15.1"
