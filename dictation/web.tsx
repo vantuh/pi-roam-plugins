@@ -64,7 +64,6 @@ export default defineFacet((_host, self) => {
 });
 
 const MODELS = ["models"] as const;
-const MODELS_AND_OFFERS = ["models", "offers"] as const;
 
 /** A warm-up that answers sooner than this found the model loaded: saying so would only flicker. */
 const LOADING_SHOWN_AFTER_MS = 300;
@@ -281,12 +280,12 @@ function LanguageRow(named: PreferenceControlProps) {
 /** The first found, then every model on the server's machine (an owner's list; anyone else sees the default alone). */
 const FIRST = "";
 
-/** Which model hears, and the way to the ones to download while one of them isn't here. */
+/** Which model hears, and the way to the ones to download. */
 function ModelRow(named: PreferenceControlProps) {
 	const [model, set] = usePreference(ChosenModel);
 	const { t } = useMessages(messages);
-	const hold = useHeld(Dictation, {}, MODELS_AND_OFFERS);
-	const { models: found = [], offers = [] } = hold.kind === "ready" ? hold.held.data : {};
+	const hold = useHeld(Dictation, {}, MODELS);
+	const found = hold.kind === "ready" ? hold.held.data.models : [];
 	const [getting, setGetting] = useState(false);
 	const options = [
 		{ value: FIRST, label: found.length === 0 ? t("noModels") : t("firstFound") },
@@ -301,7 +300,8 @@ function ModelRow(named: PreferenceControlProps) {
 				value={model ?? FIRST}
 				{...named}
 			/>
-			{offers.some(({ phase }) => phase !== "here") ? (
+			{/* There from the start, or it would push the rows below down as it came. */}
+			{hold.kind === "ready" || hold.kind === "loading" ? (
 				<ValueRow
 					data={{ "data-vantuh-dictation-get": "" }}
 					label={t("getModel")}
