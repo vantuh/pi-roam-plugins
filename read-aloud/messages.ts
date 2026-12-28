@@ -8,6 +8,7 @@ export const messages = readAloudPlugin.messages({
 		read: "Read aloud",
 		stop: "Stop reading",
 		failed: (why: string) => `Couldn't read it aloud: ${why}`,
+		reload: "Reload the page to hear it.",
 		empty: "There is nothing to read in it but code.",
 
 		setUpTitle: "Download the voices?",

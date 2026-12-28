@@ -12,6 +12,12 @@ const AHEAD = 2;
 /** `piece` said, as a WAV; ends early with `signal`. */
 export type Say = (piece: Piece, signal: AbortSignal) => Promise<Uint8Array>;
 
+/**
+ * The page may not play from its own memory: it was loaded before the plugin, whose permission for it (`server.ts`) a page
+ * gets only as it loads.
+ */
+export class Blocked extends Error {}
+
 type Reading = { readonly by: object; readonly audio: HTMLAudioElement; sounds: boolean; readonly end: () => void };
 
 let current: Reading | undefined;
@@ -47,7 +53,7 @@ export function read(
 	pieces: readonly Piece[],
 	speed: number,
 	say: Say,
-	failed: (why: string) => void,
+	failed: (error: unknown) => void,
 ): void {
 	current?.end();
 	const audio = new Audio();
@@ -93,7 +99,7 @@ export function read(
 	readAll().then(end, (error: unknown) => {
 		if (over.signal.aborted) return;
 		end();
-		failed(error instanceof Error ? error.message : String(error));
+		failed(error);
 	});
 }
 
@@ -105,12 +111,15 @@ async function play(audio: HTMLAudioElement, wav: Uint8Array, signal: AbortSigna
 		await new Promise<void>((resolve, reject) => {
 			const { signal: listening } = heard;
 			audio.addEventListener("ended", () => resolve(), { signal: listening });
-			audio.addEventListener("error", () => reject(new Error(audio.error?.message || "the browser can't play it")), {
-				signal: listening,
-			});
+			// Every browser plays a WAV: one it calls unsupported is one it wasn't let load.
+			audio.addEventListener("error", () => reject(new Blocked()), { signal: listening });
 			signal.addEventListener("abort", () => resolve(), { signal: listening });
 			audio.src = url;
-			audio.play().catch(reject);
+			audio
+				.play()
+				.catch((error: unknown) =>
+					reject(error instanceof DOMException && error.name === "NotSupportedError" ? new Blocked() : error),
+				);
 		});
 	} finally {
 		heard.abort();

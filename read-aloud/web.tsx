@@ -35,7 +35,7 @@ import {
 import { SpeakerIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { piecesOf } from "./pieces.ts";
-import { read, readingOf, setSpeed, stop, watchPlayer } from "./player.ts";
+import { Blocked, read, readingOf, setSpeed, stop, watchPlayer } from "./player.ts";
 import styles from "./read-aloud.module.css";
 import { SetUpSheet } from "./set-up.tsx";
 
@@ -113,7 +113,12 @@ function Speaker({ markdown }: { readonly markdown: string }) {
 				if (said.kind === "failed") throw new Error(said.error);
 				return said.value;
 			},
-			(why) => setNotice(t("failed", why)),
+			(error) =>
+				setNotice(
+					error instanceof Blocked
+						? t("reload")
+						: t("failed", error instanceof Error ? error.message : String(error)),
+				),
 		);
 	};
 
