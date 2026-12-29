@@ -526,11 +526,11 @@ html:root:root {
 		--semantic-typography-ui-primary-font-size: 16px;
 	}
 
-	html input,
-	html textarea,
-	html select,
-	html [contenteditable] {
-		font-size: max(16px, 1em) !important;
+	html:root:root input,
+	html:root:root textarea,
+	html:root:root select,
+	html:root:root [contenteditable] {
+		font-size: max(16px, 1em);
 	}
 }
 
