@@ -5,6 +5,7 @@ import { dictationPlugin } from "./plugin.ts";
 export const messages = dictationPlugin.messages({
 	en: {
 		start: "Dictate",
+		waiting: "Waiting for the microphone…",
 		stop: "Stop and transcribe",
 		transcribing: "Transcribing…",
 		loading: "Loading the dictation model…",

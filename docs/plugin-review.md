@@ -17,10 +17,8 @@ job](#more-than-one-job) · [Ideas for merging](#ideas-for-merging) · [Per plug
 
 ## What to do first
 
-By use for you against effort. The first six need no decision.
+By use for you against effort. The first five need no decision.
 
-1. **The microphone can stay on.** Press the mic twice quickly, or leave the chat right after pressing, and it records
-   with no button to stop it. Tried. About 8 lines: [dictation](#dictation).
 3. **One mistake in a small plugin takes the whole app off the screen.** Fourteen plugins stand in Pi's views without
    our own safety net. About 40 lines: [the safety net](#the-safety-net).
 4. **A side-by-side edit can open the wrong line.** Tried. About 5 lines: [side-diff](#side-diff).
@@ -89,7 +87,7 @@ For 6 to 8 our pick is only a guess at what you use.
 | [kanban](#kanban), 2876 | A board that people and agents share | **keep:** no part of it works alone |
 | [team](#team), 6238 | Hands work to other sessions and lands it after your yes | **keep whole:** decided on 2026-12-29, and nothing speaks strongly against it |
 | [send-modes](#send-modes), 294 | Steer, queue or interrupt, in sight beside Send | **keep:** Interrupt needs repair |
-| [dictation](#dictation), 1264 | Speech into text on your machine | **keep:** fix the microphone |
+| [dictation](#dictation), 1264 | Speech into text on your machine | **keep:** a failed take is lost |
 | [read-aloud](#read-aloud), 1351 | Reads an answer to you | **keep:** only its safety net is missing |
 | [branch](#branch), 644 | Shows and switches the git branch | **keep:** Pi can't switch it |
 | [web-search](#web-search), 1896 | Lets agents search the web and read pages | **keep:** Pi has neither tool |
@@ -279,11 +277,7 @@ Serious things first. Where there is no line about the README, it says what the 
 
 Pi has a place for a mic, but no speech of its own.
 
-1. `web.tsx:178-208`, **tried in a browser** with a microphone that takes 0.8 s to answer. The mic counts as recording
-   only after the browser gave the microphone. Two quick presses start two recorders, and the button stops only the
-   second. Leaving the chat in that moment starts one with no button at all. Both times the microphone stayed on. Mark
-   "starting", and look after the wait whether the mic is still there. About 8 lines.
-2. `web.tsx:154-167`, read: if sending or transcribing fails, the recording is thrown away and you have to say it all
+2. `web.tsx:182-195`, read: if sending or transcribing fails, the recording is thrown away and you have to say it all
    again. Keep it and offer "Try again". About 20 lines.
 3. `server.ts:24`, `:92`, read: a take over 32 MiB, about 17 minutes, is refused at its end and lost. Stop by itself at
    the limit, and say it in the README. About 6 lines.

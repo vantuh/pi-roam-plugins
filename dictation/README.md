@@ -35,9 +35,13 @@ said by macOS's own voice, so take that row as a hint.</sub>
 
 - Press the mic to record (a rising tone), again to stop (a falling tone). It turns yellow while it transcribes, then
   the words stand at your cursor, for you to send.
+- It is yellow too while the browser hasn't given it the microphone yet. A press then calls it off.
+- The microphone goes off when you leave the chat, and what you said is dropped. On a phone another tab over the chat
+  ends the recording as a press does, and the words wait in the field.
 - The screen stays on while it records, so a phone doesn't lock in the middle of a long take.
 - Rather not press Send? Turn on **Send by itself** in the settings below, and stopping the mic also sends the message,
-  with whatever else stands in the field. If it heard no words, or you opened another chat meanwhile, nothing is sent.
+  with whatever else stands in the field. If it heard no words, or you opened another chat or a phone's tab meanwhile,
+  nothing is sent.
 - If something fails, the reason shows above the mic for a few seconds.
 - **Your settings → Preferences → Dictation** has the language you speak (Ukrainian, English or Detect), the model and
   **Send by itself** (off by default). The language starts as Ukrainian: change it if you speak something else.
@@ -45,5 +49,6 @@ said by macOS's own voice, so take that row as a hint.</sub>
 
 ## Limits
 
+- Under a dialog, a phone's sidebar or another tab of the browser it goes on recording until you come back and press.
 - The model takes about 900 MB of memory while it is loaded. It goes ten minutes after your last dictation, so the first
   one after a pause waits for it to load.

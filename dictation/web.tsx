@@ -1,6 +1,7 @@
 // Dictation on the page: a mic beside Send in every composer (the owner's: `Dictation` admits only them), and the same
-// mic as `DictationMic` for other plugins' fields. A press starts recording (a rising tone; the model loads meanwhile),
-// a second stops it (a falling tone): the take is resampled to 16 kHz mono PCM, sent in parts and transcribed on the
+// mic as `DictationMic` for other plugins' fields. A press asks the browser for the microphone, and what it gives late is
+// recorded only if the mic still waits; then it records (a rising tone; the model loads meanwhile). A second press, or
+// another tab over the chat on a phone, stops it (a falling tone): the take is resampled to 16 kHz mono PCM, sent in parts and transcribed on the
 // server, and the words go in at the caret. A composer's mic then sends the message, if the person turned that on
 // (`AutoSend`). Without a model on the server's machine a press opens the sheet to download one (`models-sheet.tsx`). A
 // failure says why above the mic for a few seconds. "Your settings" gets the language spoken, the model
@@ -18,6 +19,7 @@ import {
 	useMessages,
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
+import { usePaneShown } from "@earendil-works/pi-roam/v1/web/layout";
 import {
 	PreferenceChoice,
 	type PreferenceControlProps,
@@ -70,7 +72,7 @@ const LOADING_SHOWN_AFTER_MS = 300;
 /** How long a failure stays said. */
 const NOTICE_MS = 6000;
 
-type Mode = "idle" | "recording" | "transcribing";
+type Mode = "idle" | "waiting" | "recording" | "transcribing";
 
 /** The composer's mic, which can also send what it wrote. */
 function ComposerMic({ insert, focus }: ComposerButtonProps) {
@@ -105,11 +107,16 @@ function Mic({ insert, focus, send }: MicProps) {
 	const [loading, setLoading] = useState(false);
 	const [notice, setNotice] = useState<string | undefined>(undefined);
 	const root = useRef<HTMLSpanElement>(null);
+	/** The press that may still have the microphone once the browser gives it; none: nobody waits for it any more. */
+	const asked = useRef<object | null>(null);
+	/** Whether another tab hid the mic since the last press to record: that take isn't sent by itself. */
+	const hidden = useRef(false);
 	const recorder = useRef<MediaRecorder | null>(null);
 	const stream = useRef<MediaStream | null>(null);
 	const chunks = useRef<Blob[]>([]);
 	const letScreenOff = useRef<(() => void) | undefined>(undefined);
 	const { overlap } = useAction(dictation);
+	const shown = usePaneShown();
 	// The field's handlers of the moment: a take that ends after a re-render writes to the field as it is now.
 	const live = useRef({ insert, focus, send, language, model, autoSend });
 	live.current = { insert, focus, send, language, model, autoSend };
@@ -131,6 +138,7 @@ function Mic({ insert, focus, send }: MicProps) {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: on unmount only.
 	useEffect(
 		() => () => {
+			asked.current = null;
 			const current = recorder.current;
 			recorder.current = null;
 			if (current !== null) {
@@ -141,6 +149,26 @@ function Mic({ insert, focus, send }: MicProps) {
 		},
 		[],
 	);
+
+	/** Ends what runs: a recording goes on to its words, a wait for the microphone is called off. */
+	const stop = () => {
+		asked.current = null;
+		const current = recorder.current;
+		recorder.current = null;
+		if (current === null) setMode((now) => (now === "waiting" ? "idle" : now));
+		else {
+			beep(false);
+			current.stop();
+		}
+	};
+
+	// A phone keeps the chat behind another tab, and its button with it: nobody could stop it there.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: as the pane hides only.
+	useEffect(() => {
+		if (shown) return;
+		hidden.current = true;
+		stop();
+	}, [shown]);
 
 	if (dictation === undefined) return null;
 
@@ -170,8 +198,8 @@ function Mic({ insert, focus, send }: MicProps) {
 		const { insert, focus, send, autoSend } = live.current;
 		// Rendered at once: the button `send` may press is disabled until the field has words.
 		flushSync(() => insert(text));
-		// Gone meanwhile (another chat opened): the message isn't sent unseen.
-		if (autoSend && send !== undefined && root.current !== null) send(root.current);
+		// Gone or hidden meanwhile (another chat or tab opened): the message isn't sent unseen.
+		if (autoSend && !hidden.current && send !== undefined && root.current !== null) send(root.current);
 		else focus();
 	};
 
@@ -180,33 +208,45 @@ function Mic({ insert, focus, send }: MicProps) {
 			setNotice(t("unsupported"));
 			return;
 		}
-		let media: MediaStream;
+		const press = {};
+		asked.current = press;
+		hidden.current = false;
+		setMode("waiting");
+		setNotice(undefined);
 		try {
-			media = await microphone();
+			const media = await microphone();
+			// Called off, or the chat left, before the browser gave it: no button would stop it.
+			if (asked.current !== press) {
+				for (const track of media.getTracks()) track.stop();
+				return;
+			}
+			stream.current = media;
+			chunks.current = [];
+			const type = recorderType();
+			const next = new MediaRecorder(media, type === undefined ? undefined : { mimeType: type });
+			next.ondataavailable = (event) => {
+				if (event.data.size > 0) chunks.current.push(event.data);
+			};
+			next.onstop = () => {
+				recorder.current = null;
+				endCapture();
+				setMode("transcribing");
+				finish()
+					.then(() => setMode("idle"))
+					.catch(fail);
+			};
+			next.start();
+			recorder.current = next;
 		} catch (error) {
+			if (asked.current !== press) return;
+			endCapture();
+			setMode("idle");
 			setNotice(t("noMic", error instanceof Error ? error.message : String(error)));
 			return;
 		}
-		stream.current = media;
 		letScreenOff.current = keepScreenOn();
-		chunks.current = [];
-		const type = recorderType();
-		const next = new MediaRecorder(media, type === undefined ? undefined : { mimeType: type });
-		next.ondataavailable = (event) => {
-			if (event.data.size > 0) chunks.current.push(event.data);
-		};
-		next.onstop = () => {
-			endCapture();
-			setMode("transcribing");
-			finish()
-				.then(() => setMode("idle"))
-				.catch(fail);
-		};
-		recorder.current = next;
-		next.start();
 		beep(true);
 		setMode("recording");
-		setNotice(undefined);
 		// The model loads while the person speaks.
 		const showing = setTimeout(() => setLoading(true), LOADING_SHOWN_AFTER_MS);
 		const wanted = live.current.model;
@@ -221,22 +261,20 @@ function Mic({ insert, focus, send }: MicProps) {
 		// Nothing would hear the take: first a model.
 		if (mode === "idle" && noModel) setGetting(true);
 		else if (mode === "idle") void start();
-		else if (mode === "recording") {
-			beep(false);
-			const current = recorder.current;
-			recorder.current = null;
-			current?.stop();
-		}
+		else stop();
 	};
 
 	const name =
 		mode === "recording"
 			? t("stop")
-			: mode === "transcribing"
-				? t("transcribing")
-				: loading
-					? t("loading")
-					: t("start");
+			: mode === "waiting"
+				? t("waiting")
+				: mode === "transcribing"
+					? t("transcribing")
+					: loading
+						? t("loading")
+						: t("start");
+	const busy = mode === "waiting" || mode === "transcribing" || loading;
 	return (
 		<span className={styles.wrap} data-vantuh-dictation={mode} ref={root}>
 			<IconButton
@@ -244,9 +282,7 @@ function Mic({ insert, focus, send }: MicProps) {
 				aria-pressed={mode === "recording"}
 				// As big as Send, Stop and Attach (Elanor gives them `density="default"`).
 				density="default"
-				className={
-					mode === "recording" ? styles.recording : mode === "transcribing" || loading ? styles.waiting : undefined
-				}
+				className={mode === "recording" ? styles.recording : busy ? styles.waiting : undefined}
 				disabled={mode === "transcribing"}
 				hierarchy="tertiary"
 				onClick={press}

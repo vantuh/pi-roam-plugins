@@ -1,13 +1,10 @@
 // The composer's mic in a browser, with a tone for a voice and a stand-in for the transcriber: its words wait in the
 // field until "Send by itself" is on, then they go as the message, and while the agent works as send-modes says. The
-// screen stays on while it records.
+// screen stays on while it records. Words said before another tab hid the chat on a phone wait too.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { after, it } from "node:test";
+import { it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -18,11 +15,13 @@ import {
 	ids,
 	openPage,
 	owner,
+	PHONE,
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
 import { repositoryOf } from "../../projects/test/repository.ts";
+import { hearsAlways } from "./transcriber.ts";
 
 const FIELD = "[data-composer-field] [data-message]";
 const MIC = "[data-composer-field] [data-vantuh-dictation]";
@@ -30,30 +29,9 @@ const MIC = "[data-composer-field] [data-vantuh-dictation]";
 const BUSY = callAnswer("codemode", { code: '// @options: {"timeout_ms": 60000}\nwhile (true) {}' });
 const SWITCH = "[data-vantuh-dictation-auto-send]";
 
-// A home with a model's name in it, and a login shell whose `node` answers every take with the same words.
-const home = mkdtempSync(join(tmpdir(), "vantuh-dictation-test-"));
-after(() => rmSync(home, { recursive: true, force: true }));
-const script = (name: string, text: string) => {
-	const path = join(home, name);
-	writeFileSync(path, text);
-	chmodSync(path, 0o755);
-	return path;
-};
+hearsAlways("Fix the login");
 
 it("sends a dictation by itself only once that is on", { skip: BROWSER_SKIP }, async () => {
-	const snapshot = join(home, ".cache/huggingface/hub/models--handy-computer--whisper-test/snapshots/1");
-	mkdirSync(snapshot, { recursive: true });
-	writeFileSync(join(snapshot, "test.gguf"), "");
-	const answers = script(
-		"answers.mjs",
-		`import { createInterface } from "node:readline";
-createInterface({ input: process.stdin }).on("line", (line) =>
-	console.log(JSON.stringify({ id: JSON.parse(line).id, text: "Fix the login" })));`,
-	);
-	const node = script("node", `#!/bin/sh\nexec "${process.execPath}" "${answers}"\n`);
-	process.env.SHELL = script("shell", `#!/bin/sh\necho "${node}"\n`);
-	process.env.HOME = home;
-
 	// Dictation takes its models' download from read-aloud.
 	const repository = await repositoryOf(["dictation", "read-aloud", "send-modes"]);
 	const p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP }, context);
@@ -70,9 +48,9 @@ createInterface({ input: process.stdin }).on("line", (line) =>
 			{ kind: SessionWorkspace.name, name: "Login", workspace: things.pi, input: { model }, by },
 			context,
 		);
-		const chat = async () => {
-			await p.open(`/at/w/${session}?app=${CodingApp}`);
-			await p.browser.settled(FIELD);
+		const chat = async (path = `/at/w/${session}`) => {
+			await p.open(`${path}?app=${CodingApp}`);
+			await p.browser.wait(`document.querySelector('${MIC}') !== null`);
 			await p.browser.evaluate(`void (navigator.mediaDevices.getUserMedia = async () => {
 				const audio = new AudioContext();
 				const tone = audio.createOscillator();
@@ -122,6 +100,23 @@ createInterface({ input: process.stdin }).on("line", (line) =>
 		await p.browser.wait(`document.querySelector('[data-vantuh-send-modes="followUp"]') !== null`);
 		await dictate();
 		await p.browser.wait(`document.body.textContent.includes("Queued (follow-up)")`);
+
+		// A phone's tab over the chat ends the take: its words wait, also for somebody who is back before they come.
+		await p.browser.size(PHONE);
+		await chat(`/w/${things.pi}/${session}/-/~side/pi.transcript.steps`);
+		const tab = (pane: string) => p.browser.click(`[data-coding-chip="${pane}"] [role="tab"]`);
+		await tab("transcript");
+		await p.browser.click(`${MIC} button`);
+		await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "recording"`);
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		await tab("side:pi.transcript.steps");
+		await tab("transcript");
+		assert.equal(
+			await p.browser.evaluate(`document.querySelector('${MIC}').dataset.vantuhDictation`),
+			"transcribing",
+		);
+		await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "idle"`);
+		assert.match(await p.browser.text(FIELD), /Fix the login/);
 		assert.deepEqual(p.browser.errors, []);
 	} finally {
 		await p.close(context);
