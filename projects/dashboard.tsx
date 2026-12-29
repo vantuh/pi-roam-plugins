@@ -11,7 +11,7 @@ import {
 	type SessionId,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import {
 	type AppProps,
@@ -28,7 +28,8 @@ import {
 import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { markOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { ALL, iconOf, LAST, useLastSession } from "./areas.tsx";
+import { ALL, areasOf, usePickedArea } from "./area-model.ts";
+import { iconOf, useLastSession } from "./areas.tsx";
 import colors from "./colors.module.css";
 import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
 import styles from "./dashboard.module.css";
@@ -75,16 +76,7 @@ export function Dashboard({ path, focus }: AppProps) {
 	);
 	const { pointers: terminals, readers } = useRunningTerminals();
 	useEscapeBack();
-	const areas = useMemo(
-		() =>
-			level.kind === "ready"
-				? level.held.data.children.rows
-						.filter((child) => child.kind === Project.name && child.presence.kind === "present")
-						// The level's order (by name), but Obsidian last, as the rail's switch.
-						.sort((a, b) => Number(LAST.test(a.name)) - Number(LAST.test(b.name)))
-				: [],
-		[level],
-	);
+	const areas = useMemo(() => (level.kind === "ready" ? areasOf(level.held.data.children.rows) : []), [level]);
 	const cards = useMemo(() => {
 		if (projects.kind !== "ready" || sessions.kind !== "ready") return undefined;
 		const parentOf = new Map<WorkspaceId, WorkspaceId>();
@@ -167,12 +159,13 @@ export function Dashboard({ path, focus }: AppProps) {
 
 /**
  * A card: a link to the session the person was last on there (as the rail's switch keeps it), else its newest
- * session, else the area itself (Pi for All), in Coding; its colour, what is below it, their statuses, its terminals.
+ * session, else the area itself (Pi for All), in Coding, the rail kept to the card's area; its colour, what is below it, their statuses, its terminals.
  */
 function AreaCard({ card }: { readonly card: Card }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const last = useLastSession(card.key);
+	const [, pick] = usePickedArea();
 	const Icon = card.icon;
 	const open = last ?? card.latest ?? card.home;
 	const href = open === undefined ? undefined : links.href({ kind: "workspace", workspace: open }, IN_CODING);
@@ -181,6 +174,7 @@ function AreaCard({ card }: { readonly card: Card }) {
 			className={`${styles.card} ${card.color === undefined ? "" : colors[card.color]}`}
 			data-vantuh-area-card={card.key}
 			href={href}
+			onClick={() => pick(card.key)}
 		>
 			<div className={styles.head}>
 				<span className={styles.icon}>

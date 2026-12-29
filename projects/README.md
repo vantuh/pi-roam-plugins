@@ -10,16 +10,17 @@ them at a glance.
 ## Areas
 
 An area is a project right below Pi that holds other projects. The switch under Search has **All** and one button per
-area. A press opens the session you were last on there, and the sidebar, Pinned and **+ New** all keep to that area.
+area. A press on an area opens the session you were last on there, and the sidebar, Pinned, Archive and **+ New** keep to
+it. **All** shows everything, and stays until you pick an area again.
 
-To set them up:
+To set them up, make a project for each area (Work, Personal, whatever you need) and move your projects into them with
+**Move…**.
 
-1. Make a project for each area: Work, Personal, whatever you need.
-2. Move your projects into them with **Move…**.
-3. In each area's Settings, set **Opens with** to **Coding**.
-4. In Global's Settings, set **Opens with** to **Projects**.
+The filter is this plugin's alone: turn it off, and the sidebar shows everything again. Earlier versions asked you to
+change **Opens with**, and Pi keeps that setting without the plugin too: the sidebar then narrows to an area as soon as you
+open a session in it. Set **Opens with** back to **Default** in each area's Settings, and to **Coding** in Global's.
 
-Until then the switch has only its **All** button. An area's icon goes by its name: a briefcase for work, a home for
+An area's icon goes by its name: a briefcase for work, a home for
 personal, a brain for research or Obsidian, else a folder.
 
 ## Colours
@@ -46,7 +47,7 @@ Start app**).
 
 - Areas stand in the order you made them, one named Obsidian last.
 - On a touch screen the sidebar has Pi's arrow in the tile's place, so no letters or colour there.
-- With the sidebar collapsed there is no switch.
+- With the sidebar collapsed there is no switch, and its **+** starts a session in Global.
 - Terminals are counted on the machines available in all of Pi, not on one added to a single project.
 - With many hundreds of sessions the dashboard takes a moment to show.
 - The first 100 waiting questions are counted.

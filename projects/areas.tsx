@@ -1,19 +1,16 @@
-// The areas switch at the top of the coding rail: one press opens a top-level place as the rail's root. An area is a
-// project right below Pi whose own Opens with is the coding app: the coding app roots its rail at the highest place of
-// the run of places opening with it, so with Pi opening with another app, each area is a root of its own and the rail
-// shows only what is below it. All opens Pi itself in the coding app (the whole tree). Nothing here filters rows: the
-// rail's root does.
+// The areas switch at the top of the coding rail: an area is a project right below Pi, a press keeps the rail to it
+// (`area-model.ts`) and opens the session the person was last on there. All shows the whole tree and leaves the page
+// where it is.
 
 import { SegmentedControl } from "@earendil-works/elanor-react";
-import { type ChildRow, nullable, str, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
+import { nullable, str, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	AppsIcon,
 	FolderIcon,
 	HomeIcon,
 	NeurologyIcon,
-	plugin,
 	useLinks,
 	useMessages,
 	usePageSlot,
@@ -21,20 +18,19 @@ import {
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
-import { type ComponentType, useEffect, useState } from "react";
+import { type ComponentType, useEffect } from "react";
+import { ALL, areasOf, useAreaModel, usePageArea, usePickedArea, webPlugin } from "./area-model.ts";
 import styles from "./areas.module.css";
 import { messages } from "./messages.ts";
+import type { Around } from "./wrap.tsx";
 
 const IN_CODING = { kind: "app", app: CodingApp } as const;
-
-/** The area that goes last in the switch, whatever its name sorts as. */
-export const LAST = /obsidian/i;
 
 /**
  * The session the person was last on in each area (its part: the switch's value), per person on this device: a press
  * opens it, the area's start composer while there is none.
  */
-const LastSession = plugin("vantuh.projects").pageSlot<string | null>("last-session", {
+const LastSession = webPlugin.pageSlot<string | null>("last-session", {
 	initial: null,
 	stored: { version: 1, schema: nullable(str({ max: 64 })) },
 });
@@ -52,57 +48,42 @@ export function useLastSession(key: string): WorkspaceId | undefined {
 	return useWorkspace(session, NO_READ).kind === "ready" ? session : undefined;
 }
 
-/** The switch's value for the whole tree. */
-export const ALL = "all";
+/** The coding app's rail, kept to the picked area. */
+export function AreaRail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) {
+	return <BuiltIn model={useAreaModel(model)} />;
+}
 
-/**
- * The switch's value as last drawn, kept across the rail's remount: the coding app draws a new rail for a new root, so
- * a switch that mounts with another value than this one animates from it (the old item shrinking, the new one growing).
- * `undefined` on a fresh page: nothing animates.
- */
-let shown: string | undefined;
-
-/** The rail's header section: All and the areas, the rail's root pressed; nothing while Pi has no area. */
+/** The rail's header section: All and the areas, the one the rail keeps to pressed; nothing while Pi has no area. */
 export function AreaSwitch({ root, model }: { readonly root: WorkspaceId; readonly model: RailModel }) {
 	const { t } = useMessages(messages);
+	const links = useLinks();
+	const [, pick] = usePickedArea();
 	const pi = model.rootPath[0];
 	const level = model.source.useLevel(pi, pi === undefined ? [] : [pi]);
 	const value = root === pi ? ALL : root;
-	useRememberSession(root, value);
-	const [from] = useState(() => (shown === value ? undefined : shown));
-	useEffect(() => {
-		shown = value;
-	}, [value]);
-	if (pi === undefined || level.kind !== "ready") return null;
-	const places = (level.value.children ?? [])
-		.filter((child) => child.kind === Project.name && child.presence.kind === "present")
-		// The level's order (by name), but Obsidian last.
-		.sort((a, b) => Number(LAST.test(a.name)) - Number(LAST.test(b.name)));
-	if (places.length === 0) return null;
+	useFollowPage();
+	if (level.kind !== "ready") return null;
+	const areas = areasOf(level.value.children ?? []);
+	if (areas.length === 0) return null;
 	return (
 		<SegmentedControl.Root
 			aria-label={t("areas")}
 			className={styles.areas}
-			data-entering={from === undefined ? undefined : ""}
 			data-vantuh-areas=""
 			density="compact"
 			value={[value]}
 		>
-			<SwitchItem
-				home={pi}
-				icon={AppsIcon}
-				leaving={from === ALL}
-				name={t("all")}
-				pressed={value === ALL}
-				value={ALL}
-			/>
-			{places.map((place) => (
+			<SwitchItem icon={AppsIcon} name={t("all")} onPress={() => pick(ALL)} value={ALL} />
+			{areas.map(({ workspace, name }) => (
 				<AreaItem
-					key={place.workspace}
-					leaving={from === place.workspace}
-					model={model}
-					place={place}
-					pressed={value === place.workspace}
+					key={workspace}
+					name={name}
+					onPress={(last) => {
+						if (value === workspace) return;
+						pick(workspace);
+						links.open({ kind: "workspace", workspace: last ?? workspace }, IN_CODING);
+					}}
+					workspace={workspace}
 				/>
 			))}
 		</SegmentedControl.Root>
@@ -110,79 +91,57 @@ export function AreaSwitch({ root, model }: { readonly root: WorkspaceId; readon
 }
 
 /**
- * Keeps the session the page shows as the area's last (`value`'s part of `LastSession`), while it is below the rail's
- * root: the old rail stays drawn while the next address loads, and must not take the next area's session.
+ * Keeps the session the page shows as its area's last, and the picked area the one the page is in: a link from
+ * elsewhere (the Inbox, a notification) may lead into another. All stays All.
  */
-function useRememberSession(root: WorkspaceId, value: string): void {
+function useFollowPage(): void {
 	const page = usePageView();
-	const [, remember] = usePageSlot(LastSession, value);
+	const area = usePageArea();
+	const [picked, pick] = usePickedArea();
+	const [, remember] = usePageSlot(LastSession, area ?? ALL);
 	const session =
-		page.kind === "app" &&
-		page.target?.kind === "workspace" &&
-		page.path.at(-1)?.kind === SessionWorkspace.name &&
-		page.path.some((row) => row.workspace === root)
+		page.kind === "app" && page.target?.kind === "workspace" && page.path.at(-1)?.kind === SessionWorkspace.name
 			? page.target.workspace
 			: undefined;
 	useEffect(() => {
 		if (session !== undefined) remember(session);
 	}, [session, remember]);
+	useEffect(() => {
+		if (area !== undefined && picked !== ALL) pick(area);
+	}, [area, picked, pick]);
 }
 
-/** One area's item, while its own Opens with is the coding app (a project that opens with nothing is no area). */
+/** One area's item: its press gets the session last seen there. */
 function AreaItem({
-	place,
-	model,
-	leaving,
-	pressed,
+	workspace,
+	name,
+	onPress,
 }: {
-	readonly place: ChildRow;
-	readonly model: RailModel;
-	readonly leaving: boolean;
-	readonly pressed: boolean;
+	readonly workspace: WorkspaceId;
+	readonly name: string;
+	readonly onPress: (last: WorkspaceId | undefined) => void;
 }) {
-	const facts = model.source.useFacts(place.workspace);
-	if (facts.kind !== "ready") return null;
-	const opens = facts.value.opensWith;
-	if (opens?.kind !== "app" || opens.app !== CodingApp) return null;
-	return (
-		<SwitchItem
-			home={place.workspace}
-			icon={iconOf(place.name)}
-			leaving={leaving}
-			name={place.name}
-			pressed={pressed}
-			value={place.workspace}
-		/>
-	);
+	const last = useLastSession(workspace);
+	return <SwitchItem icon={iconOf(name)} name={name} onPress={() => onPress(last)} value={workspace} />;
 }
 
-/** One item: a press opens the session last seen there, else `home`; on the pressed item it does nothing. */
 function SwitchItem({
 	value,
-	home,
 	name,
 	icon: Icon,
-	pressed,
-	leaving,
+	onPress,
 }: {
 	readonly value: string;
-	readonly home: WorkspaceId;
 	readonly name: string;
 	readonly icon: ComponentType;
-	readonly pressed: boolean;
-	readonly leaving: boolean;
+	readonly onPress: () => void;
 }) {
-	const links = useLinks();
-	const last = useLastSession(value);
 	return (
 		<SegmentedControl.Item
 			aria-label={name}
 			className={styles.area}
-			data-leaving={leaving ? "" : undefined}
 			data-vantuh-area={value}
-			onClick={() => {
-				if (!pressed) links.open({ kind: "workspace", workspace: last ?? home }, IN_CODING);
-			}}
+			onClick={onPress}
 			title={name}
 			value={value}
 		>

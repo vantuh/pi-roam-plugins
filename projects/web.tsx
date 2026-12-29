@@ -1,20 +1,23 @@
 // The projects on the page: a project's row in the coding rail (its letters in its colour and its counts:
-// `project-row.tsx`, the rail's row look for the project kind), the areas switch above the rows, and the dashboard with
+// `project-row.tsx`, the rail's row look for the project kind), the areas switch above the rows with the rail kept to
+// the picked area, and the dashboard with
 // its Home tile.
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { appView, FolderIcon, homePath, pageHold, useMessages } from "@earendil-works/pi-roam/v1/web";
-import { CodingRailRows, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
+import { CodingRailRows, CodingRailSections, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
 import { useLayoutEffect } from "react";
-import { AreaSwitch } from "./areas.tsx";
+import { AREAS_PART } from "./area-model.ts";
+import { AreaRail, AreaSwitch } from "./areas.tsx";
 import { Dashboard } from "./dashboard.tsx";
 import { messages } from "./messages.ts";
 import { ProjectsApp, projectsPlugin } from "./plugin.ts";
 import { ProjectCounts, ProjectsHold, ProjectTile } from "./project-row.tsx";
+import { wrapPart } from "./wrap.tsx";
 
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
 	self.contribute(CodingRailRows, [
 		{
 			kind: Project.name,
@@ -23,9 +26,9 @@ export default defineFacet((_host, self) => {
 		},
 	]);
 	// The areas switch: below Search (order 2).
-	self.contribute(CodingRailSections, [
-		{ slot: "header", part: projectsPlugin.id("areas"), order: 3, component: AreaSwitch },
-	]);
+	self.contribute(CodingRailSections, [{ slot: "header", part: AREAS_PART, order: 3, component: AreaSwitch }]);
+	// The rail around it, drawn from the picked area.
+	wrapPart(host, projectsPlugin.id("rail"), RailView, AreaRail);
 	pageHold(self, ProjectsHold);
 	appView(self, { id: ProjectsApp, title: messages.message("app"), icon: FolderIcon, component: Dashboard });
 	homePart(self, { slot: "tile", part: projectsPlugin.id("tile"), component: ProjectsTile });

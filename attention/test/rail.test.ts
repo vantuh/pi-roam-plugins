@@ -110,6 +110,13 @@ it("orders sessions by need and says why under each", { skip: BROWSER_SKIP }, as
 	await p.browser.wait(`location.pathname.endsWith("/${sessions.get("Asks")}")`);
 });
 
+it("keeps to the area picked in the projects plugin's switch", { skip: BROWSER_SKIP }, async () => {
+	await p.browser.click(`[data-vantuh-area="${project}"]`);
+	await p.browser.wait(`document.querySelector('[data-coding-places]')?.dataset.codingPlaces === "${project}"`);
+	await p.browser.wait(`document.querySelector('[data-vantuh-area="${project}"]').hasAttribute("data-pressed")`);
+	await inOrder("Rests", "Works", "Broke", "Asks");
+});
+
 it("keeps the rows in place while the pointer is among them", { skip: BROWSER_SKIP }, async () => {
 	const { x, y } = await p.browser.box(`[data-coding-row="${sessions.get("Rests")}"]`);
 	await p.browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + 5, y: y + 5 });

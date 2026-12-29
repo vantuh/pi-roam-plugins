@@ -15,14 +15,15 @@ What it does for people is in `README.md`.
 
 ## Areas
 
-- An area is a project right below Pi whose own **Opens with** is Coding. The coding app roots its rail at the highest
-  place of the run opening with it, so once Pi opens with another app each area is a root of its own.
-- Below Pi, where Pi opens with the dashboard, anything but Pi itself (a session in Global, a thing) is handed to Coding
+- An area is any project right below Pi. The picked one (or All) is kept per person on the device; the page being in
+  another area wins over it, except under All.
+- `area-model.ts` gives the coding rail's own view (`RailView`, drawn around by `wrap.tsx`) a model whose root is the
+  area. Never narrow by **Opens with**: the coding app roots its rail at the highest place opening with it, for every page
+  and also with this plugin off, so under All a click on a session narrowed the rail.
+- Where Pi opens with the dashboard, anything below it but Pi itself (a session in Global, a thing) is handed to Coding
   in place, so it never shows the dashboard.
 - The last session of an area is kept per person on the device; one that can't be opened any more is skipped (the area's
   start composer in the rail; on the dashboard its newest session, else the area).
-- The dashboard has a card for every project right below Pi, whatever it opens with; only the switch looks at **Opens
-  with**.
 - The order is `Workspace.children`'s, which is by id and so by making, with Obsidian moved last, here and on the
   dashboard. The comments saying "by name" are what was meant.
 - The compact rail shows no header sections, so no switch there. The switch is Elanor's segmented control; its fill is

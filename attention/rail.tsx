@@ -9,13 +9,14 @@ import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, reasonOf, useFailureWords } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComponentType, createContext, useContext, useMemo, useRef } from "react";
+import { useAreaModel } from "../projects/area-model.ts";
 import { useWaiting, type Waiting } from "../projects/waiting.ts";
+import type { Around } from "../projects/wrap.tsx";
 import { firstLine } from "./first-line.ts";
 import { messages } from "./messages.ts";
 import { byNeed, inPlace, type Standing, standingOf } from "./order.ts";
 import styles from "./rail.module.css";
 import { useHand } from "./still.ts";
-import type { Around } from "./wrap.tsx";
 
 /** What a session's agent asks the person: the newest question's words and how many there are. */
 type Need = { readonly text: string; readonly count: number };
@@ -34,7 +35,9 @@ function needsOf(waiting: readonly Waiting[]): Needs {
 	return needs;
 }
 
-export function Rail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) {
+export function Rail({ model: whole, BuiltIn }: Around<{ readonly model: RailModel }>) {
+	// This rail stands in the place of the projects plugin's, so it keeps to the area picked there.
+	const model = useAreaModel(whole);
 	const waiting = useWaiting();
 	const needs = useMemo(() => needsOf(waiting), [waiting]);
 	const area = useRef<HTMLDivElement>(null);

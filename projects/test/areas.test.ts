@@ -34,12 +34,7 @@ if (!BROWSER_SKIP) {
 		const by = { kind: "person", person: p.as.person } as const;
 		const make = (kind: KindName, name: string, workspace: WorkspaceId, input: Record<string, string>) =>
 			things.makeWorkspace({ kind, name, workspace, input, by }, context);
-		const area = async (name: string) => {
-			const made = await make(Project.name, name, things.pi, { folder: p.server.home });
-			await things.setOpensWith({ workspace: made, opensWith: { kind: "app", app: CodingApp } }, context);
-			return made;
-		};
-		await things.setOpensWith({ workspace: things.pi, opensWith: { kind: "app", app: ProjectsApp } }, context);
+		const area = (name: string) => make(Project.name, name, things.pi, { folder: p.server.home });
 		work = await area("work");
 		personal = await area("personal");
 		session = await make(SessionWorkspace.name, "Fix login", personal, {});
@@ -49,12 +44,15 @@ if (!BROWSER_SKIP) {
 
 const item = (area: WorkspaceId) => `[data-vantuh-area="${area}"]`;
 const at = (workspace: WorkspaceId) => `location.pathname.endsWith("/${workspace}")`;
+/** Waits until the rail draws from `root`. */
+const railOf = (root: WorkspaceId) =>
+	p.browser.wait(`document.querySelector('[data-coding-places]')?.dataset.codingPlaces === "${root}"`);
 const pageText = () => p.browser.text("body");
 
 /** Looks at the session (the area's last from now on), then leaves for the other area. */
 async function seeSessionThenWork(): Promise<void> {
 	await p.open(`/at/w/${session}?app=${CodingApp}`);
-	await p.browser.wait(`document.querySelector('${item(personal)}[aria-pressed="true"]') !== null`);
+	await p.browser.settled(item(personal));
 	await p.browser.click(item(work));
 	await p.browser.wait(at(work));
 }
@@ -76,10 +74,37 @@ it("opens the area's last session, and the area once that session was archived",
 	assert.doesNotMatch(await pageText(), /Not available/);
 });
 
+it(
+	"shows the whole tree under All whatever session opens, and only the picked area",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		await p.open(`/at/w/${work}?app=${CodingApp}`);
+		await railOf(things.pi);
+		// An area opens with the coding app, as earlier versions of this plugin asked for: All is still the whole tree.
+		await things.setOpensWith({ workspace: personal, opensWith: { kind: "app", app: CodingApp } }, context);
+		await p.open(`/at/w/${session}?app=${CodingApp}`);
+		await railOf(things.pi);
+
+		await p.browser.click(item(work));
+		await p.browser.wait(at(work));
+		await railOf(work);
+		await p.browser.click(item("all" as WorkspaceId));
+		await railOf(things.pi);
+		assert.ok(await p.browser.evaluate(at(work)), "All leaves the page where it is");
+	},
+);
+
+it("follows the page into another area", { skip: BROWSER_SKIP }, async () => {
+	await seeSessionThenWork();
+	await railOf(work);
+	await p.open(`/at/w/${session}?app=${CodingApp}`);
+	await railOf(personal);
+});
+
 it("links a dashboard card to the area once its last session was archived", { skip: BROWSER_SKIP }, async () => {
 	await seeSessionThenWork();
 	await things.setArchived({ workspace: session, parent: personal, archived: true }, context);
-	await p.open(`/w/${things.pi}`);
+	await p.open(`/at/w/${things.pi}?app=${ProjectsApp}`);
 	const card = `[data-vantuh-area-card="${personal}"]`;
 	await p.browser.settled(card);
 	await p.browser.click(card);

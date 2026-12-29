@@ -20,7 +20,7 @@
 	background: transparent;
 	color: var(--semantic-color-text-secondary);
 	transition:
-		flex-grow 120ms ease-out,
+		flex-grow 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
 		background-color 120ms ease-out;
 }
 
@@ -51,46 +51,8 @@
 	display: none;
 }
 
-/* Switching: the coding app draws a new rail for the new root, so the switch mounts already switched; when it mounts
- * with another area than it last showed, the new one grows into its fill and name while the old one shrinks back. */
-.areas[data-entering] .area[data-pressed] {
-	animation: area-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.areas[data-entering] .area[data-pressed] .label {
-	animation: label-in 260ms ease-out;
-}
-
-.areas[data-entering] .area[data-leaving] {
-	animation: area-out 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-@keyframes area-in {
-	from {
-		flex-grow: 1;
-		background-color: transparent;
-		color: var(--semantic-color-text-secondary);
-	}
-}
-
-@keyframes label-in {
-	from {
-		opacity: 0;
-		transform: translateX(-0.375rem);
-	}
-}
-
-@keyframes area-out {
-	from {
-		flex-grow: 3;
-		background-color: var(--semantic-color-background-fill-selected);
-		color: var(--semantic-color-text-on-primary-fill);
-	}
-}
-
 @media (prefers-reduced-motion: reduce) {
-	.areas[data-entering] .area,
-	.areas[data-entering] .label {
-		animation: none;
+	.area.area {
+		transition: none;
 	}
 }
