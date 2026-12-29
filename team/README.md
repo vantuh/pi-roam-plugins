@@ -21,14 +21,32 @@ give a team.
 
 ## In the sidebar
 
-In a project with a team, Main stands first, then the coordinators' sessions. Every other session of the project is in
-**Other sessions** below them, a group you fold and unfold; it starts folded, and your choice is kept on this device.
+A project with a team is a tree: who stands under whom works for them.
 
-- **Folded, it hides nothing that wants you:** at its end stand an amber number for questions that wait for you, else a
-  mark for a session that failed, is unread or works. The session you are in always shows.
-- **A session that waits for you** ends in the same amber number, in place of its own mark; a failed one keeps the red one
-  beside it.
-- **It is only a view.** No session moves: links, rights, menus, pins and the order within the group are Pi's own.
+```
+◆ Main
+│  • scout                 Main's own subagent
+│  ⑂ Fix the sign-in       a coordinator
+│  │  • reviewer           its subagents
+│  │  • builder
+│  › Landed 2
+Other sessions           ›
+```
+
+- **A press on Main or a coordinator** opens its chat and unfolds its subagents. **The arrow** beside its icon only folds
+  and unfolds them; without subagents there is none.
+- **A press on a subagent** opens its chat as a tab beside its session's, at the whole width, where you can write to it.
+  Back returns. An archived one is gone from the tree.
+- **Landed** holds the tasks that are over for as long as their sessions are there. It is called **Finished** once one of
+  them was closed or failed.
+- **Other sessions** are all the rest of the project's.
+- **A session that waits for you** ends in an amber number, in place of its own mark; its subagents' questions count too. A
+  failed one keeps the red mark beside it.
+- **A fold hides nothing that wants you.** At its end you see that something in it failed, and an amber number for
+  questions; else, at a group, that a session in it is unread or works. In Other sessions only the sessions count, not
+  their subagents' failures. The session or subagent you are in always shows.
+- **It is only a view.** Nothing moves: links, rights, menus, pins and the order are Pi's own. What you fold stays so on
+  this device.
 
 ## How work lands
 
@@ -79,7 +97,12 @@ Every role can have its own. Tell Main, "reviewers on Opus, high". Until then al
   task; what it committed stays.
 - Hooks of the repository run for the coordinators' own commits, not for the lander's.
 - Sessions on this device only. [finished](../finished/) and [push](../push/) tell you of each of the coordinators' runs.
-- Somebody invited to the project alone, not to all of Pi, sees its sessions in one list without the group.
+- Somebody invited to the project alone, not to all of Pi, sees its sessions in one list without the tree.
+- A pinned session stands in Pinned as Pi draws it, without its subagents. With Main pinned, the coordinators stand right
+  under the project.
+- Only the sidebar opens a subagent at the whole width. Opened from the chat, or by an address on a device that didn't have
+  it open, it is where Pi puts it: in a split. If you split a session's area yourself, a subagent takes the chat's part.
+- Pi doesn't say whether you have read a subagent's answer, so it is never marked unread.
 
 The way of working, and most of the agents' words, are [Ultimate](https://github.com/HazAT/ultimate/tree/roam)'s, cut to one
 plugin. New here: the review a landing depends on, one commit per task, the feature branches and the question before each

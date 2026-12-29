@@ -75,9 +75,15 @@ function around<Props extends object>(
 	);
 }
 
-type GuardProps = { readonly what: string; readonly fallback: ReactNode; readonly children: ReactNode };
+type GuardProps = {
+	readonly what: string;
+	readonly fallback: ReactNode;
+	/** For who has more to take back than what is inside. */
+	readonly onBroken?: () => void;
+	readonly children: ReactNode;
+};
 
-class Guard extends Component<GuardProps, { readonly broken: boolean }> {
+export class Guard extends Component<GuardProps, { readonly broken: boolean }> {
 	override state = { broken: false };
 
 	static getDerivedStateFromError() {
@@ -86,6 +92,7 @@ class Guard extends Component<GuardProps, { readonly broken: boolean }> {
 
 	override componentDidCatch(error: unknown) {
 		reportError(this.props.what, error);
+		this.props.onBroken?.();
 	}
 
 	override render() {

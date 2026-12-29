@@ -25,7 +25,8 @@ It is in the command menu at once. It has no key of its own; I use `Cmd+A S`. To
 
 ## Limits
 
-- It steps through the sessions you see: projects, other things and folded levels are skipped. With the sidebar
+- It steps through the sessions you see, and the subagents in a [Team](../team/)'s tree: projects, other things and folded
+  levels are skipped. With the sidebar
   collapsed it does nothing.
 - The keys work whenever a session row has the focus, also when you got there with Tab or a click and never ran the
   command.

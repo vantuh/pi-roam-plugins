@@ -13,7 +13,14 @@ export const messages = teamPlugin.messages({
 		openMain: "Open Main",
 		// The sidebar
 		others: "Other sessions",
-		waits: (count: number) => (count === 1 ? "A question waits for you" : `${count} questions wait for you`),
+		landedCount: (count: number) => `Landed ${count}`,
+		finishedCount: (count: number) => `Finished ${count}`,
+		main: "Main",
+		coordinator: "Coordinator",
+		helper: "Subagent",
+		helpersOf: (name: string) => `Subagents of ${name}`,
+		showHelpers: (name: string) => `Show the subagents of ${name}`,
+		hideHelpers: (name: string) => `Hide the subagents of ${name}`,
 		// Tasks
 		tasks: "Tasks",
 		noTasks: "No tasks yet. Tell Main what you want done.",

@@ -55,7 +55,7 @@ afterEach(async () => {
  * and one at rest.
  */
 async function open(plugins: readonly string[], colorScheme: "light" | "dark" = "dark"): Promise<void> {
-	const beside = ["projects"].filter((name) => !plugins.includes(name));
+	const beside = ["projects", "panes-as-tabs"].filter((name) => !plugins.includes(name));
 	repository = await repositoryOf(plugins, beside);
 	p = await openPage(
 		{ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP, colorScheme },

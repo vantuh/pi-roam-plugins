@@ -19,8 +19,8 @@
 	background: var(--ctp-surface0, var(--semantic-color-background-fill-ghost-neutral-active));
 }
 
-/* Its first child is the coding app's line, however that is classed; the theme colours it with two attributes. */
-.row.row:has(> .why) > :first-child {
+/* The link stands in the coding app's line, however that is classed; the theme colours it with two attributes. */
+.row.row:has(> .why) :has(> a[data-coding-row]) {
 	background: transparent;
 }
 
@@ -34,6 +34,11 @@
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-tertiary);
 	text-decoration: none;
+}
+
+/* `../team` gives its rows an icon, so their names start a step further. */
+.row:has([data-vantuh-role]) > .why {
+	padding-inline-start: calc(var(--rail-row-start, 0px) + (var(--rail-depth, 0) + 1) * var(--rail-step, 0px));
 }
 
 .why[data-vantuh-why="failed"] {

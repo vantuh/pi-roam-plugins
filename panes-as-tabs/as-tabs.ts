@@ -4,50 +4,22 @@
 // moves a view of those entries that newly appeared in another group into the transcript's, active. Only new views: one
 // the person moves out afterwards stays where they put it, and what was open before this mounted is left alone.
 //
-// The slot is the coding app's own, read through a declaration of the same name and version: the session frame reads
-// it first (it draws this), so this declaration's `parse` is never the one that reads a record back; it passes the
-// record through as it is all the same. A change of the slot in Pi Roam (another version, another name) leaves the
-// panes placed as the app places them, nothing worse.
+// The slot is the coding app's own: `area.ts` says what its changes in Pi Roam would do.
 //
 // A moved Terminals pane is drawn anew in its new group, which leaves the focus where it was (the composer): the
 // terminal's field (pi.terminals' `data-terminal-input`) gets it back once shown, and keeps it a moment while the redraw
 // settles (`focusMovedTerminal`).
 
-import { plugin, type StoredSlotValue, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { type StoredSlotValue, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { applyPaneEdit, groupOf, type PaneId, type PaneNode, panesOf } from "@earendil-works/pi-roam/v1/web/layout";
 import { useEffect, useRef } from "react";
+import { Areas, TRANSCRIPT } from "./area.ts";
 
 /** The Terminals pane's id. */
 const TERMINALS = "side:pi.terminals.pane" as PaneId;
 
 /** The panes moved: a side entry with one tab is `side:<part>`. */
 const AS_TABS = new Set([TERMINALS, "side:pi.transcript.steps", "side:pi.vcs.changes"]);
-
-/** The transcript's pane id. */
-const TRANSCRIPT = "transcript" as PaneId;
-
-/** What this reads of an area: its tree; the rest passes through as the app stored it. */
-type Area = { readonly [key: string]: StoredSlotValue };
-
-const FRESH: Area = {
-	tree: { kind: "group", paneGroup: "g1", tabs: ["transcript"], active: "transcript", pending: null },
-	views: {},
-	lastThing: null,
-	unseen: [],
-	recent: [],
-};
-
-/** The coding app's names on the page: its slot is `pi.coding.area`. */
-const coding = plugin("pi.coding");
-
-const Areas = coding.pageSlot<Area>("area", {
-	initial: FRESH,
-	stored: {
-		version: 1,
-		parse: (value: unknown) =>
-			typeof value === "object" && value !== null && "tree" in value ? (value as Area) : undefined,
-	},
-});
 
 /** `tree` with each of `panes` that `AS_TABS` names moved, active, into the transcript's group. */
 function asTabs(tree: PaneNode, panes: readonly PaneId[]): PaneNode {

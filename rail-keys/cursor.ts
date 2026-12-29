@@ -16,7 +16,11 @@ const HOLD_MS = 2000;
 const WAIT_MS = 1500;
 
 const RAIL = "[data-coding-rail-scroll]";
-const ROW = "a[data-coding-row]";
+/** A session's row, or a subagent's (`../team` marks it `<session>:<conversation>`). */
+const ROW = "a[data-coding-row], a[data-vantuh-helper]";
+
+const idOf = (link: Element) =>
+	link.getAttribute("data-coding-row") ?? link.getAttribute("data-vantuh-helper") ?? undefined;
 
 function shown(element: Element): boolean {
 	return element.getClientRects().length > 0;
@@ -27,8 +31,9 @@ function rail(): HTMLElement | undefined {
 	return [...document.querySelectorAll<HTMLElement>(RAIL)].find(shown);
 }
 
-/** Whether `link` is a session's row: one of Pinned, or an item of a level marked a session's. */
+/** Whether `link` is a session's row: one of Pinned, or an item of a level marked a session's; or a subagent's. */
 function isSession(link: Element): boolean {
+	if (link.hasAttribute("data-vantuh-helper")) return true;
 	const item = link.closest("[data-coding-item], [data-coding-pinned-item]");
 	if (item === null) return false;
 	return item.hasAttribute("data-coding-pinned-item") || item.getAttribute("data-coding-item-of") === "session";
@@ -62,7 +67,7 @@ export function cursor(): Cursor {
 	let holdUntil = 0;
 	let opening: ReturnType<typeof setTimeout> | undefined;
 
-	const find = (id: string) => sessionLinks().find((link) => link.getAttribute("data-coding-row") === id);
+	const find = (id: string) => sessionLinks().find((link) => idOf(link) === id);
 
 	const release = () => {
 		holdUntil = 0;
@@ -71,7 +76,7 @@ export function cursor(): Cursor {
 	};
 
 	const put = (link: HTMLAnchorElement) => {
-		at = link.getAttribute("data-coding-row") ?? undefined;
+		at = idOf(link);
 		link.focus({ preventScroll: true });
 		link.scrollIntoView({ block: "nearest" });
 	};
@@ -92,11 +97,13 @@ export function cursor(): Cursor {
 		opening = setTimeout(openNow, OPEN_DELAY_MS);
 	};
 
-	const toComposer = (session: string) => {
+	const toComposer = (id: string) => {
+		const [session = "", helper] = id.split(":");
+		const pane = helper === undefined ? "" : `[data-subagents-pane="${CSS.escape(helper)}"] `;
 		const until = performance.now() + WAIT_MS;
 		const step = () => {
 			const field = document.querySelector<HTMLElement>(
-				`[data-coding-session="${CSS.escape(session)}"] :is([data-composer-field] textarea, [data-composer-field] [contenteditable])`,
+				`[data-coding-session="${CSS.escape(session)}"] ${pane}:is([data-composer-field] textarea, [data-composer-field] [contenteditable])`,
 			);
 			if (field !== null && shown(field)) {
 				field.focus();
@@ -139,7 +146,7 @@ export function cursor(): Cursor {
 				break;
 			}
 			case "Enter": {
-				at = here.getAttribute("data-coding-row") ?? undefined;
+				at = idOf(here);
 				openNow();
 				release();
 				if (at !== undefined) toComposer(at);

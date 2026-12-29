@@ -1,7 +1,10 @@
-/* The row of a project's other sessions, on the grid of the coding rail's own rows by its variables (rail.module.css
- * there): its folder where a project's stands, its caret where the Archive's is. */
+/* A team's tree in the coding rail, on the grid of the rail's own rows by its variables (rail.module.css there): a row's
+ * content starts at `--rail-row-start` plus a `--rail-step` for each level of `--rail-depth`. */
 
-.group {
+.fold,
+.helper {
+	--level: var(--rail-depth, 0);
+
 	display: flex;
 	justify-content: flex-start;
 	align-items: center;
@@ -9,21 +12,103 @@
 	inline-size: 100%;
 	min-block-size: var(--semantic-dimension-size-medium);
 	padding-block: 0;
-	padding-inline: calc(var(--rail-row-start, 0px) + var(--rail-depth, 0) * var(--rail-step, 0px))
-		var(--rail-row-end, 0px);
+	padding-inline: calc(var(--rail-row-start, 0px) + var(--level) * var(--rail-step, 0px)) var(--rail-row-end, 0px);
 	border-radius: var(--semantic-dimension-radius-small);
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
 	text-align: start;
+	text-decoration: none;
 }
 
+/* One level below the row it follows. */
+.helper {
+	--level: calc(var(--rail-depth, 0) + 1);
+
+	box-sizing: border-box;
+}
+
+.helper:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+}
+
+/* As the rail's own rows. */
 @media (hover: hover) {
-	.group:hover {
+	.fold:hover,
+	.helper:hover,
+	.member:has(> .arrow:hover) {
 		background: var(--semantic-color-background-fill-ghost-neutral-hover);
 	}
 }
 
-.icon {
+.helper[aria-current="page"] {
+	background: var(--ctp-surface0, var(--semantic-color-background-fill-ghost-neutral-active));
+	color: var(--semantic-color-text-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+/* What stands under a row hangs on a thin line from its icon's middle, over the rows' fills. */
+.helpers,
+li:has(> :is(.branch, .finished)) {
+	position: relative;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.helpers::before,
+li:has(> :is(.branch, .finished))::before {
+	content: "";
+	position: absolute;
+	z-index: 1;
+	inset-block: 0;
+	inset-inline-start: calc(
+		var(--rail-row-start, 0px) +
+		var(--rail-depth, 0) *
+		var(--rail-step, 0px) +
+		var(--semantic-dimension-size-icon) /
+		2
+	);
+	inline-size: 1px;
+	background: var(--semantic-color-border-primary);
+	opacity: 0.6;
+	pointer-events: none;
+}
+
+/* This one's own row is in the same item. */
+li:has(> .finished)::before {
+	inset-block-start: var(--semantic-dimension-size-medium);
+}
+
+/* A session without subagents: no empty item for who listens to the list. */
+li:has(> .nothing) {
+	display: none;
+}
+
+.member {
+	position: relative;
+}
+
+.main.main [data-coding-row-name],
+.role[data-vantuh-icon="main"] {
+	color: var(--ctp-mauve, var(--semantic-color-text-link));
+}
+
+/* The arrow, between the line and the row's icon. */
+.member > .arrow {
+	position: absolute;
+	z-index: 2;
+	inset-block: 0;
+	inset-inline-start: calc(var(--rail-row-start, 0px) + var(--rail-depth, 0) * var(--rail-step, 0px) - 1.125rem);
+	inline-size: 1.125rem;
+	min-inline-size: 0;
+	block-size: auto;
+	padding: 0;
+}
+
+.icon,
+.role,
+.chevron {
 	display: inline-flex;
 	flex: none;
 	inline-size: var(--semantic-dimension-size-icon);
@@ -31,9 +116,14 @@
 	color: var(--semantic-color-icon-secondary);
 }
 
-.icon > svg {
+:is(.icon, .role, .chevron) > svg {
 	inline-size: 100%;
 	block-size: 100%;
+}
+
+.arrow > .chevron {
+	inline-size: 1.125rem;
+	block-size: 1.125rem;
 }
 
 .name {
@@ -44,35 +134,52 @@
 	white-space: nowrap;
 }
 
+.time {
+	flex: none;
+	color: color-mix(in oklab, var(--semantic-color-text-secondary) 88%, var(--semantic-color-background-canvas));
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
 .chevron {
 	transition: rotate var(--semantic-transition-movement-disclosure);
 }
 
-.group[aria-expanded="false"] > .chevron {
+[aria-expanded="false"] > .chevron {
 	rotate: -90deg;
 }
 
-/* Amber is what waits for you: the same on a session's row (`vantuh.attention`) and a project's (`vantuh.projects`). */
-.waiting {
-	min-inline-size: 1.125rem;
-	padding: 0.1875rem 0.25rem;
-	background: #fbb91a;
-	color: #33200a;
-	font-family: var(--semantic-font-family-code);
-	font-size: 0.75rem;
-	font-weight: 700;
-	line-height: 1;
-	text-align: center;
+.marks {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
 }
 
 @media (width < 48rem) {
-	.group {
+	.fold,
+	.helper {
 		min-block-size: var(--semantic-dimension-size-large);
 		font: var(--semantic-typography-ui-primary);
 	}
 
+	li:has(> .finished)::before {
+		inset-block-start: var(--semantic-dimension-size-large);
+	}
+
+	/* A finger's target around the arrow, up to the middle of the icon. */
+	.member > .arrow::after {
+		content: "";
+		position: absolute;
+		inset-block: 0;
+		inset-inline: -0.875rem -0.625rem;
+	}
+
+	.time {
+		font: var(--semantic-typography-ui-secondary);
+	}
+
 	/* On the centre of the rows' menu buttons, as the Archive's. */
-	.chevron {
+	.fold > .chevron:last-child {
 		margin-inline-end: calc(
 			(var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-icon)) /
 			2 -

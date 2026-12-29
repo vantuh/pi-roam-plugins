@@ -15,7 +15,8 @@ What it does for people is in `README.md`.
 | `worker.ts`, `prompts.ts`, `roles.ts` | What a session's agents get, by `mine`: Main, a coordinator, or nothing |
 | `note.ts`, `compact.ts` | `<now>` and changes of the memory before a run's first input; Main's own compaction |
 | `screen.tsx`, `questions.tsx` | The Team page and the two questions |
-| `rail.tsx`, `others.ts` | "Other sessions" in the sidebar |
+| `rail.tsx`, `tree.ts` | The tree in the sidebar: which row stands where, the groups that fold |
+| `members.tsx` | Its rows: Main's and the coordinators' icon, arrow and marks; the subagents and how one opens |
 
 ## Rules
 
@@ -37,12 +38,21 @@ What it does for people is in `README.md`.
   read it; a branch stays when it is ahead, after a landing when its tip isn't the submitted commit. In doubt, keep.
 - **A task keeps the folder it started in.** The project's settings may name another repository by now.
 - **An error in the lander goes to the coordinator** as a refusal. Retried by itself it would hold up every other task.
-- **"Other sessions" is no workspace.** `rail.tsx` gives the coding rail a model whose level has one more place, inert so
-  the rail reads nothing of it; the rows below are the rail's own objects. What the group holds is found by the identity of
-  its row's `path`, which the rail hands on to its level. Whose session it is comes from the team's `main` and `tasks`; a
-  team that can't be read leaves the list as Pi Roam's.
-- **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`; `rail.tsx` draws only the
-  group's own.
+- **The tree's groups are no workspaces.** `rail.tsx` gives the coding rail a model whose levels have more rows, inert so
+  the rail reads nothing of them and always asks for the level below: what stands under Main, a session's subagents, the
+  two groups. What a row stands for is found by the identity of its `path`, which the rail hands on. A session's row is a
+  copy of the rail's own object, kept while that one is, so Pinned draws the same session as ever. Whose session it is
+  comes from the team's `main` and `tasks`; a team that can't be read leaves the list as Pi Roam's.
+- **A row that can't be drawn must not hide those below it:** then `Broken` gives the whole rail Pi Roam's own model back.
+- **What is held for the sidebar:** each team's `main` and `tasks`; the Inbox once; and the `subagents` list of Main, of
+  every coordinator at work and of every finished one that isn't archived, folded or not, as a fold says that one inside
+  failed. Never those of "Other sessions": their own status says enough. The server reads these lists, no session wakes.
+- **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`, and counts its subagents'
+  questions too. `rail.tsx` and `members.tsx` draw only a folded group's and a subagent's.
+- **A subagent opens by its address** (`~side/pi.subagents.pane/<conversation>`), and just before by a write to the
+  session's stored area (`../panes-as-tabs/area.ts`) that puts its tab into the chat's group. Without that write Pi Roam
+  makes a split, which is what a new name of the slot would leave; a new version must be followed there.
+- `data-vantuh-helper` (`<session>:<conversation>`) and `data-vantuh-role` are read by `../rail-keys` and `../attention`.
 - **Never replace a rail token directly:** `../projects/wrap.tsx` draws every plugin of ours around it, in plugin order.
 - Texts from Ultimate keep its words where the plugin works the same, so that a newer version can be compared.
 
@@ -50,5 +60,5 @@ What it does for people is in `README.md`.
 
 `test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/agents.test.ts` has scripted models go the whole way through the
 real tools and prompts; `test/page.test.ts` presses Merge and reads Main's chat in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and
-beside projects and attention (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
+beside projects, attention, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
 `TEAM_WORKTREES` puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of both.

@@ -9,6 +9,8 @@ import { useEffect, useState } from "react";
 export type Waiting = {
 	readonly workspace: WorkspaceId;
 	readonly session: WorkspaceId | undefined;
+	/** That agent's conversation there: the session's main one, or a subagent's. */
+	readonly conversation: string | undefined;
 	readonly description: string;
 };
 
@@ -42,6 +44,7 @@ export function useWaiting(): readonly Waiting[] {
 					.map(({ workspace, conversation, description }) => ({
 						workspace,
 						session: conversation?.session,
+						conversation: conversation?.key,
 						description,
 					})),
 			);

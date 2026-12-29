@@ -1,7 +1,8 @@
-// The sidebar of a project with a team: Main, the coordinators' sessions, then every other session in one group that
-// folds. Only the coding rail's model changes (`../projects/wrap.tsx`): a level with a team gets one more place, whose
-// level is those sessions' own rows, so their links, menus, pins and marks stay the rail's. That place is no workspace: it
-// is told from a real one by its path (`groups`), and this file draws its row and answers its level.
+// The sidebar of a project with a team as a tree: Main, and under it on a thin line its own subagents, the coordinators at
+// work with theirs, and the finished ones in a group that folds; every other session in one more group. Only the coding
+// rail's model changes (`../projects/wrap.tsx`): its sessions' links, menus, pins and marks stay the rail's. A level with
+// a team gets more places, whose levels are those sessions' own rows. Such a place is no workspace: it is told from a real
+// one by its path (`places`), and this file draws its row and answers its level.
 
 import { Button } from "@earendil-works/elanor-react";
 import { bool, type ChildRow, idOf, type KindName, PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -13,51 +14,79 @@ import {
 	useHeldEach,
 	useMessages,
 	usePageSlot,
-	usePageView,
 	useSelection,
 } from "@earendil-works/pi-roam/v1/web";
 import type { HeldLevel, LevelAnswer, LevelSource, RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
-import { useDrawnPage } from "@earendil-works/pi-roam/v1/web/kit";
 import { markOf, SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
-import { useMemo } from "react";
-import { useWaiting } from "../projects/waiting.ts";
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { WaitingNumber } from "../projects/asking.tsx";
 import { useWhole } from "../projects/whole.ts";
-import type { Around } from "../projects/wrap.tsx";
+import { type Around, Guard } from "../projects/wrap.tsx";
 import { AllTeams, type Task, TeamKind } from "./contract.ts";
+import { Helpers, Member, Now, NowProvider, type Role, useAnyFailed } from "./members.tsx";
 import { messages } from "./messages.ts";
-import { loudest, splitByTeam } from "./others.ts";
 import { teamPlugin } from "./plugin.ts";
 import styles from "./rail.module.css";
+import { loudest, treeOf } from "./tree.ts";
 
-/** Whether a project's group is open, per person on this device. */
-const Open = plugin("vantuh.team").pageSlot<boolean>("others-open", {
-	initial: false,
-	stored: { version: 1, schema: bool() },
-});
+type FoldKind = "others" | "finished";
 
-/** A project's other sessions: their rows as the rail made and ordered them, and as the level's list has them. */
-type Group = {
+/** Whether a project's groups are open, per person on this device. */
+const web = plugin("vantuh.team");
+const FOLDED = { initial: false, stored: { version: 1, schema: bool() } };
+const Folds = {
+	others: web.pageSlot<boolean>("others-open", FOLDED),
+	finished: web.pageSlot<boolean>("finished-open", FOLDED),
+};
+
+/** Sessions of a project in one group: their rows in their order, and as the level's list has them. */
+type Fold = {
+	readonly kind: "fold";
+	readonly fold: FoldKind;
 	readonly project: WorkspaceId;
 	readonly rows: readonly RailRow[];
 	readonly children: readonly ChildRow[];
 };
 
-/** Each group by its row's path, which the rail hands on to the level below the row. */
-const groups = new WeakMap<readonly WorkspaceId[], Group>();
+/** What a row this file made stands for. */
+type Place =
+	| { readonly kind: "member"; readonly role: Role }
+	| { readonly kind: "helpers"; readonly of: RailRow }
+	/** The coordinators under Main. */
+	| { readonly kind: "branch"; readonly rows: readonly RailRow[] }
+	| Fold;
 
-const GROUP = teamPlugin.id("others") as string as KindName;
+/** Each of these rows by its path, which the rail hands on to the level below the row. */
+const places = new WeakMap<readonly WorkspaceId[], Place>();
 
 /** Whose sessions are a team's own, by the team's project. */
 type Teams = ReadonlyMap<
 	WorkspaceId,
-	{ readonly main: string | null; readonly tasks: readonly Pick<Task, "session">[] }
+	{ readonly main: string | null; readonly tasks: readonly Pick<Task, "session" | "state">[] }
 >;
+
+/** Tells the rail that a row of this file's can't be drawn. */
+const Broken = createContext<() => void>(() => {});
+
+type Names = { readonly others: string; finished(count: number, landed: boolean): string };
 
 export function Rail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) {
 	const teams = useTeams();
-	const name = useMessages(messages).t("others");
-	const source = useMemo(() => groupedSource(model.source), [model.source]);
-	return <BuiltIn model={useMemo(() => groupedModel(model, source, teams, name), [model, source, teams, name])} />;
+	const { t } = useMessages(messages);
+	const source = useMemo(() => treeSource(model.source), [model.source]);
+	const tree = useMemo(() => {
+		const finished = (count: number, landed: boolean) => t(landed ? "landedCount" : "finishedCount", count);
+		return treeModel(model, source, teams, { others: t("others"), finished });
+	}, [model, source, teams, t]);
+	// A row that can't be drawn would hide those below it: the rail's own list then, until the page is loaded anew.
+	const [broken, setBroken] = useState(false);
+	return (
+		<NowProvider>
+			<Broken value={useCallback(() => setBroken(true), [])}>
+				<BuiltIn model={broken ? model : tree} />
+			</Broken>
+		</NowProvider>
+	);
 }
 
 /** Every team the person may read; the project of any other keeps Pi Roam's own list. */
@@ -85,116 +114,191 @@ function useTeams(): Teams {
 	}, [asked, holds]);
 }
 
-function groupedModel(model: RailModel, source: LevelSource, teams: Teams, name: string): RailModel {
+function treeModel(model: RailModel, source: LevelSource, teams: Teams, names: Names): RailModel {
 	return {
 		...model,
 		source,
 		level: (held) => {
-			const group = groups.get(held.path);
-			if (group !== undefined) {
-				const shown = new Set(held.children?.map(({ workspace }) => workspace));
-				const sessions = group.rows.filter(({ workspace }) => shown.has(workspace));
-				return { workspace: held.path.at(-1)!, sessions, places: [] };
-			}
+			const place = places.get(held.path);
+			if (place !== undefined)
+				return { workspace: held.path.at(-1)!, sessions: rowsOf(place, held), places: NO_ROWS };
 			const level = model.level(held);
-			const found = teams.get(level.workspace);
-			if (found === undefined) return level;
-			const { team, others } = splitByTeam(level.sessions, found.main, found.tasks);
-			if (others.length === 0) return { ...level, sessions: team };
-			return { ...level, sessions: team, places: [rowOf(level.workspace, name, held, others), ...level.places] };
+			const team = teams.get(level.workspace);
+			if (team === undefined) return level;
+			const { main, open, finished, landed, others } = treeOf(level.sessions, team.main, team.tasks);
+			const fold = (kind: FoldKind, rows: readonly RailRow[], name: string) => {
+				if (rows.length === 0) return NO_ROWS;
+				const ids = new Set(rows.map((row) => row.workspace));
+				const children = (held.children ?? []).filter((child) => ids.has(child.workspace));
+				const project = level.workspace;
+				return [placeRow(held.path, kind, project, name, { kind: "fold", fold: kind, project, rows, children })];
+			};
+			const coordinators = [
+				...open.flatMap((row) => withHelpers(row, "coordinator")),
+				...fold("finished", finished, names.finished(finished.length, landed)),
+			];
+			return {
+				...level,
+				sessions: main === undefined ? coordinators : underMain(main, coordinators),
+				places: [...fold("others", others, names.others), ...level.places],
+			};
 		},
 	};
 }
 
-function groupedSource(source: LevelSource): LevelSource {
+const NO_ROWS: readonly RailRow[] = [];
+
+/** The rows of the level below a row of this file's, those of `held` where they fold. */
+function rowsOf(place: Place, held: HeldLevel): readonly RailRow[] {
+	if (place.kind === "branch") return place.rows;
+	if (place.kind !== "fold") return NO_ROWS;
+	const shown = new Set(held.children?.map(({ workspace }) => workspace));
+	const rows = place.rows.filter(({ workspace }) => shown.has(workspace));
+	return place.fold === "others" ? rows : rows.flatMap((row) => withHelpers(row, "coordinator"));
+}
+
+function underMain(main: RailRow, rows: readonly RailRow[]): readonly RailRow[] {
+	const branch = placeRow(main.path.slice(0, -1), "branch", main.workspace, "", { kind: "branch", rows });
+	return [...withHelpers(main, "main"), ...(rows.length === 0 ? [] : [branch])];
+}
+
+/** The rail's row for `row` with its role's look, and the place of its subagents. */
+function withHelpers(row: RailRow, role: Role): readonly [RailRow, RailRow] {
+	return [
+		member(row, role),
+		placeRow(row.path.slice(0, -1), "helpers", row.workspace, "", { kind: "helpers", of: row }),
+	];
+}
+
+/** The rail draws a row anew only for another object: each session's stays while the rail's own does. */
+const members = new WeakMap<RailRow, { readonly role: Role; readonly row: RailRow }>();
+
+/** A copy, so that the same session's row elsewhere (Pinned, a rail without the team) stays as it is. */
+function member(row: RailRow, role: Role): RailRow {
+	const kept = members.get(row);
+	if (kept?.role === role) return kept.row;
+	const made = { ...row, path: [...row.path] };
+	places.set(made.path, { kind: "member", role });
+	members.set(row, { role, row: made });
+	return made;
+}
+
+/** A row of this file's: inert, so the rail reads nothing of it and always asks for its level, which folds by itself. */
+function placeRow(above: readonly WorkspaceId[], kind: string, of: WorkspaceId, name: string, place: Place): RailRow {
+	const workspaceKind = teamPlugin.id(kind) as string as KindName;
+	const workspace = `${workspaceKind}:${of}` as WorkspaceId;
+	const path = [...above, workspace];
+	places.set(path, place);
+	return { kind: "workspace", workspace, workspaceKind, name, path, presence: { kind: "inert" }, access: undefined };
+}
+
+function treeSource(source: LevelSource): LevelSource {
 	return {
 		...source,
 		useLevel: (workspace, path) => {
-			const group = groups.get(path);
-			const level = source.useLevel(group === undefined ? workspace : undefined, path);
-			const own = useGroupLevel(group, path);
-			return group === undefined ? level : own;
+			const place = places.get(path);
+			const level = source.useLevel(place === undefined ? workspace : undefined, path);
+			const own = useOwnLevel(place, path);
+			return place === undefined ? level : own;
 		},
 	};
 }
 
-/** The group's row: inert, so the rail reads nothing of it and always asks for its level, which folds by itself. */
-function rowOf(project: WorkspaceId, name: string, held: HeldLevel, rows: readonly RailRow[]): RailRow {
-	const workspace = `${GROUP}:${project}` as WorkspaceId;
-	const path = [...held.path, workspace];
-	const ids = new Set(rows.map((row) => row.workspace));
-	groups.set(path, { project, rows, children: (held.children ?? []).filter((child) => ids.has(child.workspace)) });
-	return {
-		kind: "workspace",
-		workspace,
-		workspaceKind: GROUP,
-		name,
-		path,
-		presence: { kind: "inert" },
-		access: undefined,
-	};
+function useOwnLevel(place: Place | undefined, path: readonly WorkspaceId[]): LevelAnswer<HeldLevel> {
+	const shows = useShows(place?.kind === "fold" ? place : undefined);
+	return useMemo(() => {
+		const children = place?.kind === "fold" ? place.children.filter(({ workspace }) => shows(workspace)) : [];
+		// Nothing below the row, as while a level loads.
+		if (children.length === 0 && place?.kind !== "branch") return { kind: "loading" };
+		return { kind: "ready", value: { path, present: false, children } };
+	}, [place, path, shows]);
 }
 
-/** Whether a session shows below the group's row: all of them while it is open, else the one the page is on. */
-function useShows(group: Group | undefined): (session: WorkspaceId) => boolean {
-	const [open] = usePageSlot(Open, group?.project);
-	// The page is loading for a moment at each click: its row must not come and go with that.
-	const page = useDrawnPage(usePageView());
-	const path = page.kind === "app" || page.kind === "target" ? page.path : undefined;
-	return useMemo(
-		() => (session) => open || path?.some(({ workspace }) => workspace === session) === true,
-		[open, path],
+/** Whether a session shows below its group's row: all of them while it is open, else the one the page is on. */
+function useShows(group: Fold | undefined): (session: WorkspaceId) => boolean {
+	const [open] = usePageSlot(Folds[group?.fold ?? "others"], group?.project);
+	const { path } = useContext(Now);
+	return useMemo(() => (session) => open || path.includes(session), [open, path]);
+}
+
+export function Row(props: Around<{ readonly row: RailRow; readonly model: RailModel }>) {
+	const { row, model, BuiltIn } = props;
+	const broken = useContext(Broken);
+	const place = places.get(row.path);
+	if (place === undefined) return <BuiltIn model={model} row={row} />;
+	return (
+		<Guard fallback={null} onBroken={broken} what={`${teamPlugin.name}: drawing the tree's ${place.kind}`}>
+			<PlaceRow {...props} place={place} />
+		</Guard>
 	);
 }
 
-function useGroupLevel(group: Group | undefined, path: readonly WorkspaceId[]): LevelAnswer<HeldLevel> {
-	const shows = useShows(group);
-	return useMemo(() => {
-		const children = (group?.children ?? []).filter(({ workspace }) => shows(workspace));
-		// Nothing below the row, as while a level loads.
-		return children.length === 0 ? { kind: "loading" } : { kind: "ready", value: { path, present: false, children } };
-	}, [group, path, shows]);
+function PlaceRow({
+	place,
+	row,
+	model,
+	BuiltIn,
+}: Around<{ readonly row: RailRow; readonly model: RailModel }> & { readonly place: Place }) {
+	switch (place.kind) {
+		case "member":
+			return <Member BuiltIn={BuiltIn} model={model} role={place.role} row={row} />;
+		case "helpers":
+			return <Helpers of={place.of} />;
+		case "branch":
+			// Its level is what shows: the stylesheet draws the line along it.
+			return <span className={styles.branch} hidden />;
+		case "fold":
+			return <FoldRow group={place} name={row.name} />;
+	}
 }
 
-export function Row({ row, model, BuiltIn }: Around<{ readonly row: RailRow; readonly model: RailModel }>) {
-	const group = groups.get(row.path);
-	return group === undefined ? <BuiltIn model={model} row={row} /> : <GroupRow group={group} name={row.name} />;
-}
-
-/** The group's line, one button as the rail's Archive is. */
-function GroupRow({ group, name }: { readonly group: Group; readonly name: string }) {
-	const [open, setOpen] = usePageSlot(Open, group.project);
+/** A group's line, one button as the rail's Archive is. */
+function FoldRow({ group, name }: { readonly group: Fold; readonly name: string }) {
+	const [open, setOpen] = usePageSlot(Folds[group.fold], group.project);
+	const chevron = (
+		<span aria-hidden className={`${styles.icon} ${styles.chevron}`}>
+			<KeyboardArrowDownIcon />
+		</span>
+	);
 	return (
 		<Button
 			aria-expanded={open}
-			className={styles.group}
-			data-vantuh-other-sessions={open ? "open" : "folded"}
+			className={`${styles.fold} ${group.fold === "finished" ? styles.finished : ""}`}
+			data-vantuh-sessions={group.fold}
 			hierarchy="tertiary"
 			onClick={() => setOpen(!open)}
 		>
-			<span className={styles.icon}>{open ? <FolderOpenIcon /> : <FolderIcon />}</span>
+			{group.fold === "finished" ? (
+				chevron
+			) : (
+				<span className={styles.icon}>{open ? <FolderOpenIcon /> : <FolderIcon />}</span>
+			)}
 			<span className={styles.name}>{name}</span>
 			<HiddenMark group={group} />
-			<span aria-hidden className={`${styles.icon} ${styles.chevron}`}>
-				<KeyboardArrowDownIcon />
-			</span>
+			{group.fold === "finished" ? null : chevron}
 		</Button>
 	);
 }
 
-/** What the sessions folded away want of the person: their questions, else the status that most asks for a look. */
-function HiddenMark({ group }: { readonly group: Group }) {
-	const { t } = useMessages(messages);
+/** What the sessions folded away want: that one failed, and their questions, else the status that most asks for a look. */
+function HiddenMark({ group }: { readonly group: Fold }) {
 	const shows = useShows(group);
-	const waiting = useWaiting();
-	const hidden = group.children.filter(({ workspace }) => !shows(workspace));
-	const asks = waiting.filter(({ session }) => hidden.some(({ workspace }) => workspace === session)).length;
-	if (asks > 0)
-		return (
-			<span aria-label={t("waits", asks)} className={styles.waiting} role="img" title={t("waits", asks)}>
-				{asks}
-			</span>
-		);
-	const status = loudest(hidden.map(({ presence }) => (presence.kind === "present" ? markOf(presence) : "idle")));
-	return status === "idle" ? null : <SessionMark status={status} />;
+	const { waiting } = useContext(Now);
+	const hidden = useMemo(() => group.children.filter(({ workspace }) => !shows(workspace)), [group, shows]);
+	const ids = useMemo(() => hidden.map(({ workspace }) => workspace), [hidden]);
+	// Of an ordinary session its own status says enough.
+	const failed = useAnyFailed(group.fold === "finished" ? ids : NO_IDS);
+	const asks = waiting.filter(({ session }) => session !== undefined && ids.includes(session)).length;
+	const status = loudest([
+		...hidden.map(({ presence }) => (presence.kind === "present" ? markOf(presence) : "idle")),
+		failed ? "failed" : "idle",
+	]);
+	return (
+		<>
+			{status === "idle" || (asks > 0 && status !== "failed") ? null : <SessionMark status={status} />}
+			{asks > 0 ? <WaitingNumber count={asks} /> : null}
+		</>
+	);
 }
+
+const NO_IDS: readonly WorkspaceId[] = [];

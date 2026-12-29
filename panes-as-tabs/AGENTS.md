@@ -4,8 +4,9 @@ What it does for people is in `README.md`.
 
 - The coding app places a side entry by its plugin's `placement` and has no setting for it. `as-tabs.ts` follows the
   session's area as the app stores it (the page slot `pi.coding.area`, read through a declaration of the same name and
-  version) and moves a pane that newly appeared in another group into the transcript's. A change of the slot in Pi Roam
-  leaves the panes placed as the app places them.
+  version in `area.ts`, which `../team` uses too) and moves a pane that newly appeared in another group into the
+  transcript's. Under another name in Pi Roam the panes stay as the app places them. Another version of the slot has to be
+  followed in `area.ts` at once: an old one here would stop the app from keeping any session's tabs.
 - A moved terminal gets the focus back in its field (`data-terminal-input`), as the redraw takes it away.
 - The watch is mounted by a side entry of this plugin's own that never opens (`opens: "open"`): only its `commands`
   component, once per session view.

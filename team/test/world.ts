@@ -31,7 +31,7 @@ import { repositoryOf } from "../../attention/test/repository.ts";
 import { type SettingsChange, type TeamId, TeamKind } from "../contract.ts";
 import { type TaskRow, TeamStore } from "../store.ts";
 
-const repository = await repositoryOf(["team"], ["projects"]);
+const repository = await repositoryOf(["team"], ["projects", "panes-as-tabs"]);
 after(() => repository.remove());
 
 export const PLUGINS = [repository.root, TEST_MODEL_PROVIDER];
@@ -71,15 +71,10 @@ export class World {
 		this.server = given?.server ?? (await testServer({ plugins: PLUGINS }, context));
 		this.me = given?.as ?? (await owner(this.server, context));
 		const pi = await this.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx));
-		const model = async (name: string, script: string[] = ["ok"]) => ({
-			provider: await testModelProvider(this.server, { workspace: pi, by: this.me, name, script }, context),
-			model: "faux-1" as ModelId,
-			thinking: "off" as const,
-		});
 		const [main, coordinator, reviewer] = [
-			await model("Main", scripts.main),
-			await model("Coordinator", scripts.coordinator),
-			await model("Reviewer", scripts.reviewer),
+			await this.model("Main", scripts.main),
+			await this.model("Coordinator", scripts.coordinator),
+			await this.model("Reviewer", scripts.reviewer),
 		];
 		const by = { kind: "person", person: this.me.person } as const;
 		await this.root(async (ctx) => {
@@ -97,6 +92,13 @@ export class World {
 			await ref.change!({ change: { ...change, models: { coordinator, reviewer } } }, ctx);
 		});
 		return this;
+	}
+
+	/** A model that answers by `script`, in turn, its last answer again and again. */
+	async model(name: string, script: string[] = ["ok"]) {
+		const args = { workspace: await this.area(), by: this.me, name, script };
+		const provider = await testModelProvider(this.server, args, context);
+		return { provider, model: "faux-1" as ModelId, thinking: "off" as const };
 	}
 
 	async close(): Promise<void> {
