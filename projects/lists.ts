@@ -2,10 +2,11 @@
 // here by the rail's rows, which are given nothing but the row, by the switcher and by the dashboard.
 
 import { PI_WORKSPACE, type SelectionRow, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { useSelection } from "@earendil-works/pi-roam/v1/web";
+import { usePageSlot, useSelection } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
 import { type Counts, countsOf } from "./counts.ts";
+import { SilentSessions, withoutStatus } from "./silent.ts";
 import { useWaiting, type Waiting } from "./waiting.ts";
 import { useWhole } from "./whole.ts";
 
@@ -15,6 +16,7 @@ const SCREEN = { screen: "pi.page" } as const;
 type Lists = {
 	/** By name; none until they are read. */
 	readonly projects: readonly SelectionRow[] | undefined;
+	/** The sessions; those that are silent (`silent.ts`) without their status. */
 	readonly rows: readonly SelectionRow[] | undefined;
 	/** Each session's place. */
 	readonly sessions: ReadonlyMap<WorkspaceId, WorkspaceId> | undefined;
@@ -70,7 +72,12 @@ export function ProjectsHold() {
 	const sessions = useWhole(useSelection(AllSessions, { workspace: PI_WORKSPACE, ...SCREEN }));
 	const waiting = useWaiting();
 	const places = projects.kind === "ready" ? projects.rows : undefined;
-	const rows = sessions.kind === "ready" ? sessions.rows : undefined;
+	const listed = sessions.kind === "ready" ? sessions.rows : undefined;
+	const [silent] = usePageSlot(SilentSessions);
+	const rows = useMemo(() => {
+		const ids = new Set<string>(silent);
+		return listed?.map((row) => (ids.has(row.row) ? withoutStatus(row) : row));
+	}, [listed, silent]);
 	const colors = useMemo(() => places && colorsOf(places.map(({ row }) => row as WorkspaceId)), [places]);
 	const parents = useMemo(() => rows && new Map(rows.map(({ row, parent }) => [row as WorkspaceId, parent])), [rows]);
 	const counts = useMemo(() => places && rows && countsOf(places, rows, waiting), [places, rows, waiting]);

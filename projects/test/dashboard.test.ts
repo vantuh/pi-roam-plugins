@@ -31,7 +31,8 @@ import {
 	thingsStore,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
-import { TeamKind } from "../../team/contract.ts";
+import { type TaskId, type TeamId, TeamKind } from "../../team/contract.ts";
+import { TeamStore } from "../../team/store/store.ts";
 import { ProjectsApp } from "../plugin.ts";
 import { repositoryOf } from "./repository.ts";
 
@@ -47,6 +48,8 @@ let p: OpenedPage;
 let things: TestThings;
 /** Every project and session made, by name. */
 const made = new Map<string, WorkspaceId>();
+/** The team of each project that has one, by the project's name. */
+const teams = new Map<string, TeamId>();
 const id = (name: string) => made.get(name)!;
 afterEach(() => p?.close(context));
 
@@ -218,12 +221,27 @@ async function team(name: string): Promise<void> {
 		async (ctx) => {
 			const all = await ctx.get(Things, {});
 			const { thing } = await makeThing(all, TeamKind, { workspace, name: "Team", input: {}, by }, ctx);
+			teams.set(name, thing);
 			return (await ctx.get(TeamKind.contract, { workspace, thing })).open!({}, ctx);
 		},
 		context,
 		{ principal: p.as },
 	);
 	made.set(`${name}'s Main`, session);
+}
+
+/** Makes `session` the coordinator of a landed task of project `name`'s team. */
+async function landed(name: string, session: string): Promise<void> {
+	await p.server.host.root(async (ctx) => {
+		const store = await ctx.get(TeamStore, {});
+		const [task, texts] = ["landed-task" as TaskId, { title: session, prompt: "", call: "start", target: "main" }];
+		const places = { folder: p.server.home, base: "", gitBranch: "team/none", worktree: `${p.server.home}/none` };
+		const card = { board: "", card: "" };
+		await store.addTask({ task, team: teams.get(name)!, project: id(name), ...texts, ...places, ...card }, ctx);
+		// The engine may have given it up already, as there is no repository.
+		const set = { state: "landed", session: sessionOf(id(session)), cleaned: 1 } as const;
+		await store.patch({ task, from: ["starting", "failed"], set }, ctx);
+	}, context);
 }
 
 const switchTeam = async (on: boolean) => {
@@ -295,6 +313,19 @@ it("opens a project's Main where it has a team", { skip: BROWSER_SKIP, timeout: 
 	await leads("trader", "Night run");
 	await p.browser.click(place("trader"));
 	await at("Night run");
+
+	// The session of a finished task makes no card, as long as the plugin is on to say which it is.
+	await facts("Night run", "failed");
+	await landed("trader", "Night run");
+	const card = (shown: boolean) =>
+		p.browser.wait(`[...document.querySelectorAll('${place("trader")}')]
+			.map((each) => each.closest("[data-vantuh-card]") !== null).join() === "${shown}"`);
+	await dashboard();
+	await card(false);
+	await switchTeam(false);
+	await card(true);
+	await switchTeam(true);
+	await card(false);
 	assert.deepEqual(p.browser.errors, []);
 });
 

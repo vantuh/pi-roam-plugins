@@ -45,12 +45,15 @@ Other sessions           ›
   Back returns. An archived one is gone from the tree.
 - **Finished** holds the tasks that are over for as long as their sessions are there. One that didn't land says `closed` or
   `failed` after its name.
+- **A task that is over is silent:** no mark for it or its subagents, here, on its project's row or on the dashboard, only
+  the amber number if one of them asks you something. What came of it Main tells you, so follow Main's square. It stays
+  silent if you write to that session again: you are in its chat then.
 - **Other sessions** are all the rest of the project's.
 - **A session that waits for you** ends in an amber number, in place of its own mark; its subagents' questions count too. A
   failed one keeps the red mark beside it.
-- **A fold hides nothing that wants you.** At its end you see that something in it failed, and an amber number for
-  questions; else, at a group, that a session in it is unread or works. In Other sessions only the sessions count, not
-  their subagents' failures. The session or subagent you are in always shows.
+- **A fold hides nothing that wants you.** At its end you see an amber number for questions, and that something in it
+  failed; else, at Other sessions, that one in it is unread or works. There only the sessions count, not their
+  subagents' failures. Finished shows the number alone. The session or subagent you are in always shows.
 - **On the [projects](../projects/) dashboard** a press on the project's name opens Main.
 - **It is only a view.** Nothing moves: links, rights, menus, pins and the order are Pi's own. What you fold stays so on
   this device.
@@ -108,7 +111,7 @@ Every role can have its own. Tell Main, "reviewers on Opus, high". Until then al
 - Hooks of the repository run for the coordinators' own commits, not for the lander's.
 - Sessions on this device only. [finished](../finished/) and [push](../push/) tell you of each of the coordinators' runs.
 - Somebody invited to the project alone, not to all of Pi, sees its sessions in one list without the tree.
-- A pinned session stands in Pinned as Pi draws it, without its subagents. With Main pinned, the coordinators stand right
+- A pinned session stands in Pinned as Pi draws it, without its subagents, and silent if its task is over. With Main pinned, the coordinators stand right
   under the project.
 - Only the sidebar opens a subagent at the whole width. Opened from the chat, or by an address on a device that didn't have
   it open, it is where Pi puts it: in a split. If you split a session's area yourself, a subagent takes the chat's part.

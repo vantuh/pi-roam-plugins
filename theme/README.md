@@ -13,8 +13,7 @@ nothing else to set up. Turned off, Pi's own look is back.
 | Colour | Says |
 | --- | --- |
 | mauve | what is active: the field you write in, Send, the picked tab, a working agent |
-| blue | an answer you haven't read |
-| green | done, or an added line |
+| green | done: as a square an answer you haven't read, at a step that it went well; or an added line |
 | amber | a question that waits for you |
 | yellow | a step that changed a file |
 | pink | a thought |

@@ -53,7 +53,7 @@ At the row's end stands what goes on anywhere below it:
 
 - a square and how many agents work;
 - an amber number: how many questions wait for you;
-- a blue mark, while it is folded, for an answer you haven't read.
+- a square, while it is folded, for an answer you haven't read: green with [theme](../theme/), else in Pi's own blue.
 
 The session that asks ends in the same amber number, wherever the sidebar shows it: in place of its own mark, also while
 it works on, and beside the red one if its run failed. Once you answered or declined, its own mark is back.
@@ -69,6 +69,9 @@ Press a session to open it, or a project's name to go to the project: to its **M
 [Team](../team/), else as from the sidebar's list. That list always leads back to the session you were last on. **Escape**
 goes back.
 
+With [team](../team/), a task that is over counts for nothing here, on a project's row or in the list, but for a question
+in it: its project shows that there is something to read once Main has answered.
+
 The page follows what happens. While your pointer moves on it, for some seconds after, or while you go through it with
 the keyboard, everything keeps its place: the signs change, and a session that has no row yet shows its sign beside its
 project's name.
@@ -81,7 +84,7 @@ Start app**).
 - A press on a session of a project inside the shown one moves the sidebar on to that inner project.
 - On the dashboard a project that only holds others is no more than a name beside theirs, and sessions of no project
   show, under **Global**, only while something goes on there. Subagents don't show.
-- A failed session keeps its project among the cards until it runs again or you archive it.
+- A failed session keeps its project among the cards until it runs again or you archive it, unless its task is over.
 - On a touch screen the sidebar has Pi's arrow in the tile's place, so no letters or colour there.
 - With the sidebar collapsed there is no name to press, only the command, and its **+** starts a session in Global.
 - Which project you were in last, and on which session, is kept per device.

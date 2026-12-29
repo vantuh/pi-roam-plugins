@@ -23,19 +23,13 @@ import { markOf, SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { WaitingNumber } from "../../projects/asking.tsx";
 import rowEnd from "../../projects/row-end.module.css";
+import { withoutStatus } from "../../projects/silent.ts";
 import { type Around, Guard } from "../../projects/wrap.tsx";
 import { messages } from "../messages.ts";
 import { teamPlugin } from "../plugin.ts";
-import {
-	CurrentPage,
-	CurrentPageProvider,
-	type MemberRole,
-	MemberRow,
-	SubagentLines,
-	useAnyFailed,
-} from "./members.tsx";
+import { CurrentPage, CurrentPageProvider, type MemberRole, MemberRow, SubagentLines } from "./members.tsx";
 import styles from "./rail.module.css";
-import { type Teams, useTeams } from "./teams.ts";
+import { overSessions, type Teams, useTeams } from "./teams.ts";
 import { groupSessions, mostUrgent, type NotLanded } from "./tree.ts";
 
 type GroupName = "others" | "finished";
@@ -98,7 +92,7 @@ export function TeamRail({ model, BuiltIn }: Around<{ readonly model: RailModel 
 	// comes back whole, until the page is loaded again.
 	const [broken, setBroken] = useState(false);
 	return (
-		<CurrentPageProvider>
+		<CurrentPageProvider over={useMemo(() => overSessions(teams), [teams])}>
 			<ReportBroken value={useCallback(() => setBroken(true), [])}>
 				<BuiltIn model={broken ? model : tree} />
 			</ReportBroken>
@@ -188,7 +182,7 @@ const memberRows = new WeakMap<
 
 /**
  * The row of Main or a coordinator: a copy of the rail's own. The original may also stand elsewhere, such as in Pinned,
- * and has to look there as ever. The `path` is copied too, as the copy is known by it (`purposes`).
+ * and gets no icon and no arrow there. The `path` is copied too, as the copy is known by it (`purposes`).
  */
 function memberRow(row: RailRow, role: MemberRole, ending?: NotLanded): RailRow {
 	const kept = memberRows.get(row);
@@ -253,17 +247,31 @@ function useIsShown(group: Group | undefined): (session: WorkspaceId) => boolean
 	return useMemo(() => (session) => open || path.includes(session), [open, path]);
 }
 
-/** A row of the sidebar: Pi Roam's own, or what an added row stands for. */
-export function TeamRailRow(props: Around<{ readonly row: RailRow; readonly model: RailModel }>) {
-	const { row, model, BuiltIn } = props;
+/**
+ * A row of the sidebar: Pi Roam's own, or what an added row stands for. The session of a task that is over is drawn as
+ * one at rest wherever it stands, in Pinned too.
+ */
+export function TeamRailRow({
+	row: given,
+	model,
+	BuiltIn,
+}: Around<{ readonly row: RailRow; readonly model: RailModel }>) {
 	const broken = useContext(ReportBroken);
+	const { over } = useContext(CurrentPage);
+	const row = useMemo(() => (over.has(given.workspace) ? atRest(given) : given), [over, given]);
 	const purpose = purposes.get(row.path);
 	if (purpose === undefined) return <BuiltIn model={model} row={row} />;
 	return (
 		<Guard fallback={null} onBroken={broken} what={`${teamPlugin.name}: drawing the tree's ${purpose.kind}`}>
-			<RowByPurpose {...props} purpose={purpose} />
+			<RowByPurpose BuiltIn={BuiltIn} model={model} purpose={purpose} row={row} />
 		</Guard>
 	);
+}
+
+/** A session's row without its status. Its `path` stays the same array, by which `purposes` knows it. */
+function atRest(row: RailRow): RailRow {
+	if (row.kind !== "workspace" || row.presence.kind !== "present") return row;
+	return { ...row, presence: withoutStatus(row.presence) };
 }
 
 function RowByPurpose({
@@ -315,21 +323,19 @@ function GroupRow({ group, name }: { readonly group: Group; readonly name: strin
 }
 
 /**
- * What the end of a group's row says of the sessions folded away: the number of their questions, and a mark for the
- * most urgent status among them. Questions hide every mark but that of a failure.
+ * What the end of a group's row says of the sessions folded away: the number of their questions, and in "Other
+ * sessions" a mark for the most urgent status among them. Questions hide every mark but that of a failure.
  */
 function HiddenActivity({ group }: { readonly group: Group }) {
 	const shows = useIsShown(group);
-	const { waiting } = useContext(CurrentPage);
+	const { waiting, over } = useContext(CurrentPage);
 	const hidden = useMemo(() => group.children.filter(({ workspace }) => !shows(workspace)), [group, shows]);
-	const ids = useMemo(() => hidden.map(({ workspace }) => workspace), [hidden]);
-	// For the finished coordinators, failed subagents count too. For other sessions their own status is enough.
-	const failed = useAnyFailed(group.name === "finished" ? ids : NO_IDS);
-	const asks = waiting.filter(({ session }) => session !== undefined && ids.includes(session)).length;
-	const status = mostUrgent([
-		...hidden.map(({ presence }) => (presence.kind === "present" ? markOf(presence) : "idle")),
-		failed ? "failed" : "idle",
-	]);
+	const asks = waiting.filter(({ session }) => hidden.some(({ workspace }) => workspace === session)).length;
+	const status = mostUrgent(
+		hidden.map(({ workspace, presence }) =>
+			presence.kind === "present" && !over.has(workspace) ? markOf(presence) : "idle",
+		),
+	);
 	if (status === "idle" && asks === 0) return null;
 	const showsMark = status !== "idle" && (asks === 0 || status === "failed");
 	return (
@@ -339,5 +345,3 @@ function HiddenActivity({ group }: { readonly group: Group }) {
 		</span>
 	);
 }
-
-const NO_IDS: readonly WorkspaceId[] = [];

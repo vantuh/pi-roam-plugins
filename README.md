@@ -17,7 +17,8 @@ like to work.
   instead of replacing it. If Pi already does it, I don't write it again. Turn a plugin off and Pi's own behaviour is
   back.
 - **Quiet by default.** The screen shows what I need now and nothing else. No decoration without a reason: a colour
-  tells projects apart or says how something is doing, and amber means only "this waits for you".
+  tells projects apart or says how something is doing. Amber means only "this waits for you", a green square only
+  "finished, to be read".
 - **Say it once, where I look.** Which session needs me, how much of a limit is left, which branch I'm on: visible at a
   glance, details one press away.
 - **Hands on the keyboard.** The places I go most (sessions, terminal, changes) have a command I can bind to a key, and

@@ -62,9 +62,10 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 - **A row that can't be drawn must not hide those below it:** then `ReportBroken` gives the whole rail Pi Roam's own model back.
 - **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `sidebar/mains.tsx` shares that hold
   and keeps it for the page's life); the Inbox once, and once more while a task is for a card (`sidebar/cards.tsx`);
-  and the `subagents` list of Main, of every coordinator at work and of every finished one that isn't archived, folded
-  or not, as a fold says that one inside failed. Never those of "Other sessions": their own status says enough. The
-  server reads these lists, no session wakes.
+  and the `subagents` list of Main, of every coordinator at work and of each finished one whose row shows. Never those
+  of "Other sessions": their own status says enough. The server reads these lists, no session wakes.
+- **A task that is over is silent:** `overSessions` in `sidebar/teams.ts` says which sessions, `TeamRailRow` draws their rows
+  as of sessions at rest, and `sidebar/silent.tsx` names them to the projects plugin, for its rows, list and dashboard.
 - **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`, and counts its subagents'
   questions too. `sidebar/rail.tsx` and `sidebar/members.tsx` draw only a folded group's and a subagent's.
 - **A row's end** is laid out by `../projects/row-end.module.css`, never by a rule of its own, or it leaves the column of

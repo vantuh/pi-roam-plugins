@@ -4,7 +4,7 @@ import { idOf, PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1
 import { useHeldEach, useSelection } from "@earendil-works/pi-roam/v1/web";
 import { useMemo } from "react";
 import { useWhole } from "../../projects/whole.ts";
-import { AllTeams, type Task, TeamKind } from "../contract.ts";
+import { AllTeams, FINAL_STATES, type Task, TeamKind } from "../contract.ts";
 
 /** By the project of each team: who its Main is, its tasks, and whether the person may open Main. */
 export type Teams = ReadonlyMap<WorkspaceId, SidebarTeam>;
@@ -40,4 +40,10 @@ export function useTeams(): Teams {
 		}
 		return teams;
 	}, [teamThings, holds]);
+}
+
+/** The sessions of the tasks that are over, in all teams. */
+export function overSessions(teams: Teams): ReadonlySet<WorkspaceId> {
+	const over = [...teams.values()].flatMap(({ tasks }) => tasks.filter(({ state }) => FINAL_STATES.includes(state)));
+	return new Set(over.map(({ session }) => session as WorkspaceId));
 }

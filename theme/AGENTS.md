@@ -31,7 +31,7 @@ are Catppuccin's.
   red tint. While the agent works a band of mauve light glides along the foot (not while writing, nor with reduced
   motion). The light is Ultimate's (`../THIRD_PARTY_NOTICES.md`).
 - The figures under it are mono; the row's pieces hover and stay open on crust.
-- A session's status is a 10px square: blue unread, red failed, mauve and breathing while its agent works, in place of
+- A session's status is a 10px square: green unread, red failed, mauve and breathing while its agent works, in place of
   Pi's comet. With reduced motion the working one is a still frame.
 - The rail has a rule on its side, titles in full ink, the open one on surface0.
 - Every segmented control is a grey frame, the picked one filled mauve.

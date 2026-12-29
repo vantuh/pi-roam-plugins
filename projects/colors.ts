@@ -9,7 +9,7 @@ import { projectsPlugin } from "./plugin.ts";
 
 /**
  * Six that are told apart, each far from the one before it (`colors.module.css`). None is a state's: not the red of a
- * failure, the amber of what waits for you, the blue of what is unread or the mauve of an agent at work.
+ * failure, the amber of what waits for you, the green of what is unread or the mauve of an agent at work.
  */
 export const COLORS = ["sky", "peach", "teal", "pink", "lime", "lavender"] as const;
 

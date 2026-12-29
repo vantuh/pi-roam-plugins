@@ -32,6 +32,7 @@ import {
 	thingsStore,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
+import { ProjectsApp } from "../../projects/plugin.ts";
 import { repositoryOf } from "../../projects/test/repository.ts";
 import { LandQuestion } from "../questions.ts";
 import { activityOf, thingsIn } from "../sessions/sessions.ts";
@@ -384,27 +385,24 @@ for (const plugins of [["team"], ["team", "panes-as-tabs"]])
 
 it("says at a fold's row what is wanted inside", LIMITED, async () => {
 	await open(["team"]);
+	const { task } = await w.task("over", ({ state }) => state === "landed", "Old fix");
+	await w.root(async (ctx) =>
+		(await ctx.get(TeamStore, {})).patch({ task, from: ["landed"], set: { state: "working" } }, ctx),
+	);
 	await show("Main");
 	const within = (name: string, what: string) => `document.querySelector('${name}').querySelector('${what}') !== null`;
 	const [failed, waits] = ['[data-session-mark="failed"]', '[title="1 waiting for you"]'];
 	const line = (name: string) => `[data-vantuh-role]:has(${row(name)})`;
-	await p.browser.wait(within(FINISHED, failed));
+	await p.browser.wait(within(line("Old fix"), failed));
+	await p.browser.click(arrow("Old fix"));
+	await p.browser.wait(within(helper("broken helper"), failed));
+	assert.equal(await p.browser.evaluate(within(line("Old fix"), failed)), false);
+	await p.browser.click(arrow("Old fix"));
 	await asks("Fix it", "reviewer");
 	await p.browser.wait(within(line("Fix it"), waits));
 	// Unfolded, the subagent's own row says it.
 	await p.browser.click(arrow("Fix it"));
 	await p.browser.wait(within(helper("reviewer"), waits));
-	await p.browser.click(FINISHED);
-	await p.browser.wait(within(line("Old fix"), failed));
-	assert.equal(await p.browser.evaluate(within(FINISHED, failed)), false);
-	await p.browser.click(arrow("Old fix"));
-	await p.browser.wait(within(helper("broken helper"), failed));
-	assert.equal(await p.browser.evaluate(within(line("Old fix"), failed)), false);
-	await p.browser.click(arrow("Old fix"));
-	await p.browser.click(FINISHED);
-	await asks("Old fix");
-	await p.browser.wait(within(FINISHED, waits));
-	assert.equal(await p.browser.evaluate(within(FINISHED, failed)), true);
 	await facts("New chat", "working");
 	await p.browser.wait(within(OTHERS, '[data-session-mark="working"]'));
 });
@@ -424,6 +422,84 @@ for (const plugins of BESIDE)
 		await p.browser.click(FINISHED);
 		await p.browser.click(OTHERS);
 		await ambers("Main", "Old fix", "Old chat");
+	});
+
+for (const plugins of [["team"], ["team", "projects", "theme"]])
+	it(`says of a finished task only that it asks, with ${plugins.join(", ")} on`, LIMITED, async () => {
+		await open(plugins);
+		const unread = async (name: string) => {
+			await facts(name, "none", Date.now(), Date.now());
+			await marks(name, ReadAt.name, 1);
+		};
+		/** The signs of all that `selector` finds, by their words, once they are `wanted`. */
+		const signs = async (selector: string, ...wanted: string[]) => {
+			await p.browser.wait(`document.querySelector('${selector}') !== null`);
+			let found: string[] = [];
+			for (let tries = 0, same = 0; tries < 50 && same < 3; tries++) {
+				found = await p.browser.evaluate(
+					`[...document.querySelectorAll(':is(${selector}) [role="img"][aria-label]:not([data-vantuh-icon])')]
+						.filter((each) => each.checkVisibility()).map((each) => each.ariaLabel)`,
+				);
+				same = found.join() === wanted.join() ? same + 1 : 0;
+				await new Promise((resolve) => setTimeout(resolve, 100));
+			}
+			assert.deepEqual(found, wanted, selector);
+		};
+		const line = (name: string) => `[data-vantuh-role]:has(${row(name)})`;
+		/** Its project: in the sidebar's list, and on the dashboard with the line at the top. */
+		const above = async (list: string[], dashboard: string[], summary: string) => {
+			if (!plugins.includes("projects")) return;
+			await p.browser.click("[data-vantuh-project]");
+			await signs(`[data-vantuh-choice="${w.project}"]`, ...list);
+			await p.browser.escape();
+			await p.open(`/at/w/${await w.area()}?app=${ProjectsApp}`);
+			await p.browser.wait(
+				`document.querySelector("h1")?.parentElement.innerText.replaceAll(/\\s+/g, " ") === "Projects ${summary}"`,
+			);
+			await signs(`li:has([data-vantuh-place="${w.project}"])`, ...dashboard);
+			assert.equal(
+				await p.browser.evaluate(`document.querySelector('[data-vantuh-card="${w.project}"]') !== null`),
+				dashboard.length > 0,
+			);
+			await show("Old chat");
+		};
+		await unread("Old fix");
+		// Not Main's, which would mark its answer read.
+		await show("Old chat");
+		await signs(FINISHED);
+		await p.browser.click(FINISHED);
+		await p.browser.click(arrow("Old fix"));
+		await signs(helper("broken helper"));
+		await signs(line("Old fix"));
+		await above([], [], "Nothing going on");
+		for (const attention of ["working", "failed"] as const) {
+			await facts("Old fix", attention);
+			await signs(line("Old fix"));
+		}
+		await above([], [], "Nothing going on");
+
+		const waits = "1 waiting for you";
+		await asks("Old fix");
+		await signs(line("Old fix"), waits);
+		await above([waits], [waits], "1 waits for you");
+		await p.browser.click(FINISHED);
+		await signs(FINISHED, waits);
+
+		// Main, which has the news, is the one to go to.
+		await unread("Main");
+		await signs(line("Main"), "Unread");
+		const [square] = await p.browser.evaluate<string[]>(
+			`[...document.querySelectorAll('${line("Main")} [data-session-mark="unread"] > span')].map((each) => getComputedStyle(each).backgroundColor)`,
+		);
+		const green = ["rgb(166, 227, 161)", "rgb(64, 160, 43)"].includes(square!);
+		assert.equal(green, plugins.includes("theme"), square);
+		await above([waits, "Unread"], [waits, "Unread"], "1 waits for you 1 unread");
+
+		// Pinned it stands elsewhere, and says as little.
+		await facts("Old fix", "failed");
+		await marks("Old fix", "pi.coding.pinned", true);
+		await p.browser.wait(`document.querySelector('${FINISHED}') === null`);
+		await signs(`:has(> ${row("Old fix")})`, waits);
 	});
 
 type Ends = Readonly<Record<"signs" | "times" | "arrows", Record<string, number>>>;
@@ -501,7 +577,7 @@ for (const [name, viewport] of [
 			for (const each of [OTHERS, FINISHED, arrow("Old fix"), arrow("Fix it"), arrow("Main")])
 				await p.browser.click(each);
 			await p.browser.settled(`[data-coding-row="${sessions.get("Old chat")}"]`);
-			await check("open", "busy worker", "Old fix", "broken helper", "Old chat", "Asks inside", "Unread inside");
+			await check("open", "busy worker", "Old fix", "Old chat", "Asks inside", "Unread inside");
 		});
 
 for (const [name, viewport] of [

@@ -36,6 +36,13 @@ conflict. A rail's model therefore goes projects → team → the built-in rail,
 an arrow at a row's end onto its menu buttons. It repeats that rail's sizes (`.end`, `.status`, `.touch` in its
 `rail.module.css`), so after an update of Pi Roam that moves them it has to follow: `../team/test/rail.test.ts` measures it.
 
+## Silent sessions
+
+- `silent.ts` is a page slot, as `mains.ts`, in which another plugin names sessions whose status says nothing any more:
+  `../team` its finished tasks. `lists.ts` takes the status off their rows (`withoutStatus`) before anything is counted, so
+  the rows, the switcher and the dashboard agree; the questions come from the Inbox and still count.
+- Until the teams are read, as the page loads, those sessions still count.
+
 ## The sidebar's project
 
 - `current.tsx`: the project is the nearest one above the page that the person is in (`projectPath`), else the last one

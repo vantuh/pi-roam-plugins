@@ -155,8 +155,9 @@ They draw what the server says and call its methods. They must not guard anythin
   questions.
 - `sidebar/tree.ts`: which session stands in which group. `sidebar/rail.tsx`: makes the tree of it, and draws the groups.
 - `sidebar/members.tsx`: the rows of Main, coordinators and subagents. `sidebar/rail.module.css`: the sidebar's styles.
-- `sidebar/teams.ts`: reads every team the person may see, for `rail.tsx` and `mains.tsx`.
+- `sidebar/teams.ts`: reads every team the person may see, for `rail.tsx`, `mains.tsx` and `silent.tsx`.
 - `sidebar/mains.tsx`: draws nothing; tells the projects dashboard and the kanban board who this project's Main is.
+- `sidebar/silent.tsx`: draws nothing; tells the projects plugin which tasks are over, so that they light up no project.
 - `sidebar/cards.tsx`: draws nothing; tells the kanban board how the tasks for each of its cards stand.
 
 `rail.tsx` is the hardest file here, as it works in a roundabout way: it changes what Pi Roam's sidebar (the *rail*) is

@@ -17,9 +17,13 @@
 	--project-color: var(--ctp-pink, #ea76cb);
 }
 
-/* Between Catppuccin's green and yellow, which mean something elsewhere. */
+/* Between Catppuccin's green and yellow, which mean something elsewhere: in Mocha nearer the yellow, as halfway there it
+ * is taken for the green of an answer to read. */
 .lime {
-	--project-color: color-mix(in oklab, var(--ctp-green, #40a02b), var(--ctp-yellow, #df8e1d));
+	--project-color: light-dark(
+		color-mix(in oklab, var(--ctp-green, #40a02b), var(--ctp-yellow, #df8e1d)),
+		color-mix(in oklab, var(--ctp-green, #40a02b) 35%, var(--ctp-yellow, #df8e1d))
+	);
 }
 
 .lavender {

@@ -805,7 +805,7 @@ html [class*="segmented-control-module_root"] > [class*="segmented-control-modul
 
 /*
  * A session's status (the rail, its header, a project's row, the dashboard) as one square in the state's colour, as
- * everything here is square: blue for an answer not read yet, red for a failed run, and in the place of Pi's comet a
+ * everything here is square: green for an answer not read yet, red for a failed run, and in the place of Pi's comet a
  * mauve one that breathes while its agent works.
  */
 html [data-session-mark]:is([data-session-mark="unread"], [data-session-mark="failed"]) > span,
@@ -813,6 +813,10 @@ html [data-session-mark="working"]::before {
 	inline-size: 0.625rem;
 	block-size: 0.625rem;
 	border-radius: 0;
+}
+
+html [data-session-mark][data-session-mark="unread"] > span {
+	background: var(--ctp-green);
 }
 
 html [data-session-mark="working"]::before {

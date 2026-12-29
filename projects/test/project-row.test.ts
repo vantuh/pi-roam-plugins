@@ -5,9 +5,11 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ReadAt } from "@earendil-works/pi-roam/v1/sessions";
+import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { colorsOf } from "../colors.ts";
 import { countsOf } from "../counts.ts";
 import { lettersOf } from "../letters.ts";
+import { withoutStatus } from "../silent.ts";
 
 const id = (name: string) => name as WorkspaceId;
 
@@ -58,6 +60,23 @@ it("counts agents, requests and unread answers for every project above a session
 	const own = counted(true);
 	assert.deepEqual(own.get(id("plugins")), { working: 3, waiting: 1, unread: 1 });
 	assert.deepEqual(own.get(id("area")), { working: 0, waiting: 1, unread: 0 });
+});
+
+it("counts nothing but the question of a session without its status", () => {
+	const marks = { [ReadAt.name]: 5, "pi.coding.pinned": true };
+	const row = { row: id("over"), parent: id("site"), summary: { busy: 2, answeredAt: 9 }, marks };
+	for (const attention of ["none", "working", "failed"] as const) {
+		const silent = withoutStatus({ ...row, attention });
+		assert.equal(markOf(silent), "idle");
+		assert.deepEqual(silent.marks, { "pi.coding.pinned": true }, "its other marks stay");
+		const site = [{ row: id("site"), parent: id("pi") }];
+		assert.equal(countsOf(site, [silent], []).get(id("site")), undefined);
+		assert.deepEqual(countsOf(site, [silent], [{ workspace: id("over"), session: id("over") }]).get(id("site")), {
+			working: 0,
+			waiting: 1,
+			unread: 0,
+		});
+	}
 });
 
 it("gives six projects six colours, and a newer one changes nobody's", () => {

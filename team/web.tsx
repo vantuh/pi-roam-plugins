@@ -1,6 +1,6 @@
 // The page's way in: Pi Roam loads this file in the browser. It adds the Team page, the forms of the two questions and
-// the project's tree in the sidebar, and it tells the projects dashboard and the kanban board who each project's Main
-// is.
+// the project's tree in the sidebar. It tells the projects plugin and the kanban board who each project's Main is, and the
+// projects plugin which tasks are over.
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
@@ -19,6 +19,7 @@ import { teamPlugin } from "./plugin.ts";
 import { LandQuestion, MergeRequestQuestion } from "./questions.ts";
 import { MainsAnnounced } from "./sidebar/mains.tsx";
 import { TeamRail, TeamRailRow } from "./sidebar/rail.tsx";
+import { SilentAnnounced } from "./sidebar/silent.tsx";
 
 export default defineFacet((host, self) => {
 	thingPage(self, TeamKind, {
@@ -44,6 +45,7 @@ export default defineFacet((host, self) => {
 	wrapPart(host, teamPlugin.id("rail"), RailView, TeamRail);
 	wrapPart(host, teamPlugin.id("row"), RailRowView, TeamRailRow);
 	pageHold(self, MainsAnnounced);
+	pageHold(self, SilentAnnounced);
 	entryRenderer(self, NoteEntry, HiddenNote);
 	self.contribute(Translations, messages.translations);
 });

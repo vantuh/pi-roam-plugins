@@ -129,7 +129,7 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
 - **Colours, spaces and letters are Elanor's tokens** (`var(--semantic-…)`), so [theme](../theme/) and both schemes
   work. Fixed colours belong to theme, and where a colour carries the meaning, as the [projects'](../projects/).
 - **Quiet.** A colour tells projects apart or says how something is doing, and a shape or a word says it too. Amber only
-  means "this waits for you". With reduced motion nothing moves.
+  means "this waits for you", a green square only "finished, to be read". With reduced motion nothing moves.
 - **Try both schemes, wide and at phone width,** and switch the scheme while you write in a field: the focus and the
   text have to stay *(community)*.
 - **What one may want to copy can be selected.** Pi turns selection off, so content turns it on, with

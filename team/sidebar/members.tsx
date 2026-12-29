@@ -6,15 +6,14 @@
 // subagent is called a helper.
 
 import { IconButton } from "@earendil-works/elanor-react";
-import { bool, idOf, NO_TIME, sessionOf, ThingsList, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { AgentKind, type SubagentRow } from "@earendil-works/pi-roam/v1/sessions";
+import { bool, NO_TIME, sessionOf, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { SubagentRow } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	CallSplitIcon,
 	KeyboardArrowDownIcon,
 	plugin,
 	type StoredSlotValue,
 	slotOf,
-	useHeldEach,
 	useHost,
 	useLinks,
 	useMessages,
@@ -51,12 +50,14 @@ type PageState = {
 	readonly subagent: string | undefined;
 	/** The questions that wait for the person. */
 	readonly waiting: readonly Waiting[];
+	/** The sessions of the tasks that are over. Of these only the questions show. */
+	readonly over: ReadonlySet<WorkspaceId>;
 };
 
-/** What is open on the page, and what waits for the person. Read once here for all rows. */
-export const CurrentPage = createContext<PageState>({ path: [], subagent: undefined, waiting: [] });
+/** What is open on the page, what waits for the person, and which tasks are over. Read once here for all rows. */
+export const CurrentPage = createContext<PageState>({ path: [], subagent: undefined, waiting: [], over: new Set() });
 
-export function CurrentPageProvider({ children }: { readonly children: ReactNode }) {
+export function CurrentPageProvider({ over, children }: Pick<PageState, "over"> & { readonly children: ReactNode }) {
 	const waiting = useWaiting();
 	// At each click the page is loading for a moment. `useDrawnPage` keeps the last one until then, or a folded row
 	// would come and go.
@@ -67,8 +68,8 @@ export function CurrentPageProvider({ children }: { readonly children: ReactNode
 	const conversation =
 		first === "~side" && part === SubagentPane.part ? conversationInPane : first === "~c" ? part : undefined;
 	const current = useMemo(
-		() => ({ path: (path ?? []).map(({ workspace }) => workspace), subagent: conversation, waiting }),
-		[path, conversation, waiting],
+		() => ({ path: (path ?? []).map(({ workspace }) => workspace), subagent: conversation, waiting, over }),
+		[path, conversation, waiting, over],
 	);
 	return <CurrentPage value={current}>{children}</CurrentPage>;
 }
@@ -90,36 +91,9 @@ function useSubagents(session: WorkspaceId) {
 }
 
 /**
- * Whether a subagent has failed in any of the sessions. It takes three steps: each session's agent thing, the subagents
- * of each, and their state.
- */
-export function useAnyFailed(sessions: readonly WorkspaceId[]): boolean {
-	const lists = useHeldEach(
-		ThingsList,
-		useMemo(
-			() => sessions.map((workspace) => ({ workspace, kind: AgentKind.name, from: "here" as const })),
-			[sessions],
-		),
-		["list"],
-	);
-	const agents = useMemo(
-		() =>
-			lists.flatMap((hold, index) => {
-				const row = hold.kind === "ready" ? hold.held.data.list.rows[0] : undefined;
-				const thing = row && idOf(AgentKind, row);
-				return thing === undefined ? [] : [{ workspace: sessions[index]!, thing }];
-			}),
-		[lists, sessions],
-	);
-	return useHeldEach(AgentKind.contract, agents, ["subagents"]).some(
-		(hold) => hold.kind === "ready" && hold.held.data.subagents.rows.some(({ run }) => run.kind === "failed"),
-	);
-}
-
-/**
  * The row of Main or a coordinator: Pi Roam's own row with the icon of its role, the arrow for its subagents, and a
- * mark when one of those has failed. How a task ended that didn't land (`ending`) stands after the name. Pi Roam's row
- * has no place for a word there, so the stylesheet draws it.
+ * mark when one of those has failed, unless the task is over. How a task ended that didn't land (`ending`) stands after
+ * the name. Pi Roam's row has no place for a word there, so the stylesheet draws it.
  */
 export function MemberRow({
 	role,
@@ -135,7 +109,8 @@ export function MemberRow({
 	const { all, shown, open, setOpen, current } = useSubagents(row.workspace);
 	const subagentShown = shown.some(({ conversation }) => conversation === current);
 	const drawn = useMemo(() => memberModel(model, role, subagentShown), [model, role, subagentShown]);
-	const failed = all.some((each) => each.run.kind === "failed" && !shown.includes(each));
+	const { over } = useContext(CurrentPage);
+	const failed = !over.has(row.workspace) && all.some((each) => each.run.kind === "failed" && !shown.includes(each));
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the row's own link is what is pressed, by a pointer or a key.
 		// biome-ignore lint/a11y/useKeyWithClickEvents: Enter on the link is a click too.
@@ -275,9 +250,9 @@ function SubagentLine({ session, row, selected }: SubagentLineProps) {
 	const { conversation, name, run, lastActivityAt } = row;
 	const host = useHost();
 	const links = useLinks();
-	const { waiting } = useContext(CurrentPage);
+	const { waiting, over } = useContext(CurrentPage);
 	const asks = waiting.filter((each) => each.session === session && each.conversation === conversation).length;
-	const status = subagentStatus(row);
+	const status = over.has(session) ? "idle" : subagentStatus(row);
 	const piece = ["~side", SubagentPane.part, conversation];
 	return (
 		<li>
