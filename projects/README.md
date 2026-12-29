@@ -4,7 +4,7 @@ Many projects don't belong in one long list. This plugin shows one at a time, sa
 other by a few letters.
 
 - **The project's name** stands at the top of the sidebar, and only that project is below it.
-- **A press on it** drops down a search over all your projects.
+- **A press on it** drops down all your projects as a tree, with a search.
 - **Colours** tell projects apart before you read their names.
 - **A dashboard** shows in which projects something goes on, and opens any of those sessions with one press.
 
@@ -13,19 +13,24 @@ other by a few letters.
 The row under Search is the project you are in: the nearest one above the session or thing on the page. The sidebar,
 Pinned, Archive and **+ New** keep to it, with the projects inside it as rows. On a page of no project the last one stays.
 
-Press the row and type. A project is found by its name or by the name of the project it is in, which stands quietly
-beside it. Before you type, the ones you used last come first. The arrow keys start at the current
-one, so Down and **Enter** go back to the project before. A pick opens the session you were last on in that project, or
-its start when there is none.
+Press the row: each project stands below the one it lies in, always in the same order, and a check marks the current one.
+A project at the top with others inside it is a **Space**, if you like: `personal`, `work`. There is nothing to set up for
+it, and it can be picked like any other. The cursor starts on the project you were in before, so **Enter** alone goes back
+and forth. A pick opens the session you were last on in that project, or its start when there is none.
+
+Type, and the tree keeps what you look for: a project is found by its name or by the names of those it lies in, which stay
+above it, quieter. So a Space's name shows all that is in it. **Enter** takes the best match.
 
 **All projects** shows the whole tree, and stays until you pick a project again.
 
-What goes on elsewhere isn't lost: each project in the list has the same marks as its row in the tree, and an amber number
-on the closed row says how many questions wait in projects the sidebar doesn't show.
+What goes on elsewhere isn't lost: each project in the list has the marks of its row in the sidebar, but for its own
+sessions only, as those inside it have theirs. An amber number on the closed row says how many questions wait in
+projects the sidebar doesn't show.
 
 **Switch project…** in the command menu opens the list too; where no sidebar shows (collapsed, on a phone, on Home) it
-lists the projects in the command menu itself. It has no key of its own. To bind one, add to `keybindings.json` in your
-Pi's config folder (`~/.config/pi/server/default/` on a Mac); Pi reads it live:
+lists the projects in the command menu itself, the last used first, each with its path (`work / OPD`). It has no key of
+its own. To bind one, add to `keybindings.json` in your Pi's config folder (`~/.config/pi/server/default/` on a Mac); Pi
+reads it live:
 
 ```jsonc
 {
@@ -55,10 +60,10 @@ it works on, and beside the red one if its run failed. Once you answered or decl
 
 ## Dashboard
 
-All your projects on one page, those in which something goes on as cards. A card has a row for each session that waits for
-you, failed, works or has an answer you haven't read, in that order, with the sidebar's signs. Four show, **+N more**
-unfolds the rest. The other projects stand below under **Quiet**, the one last active first; beside a name stands the
-project it is in. The line at the top counts the signs on the whole page.
+All your projects on one page, those in which something goes on as cards. A card has a row for each session that waits
+for you, failed, works or has an answer you haven't read, in that order, with the sidebar's signs. Four show, **+N
+more** unfolds the rest. The other projects stand below under **Quiet**, the one last active first; beside a name stands
+its path, as `work / OPD`. The line at the top counts the signs on the whole page.
 
 Press a session to open it, or a project's name to go to the project as from the sidebar's list. **Escape** goes back.
 
@@ -72,7 +77,7 @@ Start app**).
 ## Limits
 
 - A press on a session of a project inside the shown one moves the sidebar on to that inner project.
-- On the dashboard a project that only holds others is no more than the name beside theirs, and sessions of no project
+- On the dashboard a project that only holds others is no more than a name beside theirs, and sessions of no project
   show, under **Global**, only while something goes on there. Subagents don't show.
 - A failed session keeps its project among the cards until it runs again or you archive it.
 - On a touch screen the sidebar has Pi's arrow in the tile's place, so no letters or colour there.

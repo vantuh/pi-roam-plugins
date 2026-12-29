@@ -18,7 +18,10 @@ type Lists = {
 	readonly rows: readonly SelectionRow[] | undefined;
 	/** Each session's place. */
 	readonly sessions: ReadonlyMap<WorkspaceId, WorkspaceId> | undefined;
+	/** What goes on anywhere below each project. */
 	readonly counts: ReadonlyMap<WorkspaceId, Counts>;
+	/** Without what goes on in the projects inside it. */
+	readonly own: ReadonlyMap<WorkspaceId, Counts>;
 	readonly colors: ReadonlyMap<WorkspaceId, Color>;
 	readonly waiting: readonly Waiting[];
 	/** Why the projects or the sessions can't be read, as long as that is so. */
@@ -30,6 +33,7 @@ let read: Lists = {
 	rows: undefined,
 	sessions: undefined,
 	counts: new Map(),
+	own: new Map(),
 	colors: new Map(),
 	waiting: [],
 	error: undefined,
@@ -45,9 +49,9 @@ export function useLists(): Lists {
 	return useSyncExternalStore(subscribe, () => read);
 }
 
-/** What goes on anywhere below project `workspace`, if anything does. */
-export function useCounts(workspace: WorkspaceId): Counts | undefined {
-	return useSyncExternalStore(subscribe, () => read.counts.get(workspace));
+/** What goes on anywhere below project `workspace`, or with `own` in no project inside it, if anything does. */
+export function useCounts(workspace: WorkspaceId, own: boolean): Counts | undefined {
+	return useSyncExternalStore(subscribe, () => (own ? read.own : read.counts).get(workspace));
 }
 
 /** Project `workspace`'s colour, once the projects are read. */
@@ -70,6 +74,7 @@ export function ProjectsHold() {
 	const colors = useMemo(() => places && colorsOf(places.map(({ row }) => row as WorkspaceId)), [places]);
 	const parents = useMemo(() => rows && new Map(rows.map(({ row, parent }) => [row as WorkspaceId, parent])), [rows]);
 	const counts = useMemo(() => places && rows && countsOf(places, rows, waiting), [places, rows, waiting]);
+	const own = useMemo(() => places && rows && countsOf(places, rows, waiting, true), [places, rows, waiting]);
 	const failed = [projects, sessions].find((hold) => hold.kind === "failed");
 	const error = failed?.kind === "failed" ? failed.error : undefined;
 	useEffect(() => {
@@ -79,11 +84,12 @@ export function ProjectsHold() {
 			rows: rows ?? read.rows,
 			sessions: parents ?? read.sessions,
 			counts: counts ?? read.counts,
+			own: own ?? read.own,
 			colors: colors ?? read.colors,
 			waiting,
 			error,
 		};
 		for (const listener of listeners) listener();
-	}, [places, rows, parents, counts, colors, waiting, error]);
+	}, [places, rows, parents, counts, own, colors, waiting, error]);
 	return null;
 }

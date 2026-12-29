@@ -201,7 +201,7 @@ function PlaceLink({
 	const links = useLinks();
 	const startOf = useStartOf();
 	const [, pick] = usePicked();
-	const { id, parent, at } = place;
+	const { id, path, at } = place;
 	const known = place.name !== undefined;
 	const name = place.name ?? t("global");
 	const visited = known ? id : ALL;
@@ -222,7 +222,11 @@ function PlaceLink({
 			<span className={styles.name} title={name}>
 				{name}
 			</span>
-			{parent === undefined ? null : <span className={styles.parent}>{parent}</span>}
+			{path === undefined ? null : (
+				<span className={styles.path} title={path}>
+					<bdi>{path}</bdi>
+				</span>
+			)}
 			<span className={styles.end}>
 				<Signs {...restOf(place, shown)} />
 				<TimeAgo at={at} className={styles.time} />

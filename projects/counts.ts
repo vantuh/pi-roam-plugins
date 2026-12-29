@@ -1,4 +1,4 @@
-// What goes on anywhere below each project, for its row in the coding rail: pure, over the two Selections' rows and the
+// What goes on in each project, for its row in the coding rail and in the switcher: pure, over the two Selections' rows and the
 // waiting requests.
 
 import type { SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -10,12 +10,17 @@ export type Counts = { readonly working: number; readonly waiting: number; reado
 
 type Row = Pick<SelectionRow, "row" | "parent" | "attention" | "summary" | "marks">;
 
-/** Each project's counts, by its id; a project where nothing goes on has none. */
+/**
+ * Each project's counts, by its id, of what goes on anywhere below it, or with `own` only of what no project inside it
+ * holds; a project where nothing goes on has none.
+ */
 export function countsOf(
 	projects: readonly Pick<Row, "row" | "parent">[],
 	sessions: readonly Row[],
 	waiting: readonly Pick<Waiting, "workspace" | "session">[],
+	own = false,
 ): ReadonlyMap<WorkspaceId, Counts> {
+	const known = new Set<string>(projects.map(({ row }) => row));
 	const parentOf = new Map<WorkspaceId, WorkspaceId>();
 	for (const row of [...projects, ...sessions]) parentOf.set(row.row as WorkspaceId, row.parent);
 	const counts = new Map<WorkspaceId, Record<keyof Counts, number>>();
@@ -25,7 +30,7 @@ export function countsOf(
 			const here = counts.get(at) ?? { working: 0, waiting: 0, unread: 0 };
 			here[what] += count;
 			counts.set(at, here);
-			at = parentOf.get(at);
+			at = own && known.has(at) ? undefined : parentOf.get(at);
 		}
 	};
 	for (const session of sessions) {

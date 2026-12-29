@@ -1,5 +1,5 @@
-// The sidebar's title and its list in a browser: the project the page is in at any depth, a pick that opens the session
-// last seen there, All projects, and the command.
+// The sidebar's title and its list in a browser: the project the page is in at any depth, the tree and where its cursor
+// starts, a pick that opens the session last seen there, All projects, and the command.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -28,6 +28,9 @@ import {
 import { ProjectsApp } from "../plugin.ts";
 import { repositoryOf } from "./repository.ts";
 
+/** `team` imports from it, and without it doesn't start. */
+const BESIDE = ["panes-as-tabs"];
+
 const repositories = new Map<string, Awaited<ReturnType<typeof repositoryOf>>>();
 after(async () => {
 	for (const repository of repositories.values()) await repository.remove();
@@ -40,6 +43,8 @@ let plugins: WorkspaceId;
 let work: WorkspaceId;
 let shop: WorkspaceId;
 let docs: WorkspaceId;
+let opd: WorkspaceId;
+let hub: WorkspaceId;
 let fix: WorkspaceId;
 let cart: WorkspaceId;
 let loose: WorkspaceId;
@@ -51,13 +56,13 @@ const project = (name: string, workspace: WorkspaceId) =>
 	make(Project.name, name, workspace, { folder: p.server.home });
 const session = (name: string, workspace: WorkspaceId) => make(SessionWorkspace.name, name, workspace);
 
-/** personal > pi-roam-plugins (Fix login), work > shop (Cart) and docs, and a session of no project. */
+/** personal > pi-roam-plugins (Fix login), work > shop (Cart), docs and OPD > opd-hub, and a session of no project. */
 async function open(
 	on: readonly string[] = ["projects"],
 	look: { readonly viewport?: Viewport; readonly colorScheme?: "light" | "dark" } = {},
 ): Promise<void> {
 	const key = on.join();
-	const repository = repositories.get(key) ?? (await repositoryOf(on));
+	const repository = repositories.get(key) ?? (await repositoryOf(on, BESIDE));
 	repositories.set(key, repository);
 	p = await openPage({ plugins: [repository.root], as: owner, viewport: DESKTOP, ...look }, context);
 	things = await thingsStore(p.server.host, context);
@@ -66,6 +71,8 @@ async function open(
 	work = await project("work", things.pi);
 	shop = await project("shop", work);
 	docs = await project("docs", work);
+	opd = await project("OPD", work);
+	hub = await project("opd-hub", opd);
 	fix = await session("Fix login", plugins);
 	cart = await session("Cart", shop);
 	loose = await session("Loose end", things.pi);
@@ -91,6 +98,16 @@ const highlighted = (choice: string) =>
 	p.browser.wait(
 		`document.querySelector('[data-vantuh-choice][data-highlighted]')?.dataset.vantuhChoice === "${choice}"`,
 	);
+
+const key = (name: "ArrowUp" | "ArrowDown") =>
+	p.browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: name, code: name });
+/** Whether the row stands whole within the list's own scrolling. */
+const inView = (choice: string) =>
+	p.browser.wait(`(() => {
+		const row = document.querySelector('[data-vantuh-choice="${choice}"]');
+		const [each, list] = [row, row.closest('[role="listbox"]')].map((it) => it.getBoundingClientRect());
+		return each.top >= list.top && each.bottom <= list.bottom;
+	})()`);
 
 async function openList(): Promise<void> {
 	await p.browser.click(TITLE);
@@ -128,20 +145,34 @@ for (const on of [["projects"], ["projects", "team", "theme"]])
 		await sidebar(shop);
 
 		await openList();
-		// The cursor is on the current one, and what stands above it shows.
-		await highlighted(shop);
-		assert.equal(
-			await p.browser.evaluate(`document.querySelector('[data-vantuh-choice="all"]').parentElement.scrollTop`),
-			0,
+		// The cursor is on the project before, the check on the current one.
+		await highlighted(plugins);
+		assert.deepEqual(
+			await p.browser.evaluate(
+				`[...document.querySelectorAll('[data-vantuh-choice][aria-selected="true"]')].map((each) => each.dataset.vantuhChoice)`,
+			),
+			[shop],
 		);
-		assert.deepEqual(await choices(), [
+		const tree = [
 			"All projects",
-			"SH shop work",
-			"PR pi-roam-plugins personal",
-			"DO docs work",
 			"PE personal",
+			"PR pi-roam-plugins in personal",
 			"WO work",
-		]);
+			"DO docs in work",
+			"OP OPD in work",
+			"OH opd-hub in work / OPD",
+			"SH shop in work",
+		];
+		assert.deepEqual(await choices(), tree);
+		const lefts = await p.browser.evaluate<number[]>(
+			`[...document.querySelectorAll('[data-vantuh-choice] > :first-child')].map((each) => Math.round(each.getBoundingClientRect().left))`,
+		);
+		const [out, step] = [lefts[0]!, lefts[2]! - lefts[1]!];
+		assert.ok(step > 16);
+		assert.deepEqual(
+			lefts.map((left) => Math.round((left - out) / step)),
+			[0, 0, 1, 0, 1, 1, 2, 1],
+		);
 		// The list stays as it is while it fades.
 		await p.browser.evaluate(`(() => {
 			window.fading = [];
@@ -156,15 +187,45 @@ for (const on of [["projects"], ["projects", "team", "theme"]])
 		await p.browser.escape();
 		await closed();
 		await focused(TITLE);
-		assert.deepEqual(await p.browser.evaluate("[...new Set(window.fading)]"), [6]);
+		assert.deepEqual(await p.browser.evaluate("[...new Set(window.fading)]"), [8]);
 
+		// Enter alone goes back and forth.
+		for (const [before, seen] of [
+			[plugins, fix],
+			[shop, cart],
+			[plugins, fix],
+		] as const) {
+			await openList();
+			await highlighted(before);
+			await p.browser.enter();
+			await at(seen);
+			await sidebar(before);
+			await closed();
+		}
+
+		// A search keeps those the found ones lie in, for whom the cursor never starts.
 		await openList();
-		// The arrow goes on from the current one, so to the one before it.
-		await p.browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowDown", code: "ArrowDown" });
-		await highlighted(plugins);
-		await p.browser.enter();
-		await at(fix);
-		await sidebar(plugins);
+		await p.browser.call("Input.insertText", { text: "hub" });
+		await highlighted(hub);
+		assert.deepEqual(await choices(), ["WO work", "OP OPD in work", "OH opd-hub in work / OPD"]);
+		await key("ArrowUp");
+		await highlighted(opd);
+		await key("ArrowDown");
+		await highlighted(hub);
+		for (const _ of "hub") {
+			await p.browser.call("Input.dispatchKeyEvent", {
+				type: "keyDown",
+				key: "Backspace",
+				windowsVirtualKeyCode: 8,
+			});
+		}
+		await highlighted(shop);
+		assert.deepEqual(await choices(), tree);
+		await p.browser.escape();
+		await closed();
+		await pick("hub", hub);
+		await at(hub);
+		await sidebar(hub);
 		await pick("SHO", shop);
 		await at(cart);
 		// A project of which no session was seen: its own start.
@@ -182,6 +243,25 @@ for (const on of [["projects"], ["projects", "team", "theme"]])
 		await p.browser.wait(`document.querySelector('[data-vantuh-projects]').innerText.includes("Nothing found")`);
 		assert.deepEqual(await choices(), []);
 	});
+
+it("goes to what is typed on the closed row", { skip: BROWSER_SKIP }, async () => {
+	await open();
+	await show(fix);
+	await sidebar(plugins);
+	await show(cart);
+	await sidebar(shop);
+	await openList();
+	await p.browser.escape();
+	await closed();
+	await focused(TITLE);
+	const type = (text: string) => p.browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: text, text });
+	await type("a");
+	await sidebar("all");
+	// Letters typed together are one search.
+	await new Promise((resolve) => setTimeout(resolve, 1000));
+	await type("d");
+	await sidebar(docs);
+});
 
 it("shows the whole tree under All projects until a project is picked", { skip: BROWSER_SKIP }, async () => {
 	await open();
@@ -294,9 +374,16 @@ it("fits a phone, in the drawer and with it closed", { skip: BROWSER_SKIP }, asy
 	await sidebar(shop);
 	await p.browser.settled(TITLE);
 	assert.ok((await p.browser.box(TITLE)).height >= 40);
+	const [tile, name] = [
+		await p.browser.box(`${TITLE} > :first-child`),
+		await p.browser.box(`${TITLE} > :nth-child(2)`),
+	];
+	assert.ok(name.x - (tile.x + tile.width) < 16, "the name stands beside its tile");
 	await openList();
 	const { x, width } = await p.browser.box("[data-vantuh-projects]");
 	assert.ok(x >= 0 && x + width <= PHONE.width);
+	await p.browser.settled("[data-vantuh-projects]");
+	assert.ok((await p.browser.box(`[data-vantuh-choice="${hub}"]`)).height >= 40);
 	// Escape closes the list alone, not the drawer below it.
 	await p.browser.escape();
 	await closed();
@@ -309,6 +396,47 @@ it("fits a phone, in the drawer and with it closed", { skip: BROWSER_SKIP }, asy
 	await command();
 	await p.browser.wait(`document.querySelector('[role="option"]')?.innerText.includes("docs")`);
 	assert.equal(await p.browser.evaluate(`document.querySelector('[data-vantuh-projects]')`), null);
+});
+
+it("shows the project before in a long list, a deep tree and at 320px", { skip: BROWSER_SKIP }, async () => {
+	await open(["projects"], { viewport: { ...PHONE, width: 320, height: 568 } });
+	let deep = hub;
+	for (let level = 3; level < 9; level += 1) deep = await project(`level-${level}-with-a-name-that-never-ends`, deep);
+	const within = await session("Deep", deep);
+	for (let each = 0; each < 9; each += 1) await project(`a-${each}`, things.pi);
+	await show(within);
+	await sidebar(deep);
+	await show(fix);
+	await p.browser.click("[data-coding-rail-open]");
+	await sidebar(plugins);
+	await openList();
+	await highlighted(deep);
+	await inView(deep);
+	await p.browser.call("Input.insertText", { text: "a" });
+	await p.browser.call("Input.insertText", { text: "-8" });
+	await p.browser.wait(`document.querySelector('[data-vantuh-choice][data-highlighted]')?.innerText.includes("a-8")`);
+	await p.browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: "Backspace", windowsVirtualKeyCode: 8 });
+	await p.browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: "Backspace", windowsVirtualKeyCode: 8 });
+	await p.browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: "Backspace", windowsVirtualKeyCode: 8 });
+	await highlighted(deep);
+	await inView(deep);
+	// Names give way, the rows don't.
+	assert.deepEqual(
+		await p.browser.evaluate(
+			`[...document.querySelectorAll('[data-vantuh-projects], [data-vantuh-projects] [role="listbox"], [data-vantuh-choice]')].filter((each) => {
+				const { left, right } = each.getBoundingClientRect();
+				return left < 0 || right > innerWidth || each.scrollWidth > each.clientWidth;
+			}).length`,
+		),
+		0,
+	);
+	assert.ok(
+		(await p.browser.evaluate<number>(
+			`document.querySelector('[data-vantuh-choice="${deep}"] > span[title]').getBoundingClientRect().width`,
+		)) > 80,
+	);
+	await p.browser.click(`[data-vantuh-choice="${deep}"]`);
+	await at(within);
 });
 
 it("shows no title while there is no project", { skip: BROWSER_SKIP }, async () => {

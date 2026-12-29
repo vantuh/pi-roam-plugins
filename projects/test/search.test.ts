@@ -1,12 +1,12 @@
-// The project switcher without a page: which project a page is in, the list's order, what a query finds, and what waits
-// where the sidebar doesn't show it.
+// The project switcher without a page: which project a page is in, the tree, what a query finds and leaves of it, where
+// the cursor starts, and what waits where the sidebar doesn't show it.
 
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { KindName, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { found, listOf, projectPath, waitingElsewhere } from "../search.ts";
+import { cursorOf, found, listOf, projectPath, treeOf, waitingElsewhere } from "../search.ts";
 
 const id = (name: string) => name as WorkspaceId;
 
@@ -34,11 +34,19 @@ it("takes the nearest project above what the page shows that the person is in", 
 	assert.equal(ids([]), undefined);
 });
 
-it("lists the project visited last first, the others as they come, each with the one it is in", () => {
-	const visit = (at: number) => ({ at, session: null, seen: 0 });
+/** With work > OPD > opd-hub, as deep as the owner's. */
+const DEEP = [
+	...PROJECTS,
+	{ row: id("opd"), name: "OPD", parent: id("work") },
+	{ row: id("hub"), name: "opd-hub", parent: id("opd") },
+];
+
+const visit = (at: number) => ({ at, session: null, seen: 0 });
+
+it("lists the project visited last first, the others as they come, each with those it lies in", () => {
 	const visits = { api: visit(1), plugins: visit(2), gone: visit(3) };
 	assert.deepEqual(
-		listOf(PROJECTS, visits).map(({ workspace, parent }) => [workspace, parent]),
+		listOf(DEEP, visits).map(({ workspace, path }) => [workspace, path]),
 		[
 			["plugins", "personal"],
 			["api", "work"],
@@ -46,16 +54,54 @@ it("lists the project visited last first, the others as they come, each with the
 			["trader", "personal"],
 			["work", undefined],
 			["fork", "work"],
+			["opd", "work"],
+			["hub", "work / OPD"],
 		],
 	);
 });
 
-it("finds by the name first, then by the name of the project it is in", () => {
+it("draws each project below the one it lies in, a level's in their order", () => {
+	const tree = (query = "", projects = DEEP) =>
+		treeOf(projects, query).map(
+			({ workspace, depth, quiet }) => `${"-".repeat(depth)}${workspace}${quiet ? "?" : ""}`,
+		);
+	assert.deepEqual(tree(), ["personal", "-plugins", "-trader", "work", "-api", "-fork", "-opd", "--hub"]);
+	// Whose own project the reader isn't in stands at the top.
+	assert.deepEqual(tree("", DEEP.slice(4)), ["api", "fork", "opd", "-hub"]);
+	assert.deepEqual(tree("", []), []);
+	// What is found below those it lies in; what a project found by its name holds; the rest is gone.
+	assert.deepEqual(tree("hub"), ["work?", "-opd?", "--hub"]);
+	assert.deepEqual(tree("opd"), ["work?", "-opd", "--hub"]);
+	assert.deepEqual(tree("work"), ["work", "-api", "-fork", "-opd", "--hub"]);
+	assert.deepEqual(tree("roam"), ["personal?", "-plugins", "work?", "-fork"]);
+	assert.deepEqual(tree("zzz"), []);
+});
+
+it("starts the cursor on the project before, with a query on the best match", () => {
+	const visits = { personal: visit(1), api: visit(3), hub: visit(4), gone: visit(5) };
+	const start = (current: string, query = "") => cursorOf(DEEP, visits, current, query);
+	assert.equal(start("hub"), "api");
+	assert.equal(start("api"), "hub");
+	assert.equal(start("all"), "hub");
+	// Of what was never visited none was before.
+	assert.equal(cursorOf(DEEP, { hub: visit(4) }, "hub", ""), undefined);
+	assert.equal(start("hub", "opd"), "opd");
+	assert.equal(start("api", "hub"), "hub");
+	assert.equal(start("api", "roam"), "plugins");
+	assert.equal(cursorOf(DEEP, { fork: visit(1) }, "api", "roam"), "fork");
+	assert.equal(start("api", "zzz"), undefined);
+});
+
+it("finds by the name first, then by the names of those it lies in", () => {
 	const search = (query: string) => found(listOf(PROJECTS, {}), query).map(({ workspace }) => workspace);
 	assert.deepEqual(search("PERSONAL"), ["personal", "trader", "plugins"]);
 	assert.deepEqual(search("work"), ["work", "api", "fork"]);
 	assert.deepEqual(search("work plug"), ["fork"]);
 	assert.deepEqual(search("roam"), ["plugins", "fork"]);
+	assert.deepEqual(
+		found(listOf(DEEP, {}), "work opd").map(({ workspace }) => workspace),
+		["opd", "hub"],
+	);
 	assert.deepEqual(search("zzz"), []);
 	assert.equal(search("  ").length, PROJECTS.length);
 });

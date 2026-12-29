@@ -50,10 +50,17 @@ export function ProjectTile({ row }: { readonly row: RailRow }) {
 /**
  * The agents at work below the project and what waits for the person there; that something is unread only while the
  * project is folded (the stylesheet's rule): unfolded, its sessions' rows say so themselves. Nothing while all rests.
+ * With `own` the projects inside it are left out: their rows are in view.
  */
-export function ProjectCounts({ row }: { readonly row: Pick<RailRow, "workspace"> }) {
+export function ProjectCounts({
+	row,
+	own = false,
+}: {
+	readonly row: Pick<RailRow, "workspace">;
+	readonly own?: boolean;
+}) {
 	const { t } = useMessages(messages);
-	const here = useCounts(row.workspace);
+	const here = useCounts(row.workspace, own);
 	if (here === undefined) return null;
 	return (
 		<span className={`${rowEnd.signs} ${styles.counts}`} data-vantuh-project-counts="">

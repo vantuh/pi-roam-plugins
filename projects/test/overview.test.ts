@@ -52,8 +52,8 @@ it("counts each session at its nearest project, and lists no mere container", ()
 		[],
 	);
 	assert.deepEqual(shown(all.layout), ["shop: cart", "docs: pages", "roam empty"]);
-	assert.equal(all.places.get(id("docs"))!.parent, "shop");
-	assert.equal(all.places.get(id("personal"))!.parent, undefined);
+	assert.equal(all.places.get(id("docs"))!.path, "work / shop");
+	assert.equal(all.places.get(id("personal"))!.path, undefined);
 	assert.equal(all.places.get(id("roam"))!.at, 10);
 	// With a session of its own the container is a project like any other.
 	assert.deepEqual(shown(overviewOf(id("pi"), projects, [session("plan", "work", 9, "rests")], []).layout), [

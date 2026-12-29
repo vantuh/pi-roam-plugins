@@ -54,7 +54,16 @@ an arrow at a row's end onto its menu buttons. It repeats that rail's sizes (`.e
   popup hands the focus to the field also after a tap, where Elanor would leave the keyboard down.
 - Its items are there, in their order, before it opens and until it has faded: Elanor finds the cursor's first row by the
   order from before, and an empty list would say "Nothing found" while it fades.
-- `search.ts` ranks with Pi Roam's `rankLabel`, so a query finds here what it finds in the command menu.
+- Elanor can't be told where the cursor starts: it is the value's row as the list opens, and the first item after each
+  letter. So the value is the row it is to start on, not the current project (whose check and `aria-selected` are ours), and
+  a query's items go round from that row: drawn as the tree, each with its `index` among them, so the arrows still go as the
+  eye does. Without a query they stay as the tree, or letters typed on the closed row would pick another one. The current
+  project and the visits stay as they were while the list is drawn, or the cursor would jump as it fades.
+- An option of a list box has no level, so each row says its path to a screen reader ("in work / OPD").
+- `search.ts` ranks with Pi Roam's `rankLabel`, so a query finds here what it finds in the command menu. That one lists the
+  last used first; the tree has the Selection's order, by name, and among equals its cursor too takes the last used.
+- `counts.ts` counts twice: all below a project for its row in the sidebar, and for the switcher only what no project
+  inside it holds.
 - The command opens the dropdown a task later: the command menu runs a pick just before its history entry's `popstate`,
   which closes every open popup. Where no sidebar shows it answers a page for the command menu, without All: that is a
   state of the sidebar alone.

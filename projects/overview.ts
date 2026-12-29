@@ -3,6 +3,7 @@
 
 import type { EpochMs, SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { markOf, type SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
+import { pathsOf } from "./search.ts";
 import type { Waiting } from "./waiting.ts";
 
 type Row = Pick<SelectionRow, "row" | "parent" | "name" | "touchedAt" | "attention" | "summary" | "marks">;
@@ -19,8 +20,8 @@ export type Session = {
 export type Place = {
 	readonly id: WorkspaceId;
 	readonly name: string | undefined;
-	/** The name of the project it is in, if any. */
-	readonly parent: string | undefined;
+	/** The names of the projects it lies in, "work / OPD", if any. */
+	readonly path: string | undefined;
 	/** When something last happened right in it. */
 	readonly at: EpochMs;
 	/** Its sessions something goes on in, those that need the person first. */
@@ -55,6 +56,7 @@ export function overviewOf(
 	requests: readonly Pick<Waiting, "workspace" | "session">[],
 ): Overview {
 	const known = new Map(projects.map((project) => [project.row as WorkspaceId, project]));
+	const paths = pathsOf(projects);
 	const listed = new Set(rows.map(({ row }) => row as WorkspaceId));
 	const placeOf = (id: WorkspaceId) => (known.has(id) ? id : pi);
 	const asked = new Map<WorkspaceId, number>();
@@ -78,7 +80,7 @@ export function overviewOf(
 		places.set(id, {
 			id,
 			name: project?.name,
-			parent: project && known.get(project.parent)?.name,
+			path: paths.get(id),
 			at: here[0]?.row.touchedAt ?? project?.touchedAt ?? (0 as EpochMs),
 			busy: here.filter((session) => rankOf(session) < RANK.idle).toSorted((a, b) => rankOf(a) - rankOf(b)),
 			waiting: asked.get(id) ?? 0,
@@ -107,7 +109,7 @@ export function overviewOf(
 				.map(({ id, busy }) => ({ place: id, sessions: busy.map((session) => session.id) })),
 			quiet: newest
 				.filter((place) => need(place) === RANK.idle && known.has(place.id))
-				// One that only holds others is but their parent's name.
+				// One that only holds others is but a name beside theirs.
 				.filter(({ id }) => within.has(id) || !holders.has(id))
 				.map(({ id }) => id),
 		},

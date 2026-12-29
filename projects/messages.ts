@@ -20,6 +20,7 @@ export const messages = projectsPlugin.messages({
 		allProjects: "All projects",
 		switchProject: "Switch project…",
 		search: "Search projects",
+		inside: (path: string) => `in ${path}`,
 		nothingFound: "Nothing found",
 		waitingElsewhere: (count: number) => `${count} waiting for you in other projects`,
 	},

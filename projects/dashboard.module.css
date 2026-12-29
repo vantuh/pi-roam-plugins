@@ -126,7 +126,7 @@
 }
 
 .name,
-.parent {
+.path {
 	overflow: hidden;
 	min-inline-size: 0;
 	text-overflow: ellipsis;
@@ -141,8 +141,10 @@
 	flex: 1;
 }
 
-/* It gives way before the project's own name does. */
-.parent {
+/* It gives way before the project's own name does, and from its start: the nearest one stays. */
+.path {
+	direction: rtl;
+	text-align: end;
 	flex-shrink: 1000;
 	min-inline-size: 2.5rem;
 	color: var(--semantic-color-text-secondary);

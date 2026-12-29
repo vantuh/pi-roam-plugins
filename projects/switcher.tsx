@@ -1,5 +1,5 @@
-// The sidebar's title: the project it keeps to (`current.tsx`). A press drops down every project with a field to search
-// them; the command does the same, in the command menu where no sidebar shows.
+// The sidebar's title: the project it keeps to (`current.tsx`). A press drops down every project below the one it lies in,
+// with a field to search them; the command does the same, in the command menu where no sidebar shows.
 
 import { SearchableDropdown } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -15,7 +15,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { CommandGroup, CommandItem, useCommandMenuQuery } from "@earendil-works/pi-roam/v1/web/commands";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type Ref, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WaitingNumber } from "./asking.tsx";
 import { ALL, useGoTo, useVisits } from "./current.tsx";
 import { useLists } from "./lists.ts";
@@ -23,7 +23,7 @@ import { messages } from "./messages.ts";
 import { projectsPlugin } from "./plugin.ts";
 import { ProjectCounts, Tile } from "./project-row.tsx";
 import rowEnd from "./row-end.module.css";
-import { found, type Listed, listOf, projectPath, type Visits, waitingElsewhere } from "./search.ts";
+import { type Branch, cursorOf, found, listOf, projectPath, treeOf, type Visits, waitingElsewhere } from "./search.ts";
 import styles from "./switcher.module.css";
 
 /** Switch project…. */
@@ -37,7 +37,7 @@ export const SwitchProject: Command = {
 let toggle: (() => boolean) | undefined;
 
 /** A choice of the list: a project, or the whole tree. */
-type Choice = Omit<Listed, "workspace"> & { readonly workspace: WorkspaceId | typeof ALL };
+type Choice = Omit<Branch, "workspace"> & { readonly workspace: WorkspaceId | typeof ALL };
 
 /** The rail's header section: the project's tile and name; nothing while there is no project. */
 export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; readonly model: RailModel }) {
@@ -54,11 +54,18 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 	const typedIn = useRef<HTMLElement>(null);
 	const goTo = useGoTo();
 	const visits = useVisits();
-	/** The list's order stays from before it opens until it has faded: the cursor's first row is found by it. */
+	const current = all ? ALL : root;
+	/** Where the person is and was stays from before the list opens until it has faded, and with it the cursor's start. */
 	const [drawn, setDrawn] = useState(false);
-	const [recent, setRecent] = useState(visits);
-	if (!drawn && recent !== visits) setRecent(visits);
-	const choices = useChoices(query, recent);
+	const [was, setWas] = useState({ visits, current });
+	if (!drawn && (was.visits !== visits || was.current !== current)) setWas({ visits, current });
+	const { choices, items, start } = useChoices(query, was.visits, was.current);
+	const startRow = useRef<HTMLDivElement>(null);
+	// Elanor shows the cursor's row as the list opens; from there on a query changes which one it is.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: with each letter, not as the person scrolls
+	useLayoutEffect(() => {
+		startRow.current?.scrollIntoView({ block: "nearest" });
+	}, [query]);
 	const open = (next: boolean, details?: { readonly event: Event }) => {
 		if (next) {
 			setQuery("");
@@ -86,16 +93,16 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 		: (projects?.find(({ row }) => row === root)?.name ??
 			(page.kind === "app" ? page.path.find(({ workspace }) => workspace === root)?.name : undefined) ??
 			"");
-	const chosen: Choice = { workspace: all ? ALL : root, name, parent: undefined };
 	return (
 		<SearchableDropdown.Root<Choice>
-			// Enter takes the first one found.
+			// The cursor goes to the first of the items with each letter, and to the value as the list opens: both are the row
+			// it is to start on, and the row itself says which one the person is in.
 			autoHighlight
-			filteredItems={choices}
+			filteredItems={items}
 			inputValue={query}
 			isItemEqualToValue={(a, b) => a.workspace === b.workspace}
 			itemToStringLabel={(choice) => choice.name}
-			items={choices}
+			items={items}
 			onInputValueChange={setQuery}
 			onOpenChange={open}
 			onOpenChangeComplete={setDrawn}
@@ -103,11 +110,11 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 				if (choice !== null) goTo(choice.workspace);
 			}}
 			open={popup.open}
-			value={chosen}
+			value={start ?? null}
 		>
 			<SearchableDropdown.Trigger
 				className={`${rowEnd.row} ${styles.title}`}
-				data-vantuh-project={chosen.workspace}
+				data-vantuh-project={current}
 				ref={trigger}
 				title={name}
 				variant="ghost"
@@ -132,7 +139,15 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 						</SearchableDropdown.InputGroup>
 						<SearchableDropdown.Empty>{t("nothingFound")}</SearchableDropdown.Empty>
 						<SearchableDropdown.List aria-label={t("app")} className={styles.list}>
-							{(choice: Choice) => <ChoiceRow choice={choice} key={choice.workspace} />}
+							{choices.map((choice) => (
+								<ChoiceRow
+									choice={choice}
+									current={choice.workspace === current}
+									index={items.indexOf(choice)}
+									key={choice.workspace}
+									ref={choice === start ? startRow : undefined}
+								/>
+							))}
 						</SearchableDropdown.List>
 					</SearchableDropdown.Popup>
 				</SearchableDropdown.Positioner>
@@ -141,34 +156,66 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 	);
 }
 
-function ChoiceRow({ choice }: { readonly choice: Choice }) {
-	const { workspace, name, parent } = choice;
+function ChoiceRow({
+	choice,
+	index,
+	current,
+	ref,
+}: {
+	readonly choice: Choice;
+	readonly index: number;
+	readonly current: boolean;
+	readonly ref: Ref<HTMLDivElement> | undefined;
+}) {
+	const { t } = useMessages(messages);
+	const { workspace, name, path, depth, quiet } = choice;
 	return (
-		<SearchableDropdown.Item className={styles.choice} data-vantuh-choice={workspace} value={choice}>
+		<SearchableDropdown.Item
+			aria-selected={current}
+			className={styles.choice}
+			data-inside={depth > 0 ? "" : undefined}
+			data-quiet={quiet ? "" : undefined}
+			data-vantuh-choice={workspace}
+			index={index}
+			ref={ref}
+			style={{ "--depth": depth } as CSSProperties}
+			value={choice}
+		>
 			<span className={styles.lead}>
-				{workspace === ALL ? <AppsIcon /> : <Tile name={name} workspace={workspace} />}
+				{workspace === ALL ? <AppsIcon /> : <Tile name={name} quiet={quiet} workspace={workspace} />}
 			</span>
 			<span className={styles.name} title={name}>
 				{name}
 			</span>
-			{parent === undefined ? null : <span className={styles.parent}>{parent}</span>}
-			{workspace === ALL ? null : <ProjectCounts row={{ workspace }} />}
-			<SearchableDropdown.ItemIndicator />
+			{path === undefined ? null : <span className={styles.spoken}>{t("inside", path)}</span>}
+			{workspace === ALL ? null : <ProjectCounts own row={{ workspace }} />}
+			<span className={styles.check}>{current ? <CheckIcon /> : null}</span>
 		</SearchableDropdown.Item>
 	);
 }
 
-/** What the list offers for `query`: All first, but last among those found. */
-function useChoices(query: string, visits: Visits): readonly Choice[] {
+/**
+ * What the list offers for `query`, All first: `choices` as they stand, the one the cursor starts on, and the `items` as
+ * it goes through them, with a query round from that one.
+ */
+function useChoices(
+	query: string,
+	visits: Visits,
+	current: string,
+): { readonly choices: readonly Choice[]; readonly items: readonly Choice[]; readonly start: Choice | undefined } {
 	const { t } = useMessages(messages);
 	const { projects } = useLists();
 	const all = t("allProjects");
 	return useMemo(() => {
-		if (projects === undefined) return [];
-		const whole: Choice = { workspace: ALL, name: all, parent: undefined };
-		const listed = listOf(projects, visits);
-		return query.trim() === "" ? [whole, ...listed] : [...found(listed, query), ...found([whole], query)];
-	}, [projects, visits, query, all]);
+		if (projects === undefined) return { choices: [], items: [], start: undefined };
+		const whole: Choice = { workspace: ALL, name: all, path: undefined, depth: 0, quiet: false };
+		const choices = [...found([whole], query), ...treeOf(projects, query)];
+		const searches = query.trim() !== "";
+		const first = cursorOf(projects, visits, current, query) ?? (searches ? ALL : current);
+		const start = choices.find(({ workspace }) => workspace === first);
+		const at = searches && start !== undefined ? choices.indexOf(start) : 0;
+		return { choices, items: [...choices.slice(at), ...choices.slice(0, at)], start };
+	}, [projects, visits, current, query, all]);
 }
 
 /** The command's handler, for the page's life. */
@@ -193,9 +240,9 @@ function ProjectsPage() {
 	const here = page.kind === "app" ? projectPath(page.path)?.at(-1)?.workspace : undefined;
 	return (
 		<CommandGroup title={messages.message("app")}>
-			{found(listOf(projects ?? [], visits), query).map(({ workspace, name, parent }) => (
+			{found(listOf(projects ?? [], visits), query).map(({ workspace, name, path }) => (
 				<CommandItem
-					hint={parent}
+					hint={path}
 					icon={workspace === here ? CheckIcon : FolderIcon}
 					key={workspace}
 					onPick={() => goTo(workspace)}

@@ -31,6 +31,9 @@ import {
 import { ProjectsApp } from "../plugin.ts";
 import { repositoryOf } from "./repository.ts";
 
+/** `team` imports from it, and without it doesn't start. */
+const BESIDE = ["panes-as-tabs"];
+
 const repositories = new Map<string, Awaited<ReturnType<typeof repositoryOf>>>();
 after(async () => {
 	for (const repository of repositories.values()) await repository.remove();
@@ -76,7 +79,7 @@ async function open(
 	look: { readonly viewport?: Viewport; readonly colorScheme?: "light" | "dark" } = {},
 ): Promise<void> {
 	const key = on.join();
-	const repository = repositories.get(key) ?? (await repositoryOf(on));
+	const repository = repositories.get(key) ?? (await repositoryOf(on, BESIDE));
 	repositories.set(key, repository);
 	p = await openPage({ plugins: [repository.root], as: owner, viewport: DESKTOP, ...look }, context);
 	things = await thingsStore(p.server.host, context);

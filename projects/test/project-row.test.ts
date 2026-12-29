@@ -35,22 +35,29 @@ it("counts agents, requests and unread answers for every project above a session
 		summary: { run: "idle", busy, answeredAt: 9, main: "1" },
 		marks: { [ReadAt.name]: read },
 	});
-	const counts = countsOf(
-		projects,
-		[
-			session("works", "plugins", "working", 3),
-			session("unread", "plugins", "none", 0, 5),
-			session("asks", "area", "none", 0),
-			session("rests", "quiet", "none", 0),
-		],
-		[
-			{ workspace: id("asks"), session: id("asks") },
-			{ workspace: id("plugins"), session: undefined },
-		],
-	);
+	const counted = (own?: boolean) =>
+		countsOf(
+			projects,
+			[
+				session("works", "plugins", "working", 3),
+				session("unread", "plugins", "none", 0, 5),
+				session("asks", "area", "none", 0),
+				session("rests", "quiet", "none", 0),
+			],
+			[
+				{ workspace: id("asks"), session: id("asks") },
+				{ workspace: id("plugins"), session: undefined },
+			],
+			own,
+		);
+	const counts = counted();
 	assert.deepEqual(counts.get(id("plugins")), { working: 3, waiting: 1, unread: 1 });
 	assert.deepEqual(counts.get(id("area")), { working: 3, waiting: 2, unread: 1 });
 	assert.equal(counts.get(id("quiet")), undefined);
+	// Only its own, where the projects inside it stand below it.
+	const own = counted(true);
+	assert.deepEqual(own.get(id("plugins")), { working: 3, waiting: 1, unread: 1 });
+	assert.deepEqual(own.get(id("area")), { working: 0, waiting: 1, unread: 0 });
 });
 
 it("gives six projects six colours, and a newer one changes nobody's", () => {
