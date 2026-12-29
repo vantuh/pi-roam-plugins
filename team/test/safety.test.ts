@@ -9,7 +9,7 @@ import type { ModelId, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { Finding } from "../contract.ts";
 import { codeOf } from "../landing/git.ts";
 import { setArchived } from "../sessions/sessions.ts";
-import { reviewGate } from "../tasks/calls.ts";
+import { reviewGate } from "../tasks/review-and-submit.ts";
 import { commit, git, World } from "./world.ts";
 
 let w: World;

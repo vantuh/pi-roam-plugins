@@ -6,7 +6,8 @@ import { makeWorkspace, processLock, Things } from "@earendil-works/pi-roam/v1/s
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { MAIN_NAME, type TeamId } from "../contract.ts";
 import { teamPlugin } from "../plugin.ts";
-import { NO_SESSION, TeamStore } from "../store/store.ts";
+import { TeamStore } from "../store/store.ts";
+import { NO_SESSION } from "../store/tables.ts";
 import { type Root, rename, sessionNamed, setArchived } from "./sessions.ts";
 
 /** The session of `team`'s Main, made for `person` where there is none. */

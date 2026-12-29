@@ -8,6 +8,9 @@ import { teamPlugin } from "./plugin.ts";
 const Answer = obj({ yes: bool(), note: str({ max: 4_000 }) });
 export type Answer = Static<typeof Answer>;
 
+/** The most files a question names. */
+export const FILES = 60;
+
 export const LandInput = obj({
 	title: str(),
 	target: str(),

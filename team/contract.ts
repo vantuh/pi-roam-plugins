@@ -139,6 +139,8 @@ export type MemoryLine = Static<typeof MemoryLine>;
 export const Memory = obj({ ...LINE, body: str() });
 export type Memory = Static<typeof Memory>;
 
+/** The most memories a project keeps. */
+export const MEMORY_LIMIT = 150;
 export const MemoryOp = obj({
 	op: oneOf("add", "update", "delete"),
 	slug: str({ min: 1, max: 48 }),

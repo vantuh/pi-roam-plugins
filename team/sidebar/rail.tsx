@@ -5,29 +5,26 @@
 // one by its path (`places`), and this file draws its row and answers its level.
 
 import { Button } from "@earendil-works/elanor-react";
-import { bool, type ChildRow, idOf, type KindName, PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { bool, type ChildRow, type KindName, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	FolderIcon,
 	FolderOpenIcon,
 	KeyboardArrowDownIcon,
 	plugin,
-	useHeldEach,
 	useMessages,
 	usePageSlot,
-	useSelection,
 } from "@earendil-works/pi-roam/v1/web";
 import type { HeldLevel, LevelAnswer, LevelSource, RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { WaitingNumber } from "../../projects/asking.tsx";
 import rowEnd from "../../projects/row-end.module.css";
-import { useWhole } from "../../projects/whole.ts";
 import { type Around, Guard } from "../../projects/wrap.tsx";
-import { AllTeams, type Task, TeamKind } from "../contract.ts";
 import { messages } from "../messages.ts";
 import { teamPlugin } from "../plugin.ts";
 import { Helpers, Member, Now, NowProvider, type Role, useAnyFailed } from "./members.tsx";
 import styles from "./rail.module.css";
+import { type Teams, useTeams } from "./teams.ts";
 import { loudest, treeOf } from "./tree.ts";
 
 type FoldKind = "others" | "finished";
@@ -60,16 +57,6 @@ type Place =
 /** Each of these rows by its path, which the rail hands on to the level below the row. */
 const places = new WeakMap<readonly WorkspaceId[], Place>();
 
-/** Whose sessions are a team's own, by the team's project, and whether the person may open its Main. */
-type Teams = ReadonlyMap<
-	WorkspaceId,
-	{
-		readonly main: string | null;
-		readonly tasks: readonly Pick<Task, "session" | "state">[];
-		readonly use: boolean;
-	}
->;
-
 /** Tells the rail that a row of this file's can't be drawn. */
 const Broken = createContext<() => void>(() => {});
 
@@ -92,31 +79,6 @@ export function Rail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) 
 			</Broken>
 		</NowProvider>
 	);
-}
-
-/** Every team the person may read; the project of any other keeps Pi Roam's own list. */
-export function useTeams(): Teams {
-	const list = useWhole(useSelection(AllTeams, { workspace: PI_WORKSPACE, screen: "pi.page" }));
-	const rows = list.kind === "ready" ? list.rows : undefined;
-	const asked = useMemo(
-		() =>
-			(rows ?? []).flatMap(({ kind, parent, row }) => {
-				const thing = idOf(TeamKind, { kind, thing: row });
-				return thing === undefined ? [] : [{ workspace: parent, thing }];
-			}),
-		[rows],
-	);
-	const holds = useHeldEach(TeamKind.contract, asked, ["main", "tasks"]);
-	return useMemo(() => {
-		const teams = new Map();
-		for (const [at, { workspace }] of asked.entries()) {
-			const hold = holds[at];
-			if (hold?.kind !== "ready") continue;
-			const { main, tasks } = hold.held.data;
-			teams.set(workspace, { main, tasks: tasks.rows, use: hold.held.can.use !== undefined });
-		}
-		return teams;
-	}, [asked, holds]);
 }
 
 function treeModel(model: RailModel, source: LevelSource, teams: Teams, names: Names): RailModel {

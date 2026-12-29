@@ -8,7 +8,7 @@ import { useEffect } from "react";
 import { TakerSlot } from "../../kanban/takers.web.ts";
 import { MainSession } from "../../projects/mains.ts";
 import { MAIN_NAME } from "../contract.ts";
-import { useTeams } from "./rail.tsx";
+import { useTeams } from "./teams.ts";
 
 export function MainsHold() {
 	return [...useTeams()].map(([project, { main, use }]) => (

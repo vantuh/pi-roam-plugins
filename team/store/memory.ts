@@ -1,14 +1,10 @@
-// The project memory's rules: a batch that applies whole or not at all, and the texts agents read. After `memory.ts` of
-// Ultimate's core (MIT, https://github.com/HazAT/ultimate).
+// The project memory's rules: a batch applies whole or not at all. After `memory.ts` of Ultimate's core (MIT,
+// https://github.com/HazAT/ultimate).
 
 import { type EpochMs, invalid } from "@earendil-works/pi-roam/v1";
-import type { Memory, MemoryLine, MemoryOp } from "../contract.ts";
+import { MEMORY_LIMIT, type Memory, type MemoryOp } from "../contract.ts";
 
-export const MEMORY_LIMIT = 150;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,47}$/;
-
-/** The limits, as the `remember` tool says them. */
-export const MEMORY_RULES = `slug kebab-case, at most 48 characters; line at most 120 characters; body at most 2,000; at most ${MEMORY_LIMIT} memories`;
 
 const refused = (index: number, why: string) => invalid("args", `team: op ${index + 1}: ${why}`);
 
@@ -39,10 +35,3 @@ export function applied(
 		throw invalid("args", `team: ${memories.size} memories are more than ${MEMORY_LIMIT}; merge or delete some`);
 	return { memories, said: `Memory: ${said.join(", ")}.` };
 }
-
-/** A memory's index line. */
-export const indexLine = ({ slug, kind, line, updated }: MemoryLine): string =>
-	`${slug} [${kind}]: ${line} (updated ${new Date(updated).toISOString().slice(0, 10)})`;
-
-/** A memory whole, as a person copies it; several, joined by a line break, are one text. */
-export const asMarkdown = (memory: Memory): string => `## ${indexLine(memory)}\n\n${memory.body}\n`;

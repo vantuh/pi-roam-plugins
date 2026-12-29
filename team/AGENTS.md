@@ -7,10 +7,10 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 
 - Top folder: the three ways in (`server.ts`, `worker.ts`, `web.tsx`) and what all parts share.
 - `store/`: the tables and every write.
-- `tasks/`: a task's life, and what agents ask.
+- `tasks/`: a task's life, a file for each step: what an agent asks for, and the job that does it.
 - `landing/`: git, the checks, moving the target.
 - `sessions/`: telling, asking, stopping and archiving sessions.
-- `agents/`: what a session's agents read.
+- `agents/`: what a session's agents read, and their tools.
 - `page/`: the Team page and the two questions.
 - `sidebar/`: the tree in the sidebar.
 
@@ -48,7 +48,7 @@ What it does for people is in `README.md`; how the code hangs together, with eve
   the rail reads nothing of them and always asks for the level below: what stands under Main, a session's subagents, the
   two groups. What a row stands for is found by the identity of its `path`, which the rail hands on. A session's row is a
   copy of the rail's own object, kept while that one is, so Pinned draws the same session as ever. Whose session it is
-  comes from the team's `main` and `tasks`; a team that can't be read leaves the list as Pi Roam's.
+  comes from the team's `main` and `tasks` (`sidebar/teams.ts`); a team that can't be read leaves the list as Pi Roam's.
 - **A row that can't be drawn must not hide those below it:** then `Broken` gives the whole rail Pi Roam's own model back.
 - **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `sidebar/mains.tsx` shares that hold and keeps it
   for the page's life); the Inbox once; and the `subagents` list of Main, of every coordinator at work and of every

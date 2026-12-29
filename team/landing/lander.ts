@@ -5,8 +5,8 @@
 import { existsSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import type { Settings } from "../contract.ts";
-import type { TaskRow, TeamRow } from "../store/store.ts";
-import { addWorktree, commitOf, fastForward, isIn, removeWorktree, resetTo, squash, tipOf } from "./git.ts";
+import type { TaskRow, TeamRow } from "../store/tables.ts";
+import { addWorktree, changesOf, commitOf, fastForward, isIn, removeWorktree, resetTo, squash, tipOf } from "./git.ts";
 import { integrationIn, rootOf } from "./places.ts";
 import { git, runCommand } from "./run.ts";
 
@@ -97,6 +97,14 @@ export async function check(
 	// Kept by a ref: the lander's worktree goes on to the next task while a person thinks.
 	await git(settings.folder, ["update-ref", keptRef(task.task), merged]);
 	return { merged, on };
+}
+
+/** The files the checked commit of a task changes, for the question to a person. */
+export async function filesToLand({ folder, merged, mergedOn, target }: TaskRow) {
+	const listed = await git(folder, ["diff", "--name-only", mergedOn, merged]);
+	if (listed === "") throw new Error("the commit to ask about changes nothing");
+	const { files } = await changesOf(folder, merged, target);
+	return files;
 }
 
 /** Moves the target to what a person agreed to; `behind`: the target moved since the checks, which have to run again. */

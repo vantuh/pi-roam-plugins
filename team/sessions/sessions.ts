@@ -8,6 +8,7 @@ import {
 	isChordError,
 	type JsonValue,
 	type KindName,
+	type NativeWatchable,
 	type PiRoamPrincipal,
 	type RequestId,
 	type SessionId,
@@ -18,9 +19,10 @@ import {
 	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { type ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
+import { RequestOutcomeOf, type ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentKind, SessionControl, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
 import { teamPlugin } from "../plugin.ts";
+import type { Answer } from "../requests.ts";
 
 export type Root = Ctx<PiRoamPrincipal>;
 export type Host = ServerRuntime["host"];
@@ -107,6 +109,20 @@ function invocationOf(key: string): string {
 	for (const char of key) hash = (hash * 131n + BigInt(char.codePointAt(0)!)) % 2n ** 47n;
 	return String(1_000_000_000_000_000n + hash);
 }
+
+/** How a request stands, as its raiser reads it. */
+export async function outcomeOf(request: string, root: Root) {
+	const { outcome } = await root.get(RequestOutcomeOf, { request: request as RequestId });
+	const { value } = outcome as NativeWatchable<{ kind: string; result?: unknown; answers?: readonly Said[] }>;
+	if (value.kind === "open") return undefined;
+	const said = value.answers?.[0];
+	const by = said?.name || "Somebody";
+	if (value.kind === "resolved") return { by, ...(value.result as Answer) };
+	if (value.kind === "declined") return { by, yes: false, note: said?.why ?? "" };
+	// Expired, closed or gone: nobody decided.
+	return "nobody" as const;
+}
+type Said = { readonly name?: string; readonly why?: string };
 
 /** Takes back a request of `session`'s; one settled or gone already is left. */
 export async function takeBack(session: SessionId, request: string, host: Host, root: Root): Promise<void> {

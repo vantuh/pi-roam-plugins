@@ -1,5 +1,5 @@
 // The team kind on the server: its state for whoever holds it, its methods, Main's session made with it. What moves tasks
-// on is `tasks/engine.ts`, what its agents ask `tasks/calls.ts`.
+// on is `tasks/engine.ts`; what its agents ask is in `tasks/` too, and `tasks/caller.ts` says who may.
 
 import {
 	type Caller,
@@ -27,30 +27,24 @@ import {
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import { CardTakers } from "../kanban/takers.ts";
-import { AllTeams, DEFAULTS, type Mine, TeamKind } from "./contract.ts";
+import { AllTeams, DEFAULTS, MEMORY_LIMIT, type Mine, TeamKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { teamPlugin } from "./plugin.ts";
 import { LandRequest, MrRequest } from "./requests.ts";
 import { giveToMain } from "./sessions/cards.ts";
 import { ensureMain } from "./sessions/main-session.ts";
 import { stopRun, thingsIn } from "./sessions/sessions.ts";
-import { MEMORY_LIMIT } from "./store/memory.ts";
-import { serveStore, type TaskRow, type TeamRow, TeamStore } from "./store/store.ts";
-import {
-	asMain,
-	type Call,
-	change,
-	conclude,
-	now,
-	proposeMr,
-	start,
-	submit,
-	teamOf,
-	verdict,
-	waitFor,
-} from "./tasks/calls.ts";
-import { close } from "./tasks/close.ts";
+import { serveStore, TeamStore } from "./store/store.ts";
+import type { TaskRow, TeamRow } from "./store/tables.ts";
+import { asMain, type Call, teamOf } from "./tasks/caller.ts";
+import { close, conclude } from "./tasks/close.ts";
 import { serveEngine } from "./tasks/engine.ts";
+import { now } from "./tasks/overview.ts";
+import { proposeMr } from "./tasks/propose-merge-request.ts";
+import { submit, verdict } from "./tasks/review-and-submit.ts";
+import { change } from "./tasks/settings.ts";
+import { start } from "./tasks/start.ts";
+import { waitFor } from "./tasks/wait.ts";
 
 const NONE: Mine = { kind: "none" };
 
