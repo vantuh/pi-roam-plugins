@@ -110,10 +110,9 @@ it("orders sessions by need and says why under each", { skip: BROWSER_SKIP }, as
 	await p.browser.wait(`location.pathname.endsWith("/${sessions.get("Asks")}")`);
 });
 
-it("keeps to the area picked in the projects plugin's switch", { skip: BROWSER_SKIP }, async () => {
-	await p.browser.click(`[data-vantuh-area="${project}"]`);
+it("keeps to the project the projects plugin names", { skip: BROWSER_SKIP }, async () => {
 	await p.browser.wait(`document.querySelector('[data-coding-places]')?.dataset.codingPlaces === "${project}"`);
-	await p.browser.wait(`document.querySelector('[data-vantuh-area="${project}"]').hasAttribute("data-pressed")`);
+	await p.browser.wait(`document.querySelector('[data-vantuh-project="${project}"]') !== null`);
 	await inOrder("Rests", "Works", "Broke", "Asks");
 });
 

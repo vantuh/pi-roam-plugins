@@ -84,6 +84,11 @@ async function open(plugins: readonly string[], colorScheme: "light" | "dark" = 
 		await (await ctx.get(MyMarks, {})).set({ workspace: row, row, mark: "pi.coding.pinned", value: true }, ctx);
 	});
 	await p.open(`/at/w/${sessions.get("Rests")}?app=${CodingApp}`);
+	if (plugins.includes("projects")) {
+		// Global's sessions too, not only those of the shown one's project.
+		await p.browser.click("[data-vantuh-project]");
+		await p.browser.click('[data-vantuh-choice="all"]');
+	}
 	await p.browser.wait(`document.querySelector('[data-coding-pinned] [data-coding-row]') !== null`);
 }
 

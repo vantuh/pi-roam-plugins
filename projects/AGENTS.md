@@ -11,7 +11,8 @@ What it does for people is in `README.md`.
   its project's colour: the coding plugin owns that kind's row look.
 - The tile is quieter for a project the page isn't in. While the row is hovered the rail shows its fold chevron instead,
   and always on a device without hover.
-- The counts read every project and session below Pi for as long as a page is open (`whole.ts`).
+- The projects and sessions below Pi are read once, for as long as a page is open (`ProjectsHold` in `lists.ts`, whole:
+  `whole.ts`); rows and the switcher take what is made of them from there.
 
 ## Drawing around Pi Roam's parts
 
@@ -27,26 +28,39 @@ conflict. A rail's model therefore goes attention → projects → team → the 
   so the number goes around the look's mark, by the rail model's `look`.
 - Several of ours on: the outermost marks its model as numbered (a symbol the others' copies of the model keep), and those
   further in add nothing and don't read the Inbox. Copy a model with a spread, never member by member.
-- `project-row.tsx` reads the Inbox for the page, and gives this plugin's session rows the same requests.
+- `lists.ts` reads the Inbox for the page, and gives this plugin's session rows the same requests.
 
-## Areas
+## The sidebar's project
 
-- An area is any project right below Pi. The picked one (or All) is kept per person on the device; the page being in
-  another area wins over it, except under All.
-- `area-model.ts` gives the coding rail's own view (`RailView`, drawn around by `wrap.tsx`) a model whose root is the
-  area. Never narrow by **Opens with**: the coding app roots its rail at the highest place opening with it, for every page
-  and also with this plugin off, so under All a click on a session narrowed the rail.
-- Where Pi opens with the dashboard, anything below it but Pi itself (a session in Global, a thing) is handed to Coding
-  in place, so it never shows the dashboard.
-- The last session of an area is kept per person on the device; one that can't be opened any more is skipped (the area's
-  start composer in the rail; on the dashboard its newest session, else the area).
-- The order is `Workspace.children`'s, which is by id and so by making, with Obsidian moved last, here and on the
-  dashboard. The comments saying "by name" are what was meant.
-- The compact rail shows no header sections, so no switch there. The switch is Elanor's segmented control; its fill is
-  the theme's accent.
+- `current.tsx`: the project is the nearest one above the page that the person is in (`projectPath`), else the last one
+  while it can be located; under All the whole tree whatever the page is in. Both are kept per person on the device, and
+  only written once the stored value is read (`ready`), or a page load would lose it.
+- It gives the coding rail's own view (`RailView`, drawn around by `wrap.tsx`) a model whose root is the project. Never
+  narrow by **Opens with**: the coding app roots its rail at the highest place opening with it, for every page and also
+  with this plugin off, so under All a click on a session narrowed the rail.
+- The model changes its root once the new one's level is read (`useOnceRead`): the rail would otherwise be empty, and
+  without **+ New**, for some frames at each switch, and everything below New would jump.
+- `Visited` keeps, by project, when the person was last in it and the session they were last on **right** in it. A session of
+  a project inside doesn't count for the one that holds it: a pick of the outer one would open the inner one. It is one
+  stored record, and slots don't follow other tabs: of two windows open at once, the one that moves last keeps its visits.
+- A pick opens first and sets the project after, so the page is on its way when the rail looks.
+- `switcher.tsx` is Elanor's `SearchableDropdown`, on the phone too: it fits itself to the space above the keyboard. Its
+  popup hands the focus to the field also after a tap, where Elanor would leave the keyboard down.
+- Its items are there, in their order, before it opens and until it has faded: Elanor finds the cursor's first row by the
+  order from before, and an empty list would say "Nothing found" while it fades.
+- `search.ts` ranks with Pi Roam's `rankLabel`, so a query finds here what it finds in the command menu.
+- The command opens the dropdown a task later: the command menu runs a pick just before its history entry's `popstate`,
+  which closes every open popup. Where no sidebar shows it answers a page for the command menu, without All: that is a
+  state of the sidebar alone.
+- The compact rail shows no header sections, so no name there.
 
 ## Dashboard
 
+- An area is a project right below Pi; only the dashboard knows them (`dashboard-areas.tsx`). The order is
+  `Workspace.children`'s, which is by id and so by making, with Obsidian moved last.
+- Where Pi opens with the dashboard, anything below it but Pi itself (a session in Global, a thing) is handed to Coding
+  in place, so it never shows the dashboard.
+- A card opens the last session seen anywhere in its area (`useVisits`) that still exists, else the newest, else the area.
 - The app `vantuh.projects.dashboard`. Home shows its tile beside the other plugins'.
 - Two Selections are read whole from Pi, page after page (`vantuh.projects.all`, `vantuh.projects.sessions`), each row
   finding its area through its parents. The statuses follow the rail's own rule (`markOf`), the waiting requests are the
@@ -58,6 +72,6 @@ conflict. A rail's model therefore goes attention → projects → team → the 
 
 ## Tests
 
-`test/areas.test.ts`, `test/asking.test.ts` (the amber number with each combination of the three plugins) and the other
+`test/switcher.test.ts`, `test/asking.test.ts` (the amber number with each combination of the three plugins) and the other
 browser tests run only when asked:
 `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.

@@ -77,10 +77,10 @@ function numberedMark(Mark: MarkView): MarkView {
 	return Numbered;
 }
 
-/** How many requests wait for the person: amber is only ever that. */
-export function WaitingNumber({ count }: { readonly count: number }) {
+/** How many requests wait for the person (`words` says where, if not right here): amber is only ever that. */
+export function WaitingNumber({ count, words: where }: { readonly count: number; readonly words?: string }) {
 	const { t } = useMessages(messages);
-	const words = t("waiting", count);
+	const words = where ?? t("waiting", count);
 	return (
 		<span aria-label={words} className={styles.number} role="img" title={words}>
 			{count}

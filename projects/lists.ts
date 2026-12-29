@@ -1,0 +1,74 @@
+// The projects and sessions below Pi, and what is made of them: read once for the page (`ProjectsHold`), taken from
+// here by the rail's rows, which are given nothing but the row, and by the switcher.
+
+import { PI_WORKSPACE, type SelectionRow, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { useSelection } from "@earendil-works/pi-roam/v1/web";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
+import { type Counts, countsOf } from "./counts.ts";
+import { useWaiting, type Waiting } from "./waiting.ts";
+import { useWhole } from "./whole.ts";
+
+/** The lists belong to the page, not to a history entry. */
+const SCREEN = { screen: "pi.page" } as const;
+
+type Lists = {
+	/** By name; none until they are read. */
+	readonly projects: readonly SelectionRow[] | undefined;
+	/** Each session's place. */
+	readonly sessions: ReadonlyMap<WorkspaceId, WorkspaceId> | undefined;
+	readonly counts: ReadonlyMap<WorkspaceId, Counts>;
+	readonly colors: ReadonlyMap<WorkspaceId, Color>;
+	readonly waiting: readonly Waiting[];
+};
+
+let read: Lists = { projects: undefined, sessions: undefined, counts: new Map(), colors: new Map(), waiting: [] };
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+}
+
+export function useLists(): Lists {
+	return useSyncExternalStore(subscribe, () => read);
+}
+
+/** What goes on anywhere below project `workspace`, if anything does. */
+export function useCounts(workspace: WorkspaceId): Counts | undefined {
+	return useSyncExternalStore(subscribe, () => read.counts.get(workspace));
+}
+
+/** Project `workspace`'s colour, once the projects are read. */
+export function useColor(workspace: WorkspaceId): Color | undefined {
+	return useSyncExternalStore(subscribe, () => read.colors.get(workspace));
+}
+
+/** The waiting requests as `ProjectsHold` read them, so the page reads the Inbox once for its projects and sessions. */
+export function useHeldWaiting(): readonly Waiting[] {
+	return useSyncExternalStore(subscribe, () => read.waiting);
+}
+
+/** Reads every project and session below Pi, and the Inbox, for as long as the page lives; draws nothing. */
+export function ProjectsHold() {
+	const projects = useWhole(useSelection(AllProjects, { workspace: PI_WORKSPACE, ...SCREEN }));
+	const sessions = useWhole(useSelection(AllSessions, { workspace: PI_WORKSPACE, ...SCREEN }));
+	const waiting = useWaiting();
+	const places = projects.kind === "ready" ? projects.rows : undefined;
+	const rows = sessions.kind === "ready" ? sessions.rows : undefined;
+	const colors = useMemo(() => places && colorsOf(places.map(({ row }) => row as WorkspaceId)), [places]);
+	const parents = useMemo(() => rows && new Map(rows.map(({ row, parent }) => [row as WorkspaceId, parent])), [rows]);
+	const counts = useMemo(() => places && rows && countsOf(places, rows, waiting), [places, rows, waiting]);
+	useEffect(() => {
+		// A list on its way again keeps what was read.
+		read = {
+			projects: places ?? read.projects,
+			sessions: parents ?? read.sessions,
+			counts: counts ?? read.counts,
+			colors: colors ?? read.colors,
+			waiting,
+		};
+		for (const listener of listeners) listener();
+	}, [places, parents, counts, colors, waiting]);
+	return null;
+}

@@ -4,7 +4,7 @@ What it does for people is in `README.md`.
 
 - `../projects/wrap.tsx` draws around `RailView` and `RailRowView`: the rail gets its model with each level's
   sessions ordered, so folds, menus, pins, renaming and `../rail-keys` work as before. If a part of ours throws, Pi Roam's own stands there.
-- `wrap.tsx` also draws `../projects`' and `../team`'s rail inside this one, so `Rail` knows nothing of areas or of the
+- `wrap.tsx` also draws `../projects`' and `../team`'s rail inside this one, so `Rail` knows nothing of projects or of the
   team's group: they get levels in the order made here.
 - The questions are the Inbox's (`../projects/waiting.ts`), the rest is Pi Roam's own status of a session: there is no
   server code and nothing for the agents.

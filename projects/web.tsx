@@ -1,20 +1,21 @@
 // The projects on the page: a project's row in the coding rail (its letters in its colour and its counts:
-// `project-row.tsx`, the rail's row look for the project kind), the areas switch above the rows with the rail kept to
-// the picked area, and the dashboard with
-// its Home tile.
+// `project-row.tsx`, the rail's row look for the project kind), the project's name above the rows with the rail kept to
+// it (`switcher.tsx`, `current.tsx`), and the dashboard with its Home tile.
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { appView, FolderIcon, homePath, pageHold, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { appView, command, FolderIcon, homePath, pageHold, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailRows, CodingRailSections, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
 import { useLayoutEffect } from "react";
-import { AreaRail, AreaSwitch } from "./areas.tsx";
 import { askingRail } from "./asking.tsx";
+import { ProjectRail } from "./current.tsx";
 import { Dashboard } from "./dashboard.tsx";
+import { ProjectsHold, useHeldWaiting } from "./lists.ts";
 import { messages } from "./messages.ts";
 import { ProjectsApp, projectsPlugin } from "./plugin.ts";
-import { ProjectCounts, ProjectsHold, ProjectTile, useHeldWaiting } from "./project-row.tsx";
+import { ProjectCounts, ProjectTile } from "./project-row.tsx";
+import { ProjectSwitcher, SwitchProject, SwitchProjectHold } from "./switcher.tsx";
 import { wrapPart } from "./wrap.tsx";
 
 export default defineFacet((host, self) => {
@@ -25,16 +26,17 @@ export default defineFacet((host, self) => {
 			mark: ProjectCounts,
 		},
 	]);
-	// The areas switch: below Search (order 2).
+	// Below Search (order 2).
 	self.contribute(CodingRailSections, [
-		{ slot: "header", part: projectsPlugin.id("areas"), order: 3, component: AreaSwitch },
+		{ slot: "header", part: projectsPlugin.id("switcher"), order: 3, component: ProjectSwitcher },
 	]);
 	// The number on a session's row while it waits for the person. Before the rail's: it replaces the view for both, as the
 	// first by name, and the other way round both would for a moment, which Pi Roam reports as a conflict.
 	wrapPart(host, projectsPlugin.id("asking"), RailView, askingRail(useHeldWaiting));
-	// The rail around it, drawn from the picked area.
-	wrapPart(host, projectsPlugin.id("rail"), RailView, AreaRail);
+	wrapPart(host, projectsPlugin.id("rail"), RailView, ProjectRail);
 	pageHold(self, ProjectsHold);
+	command(self, SwitchProject);
+	pageHold(self, SwitchProjectHold);
 	appView(self, { id: ProjectsApp, title: messages.message("app"), icon: FolderIcon, component: Dashboard });
 	homePart(self, { slot: "tile", part: projectsPlugin.id("tile"), component: ProjectsTile });
 	self.contribute(Translations, messages.translations);

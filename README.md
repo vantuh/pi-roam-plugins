@@ -3,7 +3,7 @@
 My personal plugins for [Pi Roam](https://pi.dev). I build them for myself, so they follow my taste and change when
 it does. Install them, take one apart, or just borrow an idea.
 
-![A session in Pi Roam with these plugins: areas and coloured projects in the sidebar, the Catppuccin theme, the git branch and the context under the composer](docs/session.png)
+![A session in Pi Roam with these plugins: coloured projects in the sidebar, the Catppuccin theme, the git branch and the context under the composer](docs/session.png)
 
 <sub>Made-up projects and a demo model; everything else is what the plugins look like.</sub>
 
@@ -46,7 +46,7 @@ Every plugin has a README with what it is for, how to use it and where its limit
 
 | Plugin | What it does |
 | --- | --- |
-| [projects](projects/) | Areas such as Work and Personal, a colour for each project, a dashboard |
+| [projects](projects/) | The project you are in at the top of the sidebar, a search over all of them, a colour for each, a dashboard |
 | [attention](attention/) | Sorts sessions by who needs you and says why; off until you turn it on |
 | [unread](unread/) | Marks a new session's first answer as unread too |
 | [auto-session-name](auto-session-name/) | Names a session by what it was about |

@@ -1,4 +1,4 @@
-// The plugin's texts people read: the Projects dashboard, the areas switch and the rail's counts.
+// The plugin's texts people read: the Projects dashboard, the project switcher and the rail's counts.
 
 import { projectsPlugin } from "./plugin.ts";
 
@@ -15,7 +15,11 @@ export const messages = projectsPlugin.messages({
 		failed: (count: number) => `${count} failed`,
 		unread: (count: number) => `${count} unread`,
 		quiet: "Nothing going on",
-		areas: "Areas",
 		all: "All",
+		allProjects: "All projects",
+		switchProject: "Switch project…",
+		search: "Search projects",
+		nothingFound: "Nothing found",
+		waitingElsewhere: (count: number) => `${count} waiting for you in other projects`,
 	},
 });

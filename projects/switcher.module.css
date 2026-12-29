@@ -1,0 +1,77 @@
+/* The sidebar's title and the list it drops down: Elanor's searchable dropdown, on the rail's grid (a row's icon and
+ * name stand where the rows' below do). Doubled classes outrank Elanor's own rules whatever the stylesheets' order. */
+
+.title.title {
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-large);
+	padding-inline: var(--rail-row-start) var(--rail-row-end);
+	gap: var(--semantic-dimension-space-control-gap-large);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+
+.lead {
+	display: inline-flex;
+	flex: none;
+	color: var(--semantic-color-icon-secondary);
+}
+
+.name {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.popup.popup {
+	/* A little wider than the sidebar's title: a name, its project's and the marks. */
+	--searchable-dropdown-popup-inline-size: 22rem;
+
+	max-inline-size: min(28rem, var(--available-width));
+}
+
+.list.list {
+	/* Elanor keeps a scrollbar's room even when the list doesn't scroll: a few projects would end short of the edge. */
+	scrollbar-gutter: auto;
+}
+
+/* The check says which one it is: the fill is the cursor's alone. */
+.choice.choice[data-selected] {
+	background: transparent;
+}
+
+.choice.choice[data-highlighted] {
+	background: var(--semantic-color-background-fill-secondary-hover);
+}
+
+/* The name gives way; what stands after it stays whole. */
+.parent {
+	flex: none;
+	max-inline-size: 40%;
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+:is(.choice [data-vantuh-project-counts], .title [role="img"]) {
+	flex: none;
+	margin-inline-start: auto;
+}
+
+/* The check and the arrow stand right after them, not halfway. */
+:is(.choice [data-vantuh-project-counts], .title [role="img"]) + * {
+	margin-inline-start: 0;
+}
+
+@media (width < 48rem) {
+	.choice.choice {
+		min-block-size: var(--semantic-dimension-size-large);
+	}
+
+	/* The check: Elanor sets it on the first line of a row no taller than its words. */
+	.choice > :last-child {
+		align-self: center;
+	}
+}

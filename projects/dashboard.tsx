@@ -28,11 +28,11 @@ import {
 import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { markOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import { ALL, areasOf, usePickedArea } from "./area-model.ts";
-import { iconOf, useLastSession } from "./areas.tsx";
 import colors from "./colors.module.css";
 import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
+import { ALL, usePicked, useVisits } from "./current.tsx";
 import styles from "./dashboard.module.css";
+import { areasOf, iconOf } from "./dashboard-areas.tsx";
 import { messages } from "./messages.ts";
 import { MachineTerminals } from "./terminals-mirror.ts";
 import { useWaiting } from "./waiting.ts";
@@ -60,7 +60,8 @@ type Card = {
 	readonly waiting: number;
 	readonly terminals: number;
 	readonly touchedAt: EpochMs | undefined;
-	readonly latest: WorkspaceId | undefined;
+	/** The session the person was last on there, else the newest. */
+	readonly session: WorkspaceId | undefined;
 };
 
 export function Dashboard({ path, focus }: AppProps) {
@@ -70,6 +71,7 @@ export function Dashboard({ path, focus }: AppProps) {
 	const projects = useWhole(useSelection(AllProjects, { workspace: PI_WORKSPACE, ...SCREEN }));
 	const sessions = useWhole(useSelection(AllSessions, { workspace: PI_WORKSPACE, ...SCREEN }));
 	const requests = useWaiting();
+	const visits = useVisits();
 	const waiting = useMemo<Pointers>(
 		() => requests.map(({ workspace, session }) => (session === undefined ? [workspace] : [workspace, session])),
 		[requests],
@@ -93,6 +95,18 @@ export function Dashboard({ path, focus }: AppProps) {
 		};
 		const inArea = (area: WorkspaceId | undefined) => (workspace: WorkspaceId) =>
 			area === undefined || areaOf(workspace) === area;
+		const live = new Set<string>(sessions.rows.map(({ row }) => row));
+		// The visits are kept by project; those of an area are the ones anywhere below it.
+		const lastOf = (area: WorkspaceId | undefined) =>
+			Object.entries(visits)
+				.filter(([project, { session }]) =>
+					session === null || !live.has(session)
+						? false
+						: area === undefined
+							? project === ALL
+							: areaOf(project as WorkspaceId) === area,
+				)
+				.sort(([, a], [, b]) => b.seen - a.seen)[0]?.[1].session as WorkspaceId | undefined;
 		const colorOf = colorsOf(projects.rows.map((row) => row.row as WorkspaceId));
 		// Pi's id: the app opens as a global one (no path) from Home's tile, so an area's parent tells it.
 		const pi = path[0]?.workspace ?? (areas[0] === undefined ? undefined : parentOf.get(areas[0].workspace));
@@ -117,7 +131,7 @@ export function Dashboard({ path, focus }: AppProps) {
 				waiting: inside(waiting),
 				terminals: inside(terminals),
 				touchedAt: latest?.touchedAt,
-				latest: latest?.row as WorkspaceId | undefined,
+				session: lastOf(area) ?? (latest?.row as WorkspaceId | undefined),
 			};
 		};
 		const all: Card = { key: ALL, name: t("all"), icon: AppsIcon, color: undefined, home: pi, ...tally(undefined) };
@@ -134,7 +148,7 @@ export function Dashboard({ path, focus }: AppProps) {
 				}),
 			),
 		];
-	}, [path, areas, projects, sessions, waiting, terminals, t]);
+	}, [path, areas, projects, sessions, waiting, terminals, visits, t]);
 	const failed = [level, projects, sessions].find((hold) => hold.kind === "failed");
 	return (
 		<div className={styles.page}>
@@ -158,16 +172,16 @@ export function Dashboard({ path, focus }: AppProps) {
 }
 
 /**
- * A card: a link to the session the person was last on there (as the rail's switch keeps it), else its newest
- * session, else the area itself (Pi for All), in Coding, the rail kept to the card's area; its colour, what is below it, their statuses, its terminals.
+ * A card: a link to the session the person was last on there, else its newest session, else the area itself (Pi for
+ * All), in Coding, the rail kept to the project that one is in (the whole tree for All); its colour, what is below it,
+ * their statuses, its terminals.
  */
 function AreaCard({ card }: { readonly card: Card }) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
-	const last = useLastSession(card.key);
-	const [, pick] = usePickedArea();
+	const [, pick] = usePicked();
 	const Icon = card.icon;
-	const open = last ?? card.latest ?? card.home;
+	const open = card.session ?? card.home;
 	const href = open === undefined ? undefined : links.href({ kind: "workspace", workspace: open }, IN_CODING);
 	return (
 		<a

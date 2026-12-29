@@ -33,8 +33,7 @@ settings, no agent tools. It maps Elanor's design tokens onto Catppuccin; colour
 - A session's status is a 10px square: blue unread, red failed, mauve and breathing while its agent works, in place of
   Pi's comet. With reduced motion the working one is a still frame.
 - The rail has a rule on its side, titles in full ink, the open one on surface0.
-- Every segmented control looks like the sidebar's areas switch (`../projects`): a grey frame, the picked one filled
-  mauve.
+- Every segmented control is a grey frame, the picked one filled mauve.
 - Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
 - `../pwa-sign-in` keeps a copy of the composer's colours: change them together.
 

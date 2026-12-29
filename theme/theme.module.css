@@ -750,9 +750,8 @@ html [class*="markdown-module_root"] thead [class*="table-module_cell"] {
 }
 
 /*
- * Every segmented control (Changes' Uncommitted / Branch and Unified / Split) as the sidebar's areas switch
- * (projects/areas.module.css): a grey frame on the background it stands on, the picked one filled with the accent.
- * No transition here: it would replace the areas switch's own. shortcut: matches Elanor's generated class names.
+ * Every segmented control (Changes' Uncommitted / Branch and Unified / Split): a grey frame on the background it stands
+ * on, the picked one filled with the accent. shortcut: matches Elanor's generated class names.
  */
 html [class*="segmented-control-module_root"] {
 	gap: 2px;
