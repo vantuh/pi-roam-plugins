@@ -1,6 +1,7 @@
-// What the server asks of sessions and does to them: how one stands, telling it something, asking a person in its name,
-// archiving it. Raising a request as a session's worker follows Ultimate's `asking.ts` (MIT,
-// https://github.com/HazAT/ultimate): only such a request has a card in the session and can be taken back.
+// How the server reaches a session: how it stands, telling it something, asking its people and reading their answer,
+// stopping and archiving it.
+// A question is asked in the name of the session's worker, the process its agents run in: only such a question has a
+// card in the chat and can be withdrawn. That follows `asking.ts` of Ultimate (MIT, https://github.com/HazAT/ultimate).
 
 import {
 	type Ctx,
@@ -22,27 +23,44 @@ import {
 import { RequestOutcomeOf, type ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentKind, SessionControl, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
 import { teamPlugin } from "../plugin.ts";
-import type { Answer } from "../requests.ts";
+import type { Answer } from "../questions.ts";
 
+/**
+ * The context in which the server itself acts, not a person or an agent. It opens every door, so who may do what has to
+ * be settled before.
+ */
 export type Root = Ctx<PiRoamPrincipal>;
+/**
+ * Pi Roam's server. `host.root(fn)` runs `fn` with a context of its own, as the server or as whoever is named with
+ * `principal`.
+ */
 export type Host = ServerRuntime["host"];
 
-/** The things of `kind` living in `workspace`. */
+/**
+ * The things of one kind in a workspace. In Pi Roam nearly everything is a thing in a workspace: a team in a project,
+ * an agent in a session.
+ */
 export async function thingsIn(workspace: WorkspaceId, kind: KindName, root: Root) {
 	const listed = await (await root.get(ThingsList, { workspace, kind, from: "here" })).list.watch(root);
 	await listed.stop();
 	return listed.value.rows;
 }
 
-/** Whether `place`, a session or a project, is there, archived (with what holds it, too), or gone for good. */
-export async function placeOf(place: WorkspaceId, root: Root): Promise<"live" | "archived" | "gone"> {
-	const [found] = await (await root.get(Things, {})).archivedOf({ workspaces: [place] }, root);
+/**
+ * Whether a session or a project is there, archived, or gone for good. It also counts as archived when what holds it
+ * is.
+ */
+export async function availabilityOf(workspace: WorkspaceId, root: Root): Promise<"live" | "archived" | "gone"> {
+	const [found] = await (await root.get(Things, {})).archivedOf({ workspaces: [workspace] }, root);
 	return found === undefined ? "gone" : found.archived ? "archived" : "live";
 }
-const isLive = async (session: SessionId, root: Root) => (await placeOf(session, root)) === "live";
+const isLive = async (session: SessionId, root: Root) => (await availabilityOf(session, root)) === "live";
 
-/** How each of `sessions` stands, by its id; one that is archived or gone is left out. */
-export async function standings(
+/**
+ * What each session is doing, by its id: whether its agent runs, rests or failed, and how many of its conversations are
+ * at work. A session that is archived or gone is left out, and so is a new one that hasn't reported yet.
+ */
+export async function activityOf(
 	sessions: readonly SessionId[],
 	root: Root,
 ): Promise<ReadonlyMap<string, SessionSummary>> {
@@ -55,29 +73,37 @@ export async function standings(
 	);
 }
 
-/** Puts `text` in front of the main conversation of `session`; the same `id` again is placed once. */
-export async function tell(session: SessionId, id: string, text: string, root: Root): Promise<void> {
+/**
+ * Sends a message into a session, which wakes its agent, or is read after what that is doing now. When the same `id` is
+ * sent twice, the message is there only once.
+ */
+export async function sendToSession(session: SessionId, id: string, text: string, root: Root): Promise<void> {
 	const control = await root.get(SessionControl, { session });
 	const author = { kind: "plugin", plugin: teamPlugin.name, name: "Team" } as const;
 	await control.send({ text, author, requestId: `${teamPlugin.name}:${id}`, whenBusy: "followUp" }, root);
 }
 
+/** Stops what a session's agent is doing. One that is archived or gone is left alone. */
 export async function stopRun(session: SessionId, root: Root): Promise<void> {
 	if (await isLive(session, root)) await (await root.get(SessionControl, { session })).stop({}, root);
 }
 
-/** Whether a question of `session`'s agents to people is open. */
-export function asksPeople(session: SessionId, host: Host, root: Root): Promise<boolean> {
+/** Whether an agent of the session has asked its people something that is still open. */
+export function hasOpenQuestion(session: SessionId, host: Host, root: Root): Promise<boolean> {
 	return host.root(
-		async (as) =>
-			(await (await as.get(SessionRequests, { session })).page({ closed: false, limit: 1 }, as)).rows.length > 0,
+		async (workerCtx) =>
+			(await (await workerCtx.get(SessionRequests, { session })).page({ closed: false, limit: 1 }, workerCtx)).rows
+				.length > 0,
 		root,
 		{ principal: { kind: "worker", session } },
 	);
 }
 
-/** Asks the people of `session` in the name of its agents; the same `key` again answers the same request. */
-export async function ask(
+/**
+ * Asks the people of a session something, in the name of its agents, and answers the id of the question. The same `key`
+ * never asks twice: it gives the question that is there already.
+ */
+export async function askPeople(
 	session: SessionId,
 	key: string,
 	{ type, input }: { readonly type: string; readonly input: JsonValue },
@@ -89,10 +115,13 @@ export async function ask(
 	const conversation = thing && (await root.get(AgentKind.contract, { workspace: session, thing })).main.value;
 	if (!conversation) throw new Error(`team: session ${session} has no main conversation yet`);
 	return host.root(
-		async (as) => {
-			const writes = await as.get(SessionRequestWrites, { session });
+		async (workerCtx) => {
+			const writes = await workerCtx.get(SessionRequestWrites, { session });
 			const origin = { conversation, toolCall: `team:${key}` };
-			const { request } = await writes.raise({ type, input, why: "", origin, invocation: invocationOf(key) }, as);
+			const { request } = await writes.raise(
+				{ type, input, why: "", origin, invocation: invocationIdFor(key) },
+				workerCtx,
+			);
 			return request;
 		},
 		root,
@@ -101,35 +130,42 @@ export async function ask(
 }
 
 /**
- * The key of a raise in the only form Pi Roam takes, a Durable task's id: it wakes that task once the request settles, and
- * no session gets to ids this large.
+ * Pi Roam wants to know which running task of the session's worker asks, to wake it with the answer. No task of the
+ * worker is behind these questions, so the id is made up from `key`: the same each time, and above every number a
+ * session really gets to.
  */
-function invocationOf(key: string): string {
+function invocationIdFor(key: string): string {
 	let hash = 0n;
 	for (const char of key) hash = (hash * 131n + BigInt(char.codePointAt(0)!)) % 2n ** 47n;
 	return String(1_000_000_000_000_000n + hash);
 }
 
-/** How a request stands, as its raiser reads it. */
-export async function outcomeOf(request: string, root: Root) {
+/**
+ * The answer to a question: who gave it, yes or no, and what they wrote. `undefined` while the question is open, and
+ * `nobody` when it ended without an answer.
+ */
+export async function answerTo(request: string, root: Root) {
 	const { outcome } = await root.get(RequestOutcomeOf, { request: request as RequestId });
-	const { value } = outcome as NativeWatchable<{ kind: string; result?: unknown; answers?: readonly Said[] }>;
+	const { value } = outcome as NativeWatchable<{ kind: string; result?: unknown; answers?: readonly PersonAnswer[] }>;
 	if (value.kind === "open") return undefined;
-	const said = value.answers?.[0];
-	const by = said?.name || "Somebody";
+	const personAnswer = value.answers?.[0];
+	const by = personAnswer?.name || "Somebody";
 	if (value.kind === "resolved") return { by, ...(value.result as Answer) };
-	if (value.kind === "declined") return { by, yes: false, note: said?.why ?? "" };
-	// Expired, closed or gone: nobody decided.
+	if (value.kind === "declined") return { by, yes: false, note: personAnswer?.why ?? "" };
+	// It ran out, was closed or is gone.
 	return "nobody" as const;
 }
-type Said = { readonly name?: string; readonly why?: string };
+type PersonAnswer = { readonly name?: string; readonly why?: string };
 
-/** Takes back a request of `session`'s; one settled or gone already is left. */
-export async function takeBack(session: SessionId, request: string, host: Host, root: Root): Promise<void> {
+/** Withdraws a question. No error when it has been answered or is gone already. */
+export async function withdrawQuestion(session: SessionId, request: string, host: Host, root: Root): Promise<void> {
 	await host
 		.root(
-			async (as) =>
-				(await as.get(SessionRequestWrites, { session })).withdraw({ request: request as RequestId }, as),
+			async (workerCtx) =>
+				(await workerCtx.get(SessionRequestWrites, { session })).withdraw(
+					{ request: request as RequestId },
+					workerCtx,
+				),
 			root,
 			{ principal: { kind: "worker", session } },
 		)
@@ -139,7 +175,7 @@ export async function takeBack(session: SessionId, request: string, host: Host, 
 		});
 }
 
-/** Archives `session` of `project`, or brings it back; one that is gone, or so already, is left. */
+/** Archives a session, or brings it back. Nothing happens when it is so already, or gone for good. */
 export async function setArchived(
 	project: WorkspaceId,
 	session: SessionId,
@@ -148,14 +184,15 @@ export async function setArchived(
 ): Promise<void> {
 	const [found] = await (await root.get(Things, {})).archivedOf({ workspaces: [session] }, root);
 	if (found === undefined || found.archived === archived) return;
-	// A person may have moved it; where an archived one was, nobody says.
-	const own = archived ? (await root.get(Workspace, { workspace: session })).info.value.parent : null;
-	// The server has every tick.
-	const place = withTicks(await root.get(Workspace, { workspace: own ?? project }), "move")!;
-	await place.archiveWorkspace({ workspace: session, archived }, root);
+	// A session is archived in the workspace it lies in, and a person may have moved it out of the project. For one that
+	// is archived already Pi Roam doesn't say where that was, so the project has to do.
+	const parent = archived ? (await root.get(Workspace, { workspace: session })).info.value.parent : null;
+	// Never missing: the server has every right.
+	const parentRef = withTicks(await root.get(Workspace, { workspace: parent ?? project }), "move")!;
+	await parentRef.archiveWorkspace({ workspace: session, archived }, root);
 }
 
-/** The session right in `project` called `name`. */
+/** The session with this name directly in the project, if there is one. */
 export async function sessionNamed(project: WorkspaceId, name: string, root: Root): Promise<WorkspaceId | undefined> {
 	const children = await (await root.get(Workspace, { workspace: project })).children.watch(root);
 	await children.stop();

@@ -1,5 +1,6 @@
-// The project's kanban cards go to Main: `../../kanban/takers.ts` asks here who takes them. The person calling opens Main as
-// on the Team page, so their own rights decide, and Main gets the message in their name.
+// Giving Main a card of the project's kanban board. The board plugin asks here who takes its cards
+// (`../../kanban/takers.ts`). Everything happens as the person who pressed: Main is opened with their rights, and the
+// message goes in their name.
 
 import { idOf, withTicks } from "@earendil-works/pi-roam/v1";
 import { callerKey, SessionAccess } from "@earendil-works/pi-roam/v1/server";
@@ -7,7 +8,7 @@ import type { Card, CardTaker } from "../../kanban/takers.ts";
 import { TeamKind } from "../contract.ts";
 import { thingsIn } from "./sessions.ts";
 
-/** What Main is told of a card, as the person who gave it would say it. */
+/** The message to Main about a card, in the words of the person who gives it. */
 export function cardMessage({ board, task, title }: Card): string {
 	return [
 		`Please take this card from our kanban board: "${title}".`,
@@ -23,7 +24,10 @@ export function cardMessage({ board, task, title }: Card): string {
 	].join("\n");
 }
 
-/** Gives a card to the Main of the project its board lives in. */
+/**
+ * Gives a card to the Main of the project the board is in. Answers nothing when there is no team or the person may not
+ * open Main; without `text` when they may not write to it.
+ */
 export const giveToMain: CardTaker = async (card, ctx) => {
 	const [row] = await thingsIn(card.place, TeamKind.name, ctx);
 	const team = row && idOf(TeamKind, row);

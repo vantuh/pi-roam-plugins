@@ -1,4 +1,5 @@
-// The Team page's memory: a line for each thing Main remembers, whose text is read when it is unfolded or copied.
+// The Team page's memory: a line for each thing Main remembers. The text of a memory is only read when somebody unfolds
+// or copies it.
 
 import { imageLinks, Markdown } from "@earendil-works/elanor-markdown/react";
 import { announce, Button } from "@earendil-works/elanor-react";
@@ -7,11 +8,11 @@ import { useEffect, useState } from "react";
 import type { MemoryLine } from "../contract.ts";
 import { asMarkdown } from "../memory-text.ts";
 import { messages } from "../messages.ts";
-import { type Edit, Part, type Props } from "./part.tsx";
+import { type EditRights, Part, type TeamViewProps } from "./part.tsx";
 import styles from "./team.module.css";
 
-/** Whoever sees the page can read. */
-type Reader = NonNullable<Props["held"]["can"]["read"]>;
+/** The methods for reading. Whoever sees the page has them. */
+type ReadRights = NonNullable<TeamViewProps["held"]["can"]["read"]>;
 
 export function Memories({
 	memory,
@@ -19,14 +20,14 @@ export function Memories({
 	edit,
 }: {
 	readonly memory: readonly MemoryLine[];
-	readonly read: Reader;
-	readonly edit: Edit;
+	readonly read: ReadRights;
+	readonly edit: EditRights;
 }) {
 	const { t } = useMessages(messages);
 	const slugs = memory.map(({ slug }) => slug);
 	return (
 		<Part
-			end={memory.length === 0 ? null : <Copy label={t("copyAll")} read={read} slugs={slugs} />}
+			end={memory.length === 0 ? null : <CopyButton label={t("copyAll")} read={read} slugs={slugs} />}
 			title={t("memory")}
 		>
 			{memory.length === 0 ? <p className={styles.quiet}>{t("noMemory")}</p> : null}
@@ -39,15 +40,15 @@ export function Memories({
 	);
 }
 
-/** A memory's line; a press unfolds its text below it, and what can be done with it. */
+/** One memory: its line, and once that is pressed its text and what can be done with it. */
 function MemoryItem({
 	memory: { slug, kind, line, updated },
 	read,
 	edit,
 }: {
 	readonly memory: MemoryLine;
-	readonly read: Reader;
-	readonly edit: Edit;
+	readonly read: ReadRights;
+	readonly edit: EditRights;
 }) {
 	const { t } = useMessages(messages);
 	const [open, setOpen] = useState(false);
@@ -66,7 +67,7 @@ function MemoryItem({
 					<MemoryText read={read} slug={slug} updated={updated} />
 					<div className={styles.acts}>
 						<span className={styles.quiet}>{t("changedAt", updated)}</span>
-						<Copy label={t("copyMemory")} read={read} slugs={[slug]} />
+						<CopyButton label={t("copyMemory")} read={read} slugs={[slug]} />
 						{edit === undefined ? null : (
 							<ConfirmPopover
 								act={t("forget")}
@@ -83,7 +84,10 @@ function MemoryItem({
 	);
 }
 
-/** The whole text, read when it shows and again when Main changes it (`updated`); until then the one before stays. */
+/**
+ * A memory's text. It is read when it is unfolded, and again when Main has changed it (`updated`); until the new one is
+ * there, the old one stays.
+ */
 function MemoryText({
 	slug,
 	updated,
@@ -91,18 +95,18 @@ function MemoryText({
 }: {
 	readonly slug: string;
 	readonly updated: number;
-	readonly read: Reader;
+	readonly read: ReadRights;
 }) {
 	const { overlap, error } = useAction();
 	const [body, setBody] = useState("");
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `updated` says that there is another text to read.
 	useEffect(() => {
-		let old = false;
+		let outdated = false;
 		void overlap((ctx) => read.readMemories({ slugs: [slug] }, ctx)).then((result) => {
-			if (!old && result.kind === "done") setBody(result.value[0]?.body ?? "");
+			if (!outdated && result.kind === "done") setBody(result.value[0]?.body ?? "");
 		});
 		return () => {
-			old = true;
+			outdated = true;
 		};
 	}, [overlap, read, slug, updated]);
 	return (
@@ -113,11 +117,19 @@ function MemoryText({
 	);
 }
 
-/** How long a button says that it copied. */
+/** How long a button says that it copied, in milliseconds. */
 const COPIED_MS = 2_000;
 
-/** Copies the memories `slugs` as Markdown, whole. */
-function Copy({ slugs, label, read }: { readonly slugs: string[]; readonly label: string; readonly read: Reader }) {
+/** A button that copies whole memories as Markdown. */
+function CopyButton({
+	slugs,
+	label,
+	read,
+}: {
+	readonly slugs: string[];
+	readonly label: string;
+	readonly read: ReadRights;
+}) {
 	const { t } = useMessages(messages);
 	const action = useAction();
 	const [copied, setCopied] = useState(false);
@@ -132,7 +144,8 @@ function Copy({ slugs, label, read }: { readonly slugs: string[]; readonly label
 			const text = read
 				.readMemories({ slugs }, ctx)
 				.then((memories) => new Blob([memories.map(asMarkdown).join("\n")], { type: "text/plain" }));
-			// Handed over as a promise: a browser forgets the press while the text is on its way.
+			// A browser lets a page copy only right after a press. The text still has to be read from the server, so the
+			// clipboard is given the promise of it at once.
 			return navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
 		});
 		if (done.kind !== "done") return;

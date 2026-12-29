@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import type { ModelId, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { Finding } from "../contract.ts";
-import { codeOf } from "../landing/git.ts";
+import { fingerprintOf } from "../landing/git.ts";
 import { setArchived } from "../sessions/sessions.ts";
 import { reviewGate } from "../tasks/review-and-submit.ts";
 import { commit, git, World } from "./world.ts";
@@ -88,7 +88,7 @@ describe("the review", () => {
 		git(w.repo, "config", "color.ui", "always");
 		git(w.repo, "config", "color.diff", "always");
 		git(w.repo, "checkout", "-qb", "work");
-		const code = async () => codeOf(w.repo, git(w.repo, "rev-parse", "HEAD"), "main");
+		const code = async () => fingerprintOf(w.repo, git(w.repo, "rev-parse", "HEAD"), "main");
 		commit(w.repo, "notes.md", "text\n");
 		assert.equal(await code(), "");
 		commit(w.repo, "b.py", "if a:\n    go()\n");

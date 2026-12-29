@@ -1,5 +1,6 @@
-// The store's tables and the shapes of their rows: teams, tasks, reviews, memories, messages not yet delivered (`Reports`)
-// and merge requests. What reads and writes them is `store.ts`.
+// What is stored, table by table and column by column: teams, tasks, reviews, memories, messages not yet delivered
+// (`Reports`) and merge requests. Everything that reads or writes them is in `store.ts`.
+// The names of tables and columns are in the data on people's machines: they can't be changed as names in the code can.
 
 import {
 	arr,
@@ -17,84 +18,103 @@ import {
 import { Finding, type MemoryKind, Settings, TaskId, TaskState, TeamId } from "../contract.ts";
 import { teamPlugin } from "../plugin.ts";
 
+/** Stands in a column where there is no session, or none yet. */
 export const NO_SESSION = "" as SessionId;
 
 export const TeamRow = obj({ team: TeamId, project: WorkspaceId, main: SessionId, settings: Settings });
 export type TeamRow = Static<typeof TeamRow>;
 
-export const TASK = {
+/** A task's row. What people see of it has its comments at `Task` in `../contract.ts`. */
+export const TASK_COLUMNS = {
 	task: TaskId,
 	team: TeamId,
 	project: WorkspaceId,
 	title: str(),
 	prompt: str(),
-	/** The tool call that started it: the same call again starts nothing more. */
+	/** Main's tool call that started it. When the same call comes again, no second task is made. */
 	call: str(),
 	state: TaskState,
 	session: SessionId,
+	/** The repository it works in, and the branch it lands on. It keeps both, also when the settings change. */
 	folder: str(),
 	target: str(),
-	/** The feature's base branch, empty where tasks land on one branch. */
+	/** The branch its feature starts from; empty where all tasks land on one branch. */
 	base: str(),
 	gitBranch: str(),
 	worktree: str(),
-	/** Its worktree is there and set up. */
+	/** 1 once its worktree is there and set up. */
 	prepared: int(),
 	detail: str(),
 	stopped: str(),
-	/** Its submission: the commit, and what the coordinator wrote about it. */
+	/**
+	 * What its coordinator submitted: the commit, the message for the commit on the target, the words for the person,
+	 * and a note for Main alone.
+	 */
 	commit: str(),
 	message: str(),
 	summary: str(),
 	note: str(),
-	/** The commit the lander made of it, and the target's tip it was checked on. */
+	/** The commit the lander made of it, and the target's commit it was made on and checked with. */
 	merged: str(),
 	mergedOn: str(),
-	/** The question to a person that is open, and how many were asked. */
+	/** The question to a person that is open now, and how many have been asked for this task. */
 	request: str(),
 	asked: int(),
 	landed: str(),
 	waitsFor: str(),
-	/** Its worktree is gone, or kept for good. */
+	/** 1 once it is tidied up: its worktree is removed, or kept for good because it holds work. */
 	cleaned: int(),
+	/** 1 once its session is archived, or was deleted. */
 	archived: int(),
 	startedAt: EpochMs,
 	changedAt: EpochMs,
 };
-export const TaskRow = obj(TASK);
+export const TaskRow = obj(TASK_COLUMNS);
 export type TaskRow = Static<typeof TaskRow>;
 
+/** What a write may change of a task; what is left out stays. */
 export const TaskPatch = obj({
-	state: opt(TASK.state),
-	session: opt(TASK.session),
-	target: opt(TASK.target),
-	prepared: opt(TASK.prepared),
-	detail: opt(TASK.detail),
-	stopped: opt(TASK.stopped),
-	commit: opt(TASK.commit),
-	message: opt(TASK.message),
-	summary: opt(TASK.summary),
-	note: opt(TASK.note),
-	merged: opt(TASK.merged),
-	mergedOn: opt(TASK.mergedOn),
-	request: opt(TASK.request),
-	asked: opt(TASK.asked),
-	landed: opt(TASK.landed),
-	waitsFor: opt(TASK.waitsFor),
-	cleaned: opt(TASK.cleaned),
-	archived: opt(TASK.archived),
+	state: opt(TASK_COLUMNS.state),
+	session: opt(TASK_COLUMNS.session),
+	target: opt(TASK_COLUMNS.target),
+	prepared: opt(TASK_COLUMNS.prepared),
+	detail: opt(TASK_COLUMNS.detail),
+	stopped: opt(TASK_COLUMNS.stopped),
+	commit: opt(TASK_COLUMNS.commit),
+	message: opt(TASK_COLUMNS.message),
+	summary: opt(TASK_COLUMNS.summary),
+	note: opt(TASK_COLUMNS.note),
+	merged: opt(TASK_COLUMNS.merged),
+	mergedOn: opt(TASK_COLUMNS.mergedOn),
+	request: opt(TASK_COLUMNS.request),
+	asked: opt(TASK_COLUMNS.asked),
+	landed: opt(TASK_COLUMNS.landed),
+	waitsFor: opt(TASK_COLUMNS.waitsFor),
+	cleaned: opt(TASK_COLUMNS.cleaned),
+	archived: opt(TASK_COLUMNS.archived),
 });
 export type TaskPatch = Static<typeof TaskPatch>;
 
-/** Words for a session, which wake it. */
+/**
+ * A report: a message from the plugin to a session, which wakes its agent. It is stored in the same write as what it
+ * tells of, and deleted once it is sent (`deliver` in `../tasks/engine.ts`).
+ */
 export const Report = obj({ id: str(), session: SessionId, text: str() });
 export type Report = Static<typeof Report>;
 
-const REVIEW = { task: TaskId, at: int(), commit: str(), code: str(), findings: arr(Finding) };
-export const Review = obj(REVIEW);
+/**
+ * A review: what a reviewer found in the code up to `commit`. `code` is that code's fingerprint (`fingerprintOf` in
+ * `../landing/git.ts`).
+ */
+const REVIEW_COLUMNS = { task: TaskId, at: int(), commit: str(), code: str(), findings: arr(Finding) };
+export const Review = obj(REVIEW_COLUMNS);
 export type Review = Static<typeof Review>;
 
-export const MR = {
+/**
+ * A feature's merge request. `asking`: a person is asked. `making`: they said yes, and it is pushed and opened. `made`,
+ * `failed`, `refused`: how it ended.
+ */
+export const MERGE_REQUEST_COLUMNS = {
 	mr: str(),
 	team: TeamId,
 	branch: str(),
@@ -104,13 +124,16 @@ export const MR = {
 	state: oneOf("asking", "making", "made", "failed", "refused"),
 	request: str(),
 	url: str(),
-	/** The repository and its remote, and the branch's tip the person is asked about: only that is pushed. */
+	/**
+	 * The repository, its remote, and the commit the person is asked about: only that is pushed, whatever lands on the
+	 * branch meanwhile.
+	 */
 	folder: str(),
 	remote: str(),
 	commit: str(),
 };
-export const MrRow = obj(MR);
-export type MrRow = Static<typeof MrRow>;
+export const MergeRequestRow = obj(MERGE_REQUEST_COLUMNS);
+export type MergeRequestRow = Static<typeof MergeRequestRow>;
 
 export const Teams = teamPlugin.table("teams", {
 	version: 1,
@@ -120,13 +143,13 @@ export const Teams = teamPlugin.table("teams", {
 });
 export const Tasks = teamPlugin.table("tasks", {
 	version: 1,
-	columns: { ...TASK, state: str<TaskState>() },
+	columns: { ...TASK_COLUMNS, state: str<TaskState>() },
 	key: ["task"],
 	indexes: { by_team: ["team", "task"], by_session: ["session", "task"] },
 });
 export const Reviews = teamPlugin.table("reviews", {
 	version: 1,
-	columns: { ...REVIEW, findings: json(arr(Finding), { version: 1 }) },
+	columns: { ...REVIEW_COLUMNS, findings: json(arr(Finding), { version: 1 }) },
 	key: ["task", "at"],
 });
 export const Memories = teamPlugin.table("memories", {
@@ -139,9 +162,9 @@ export const Reports = teamPlugin.table("reports", {
 	columns: { id: str(), session: SessionId, text: str() },
 	key: ["id"],
 });
-export const Mrs = teamPlugin.table("mrs", {
+export const MergeRequests = teamPlugin.table("mrs", {
 	version: 1,
-	columns: { ...MR, state: str<MrRow["state"]>() },
+	columns: { ...MERGE_REQUEST_COLUMNS, state: str<MergeRequestRow["state"]>() },
 	key: ["mr"],
 	indexes: { by_team: ["team", "mr"] },
 });

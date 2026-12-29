@@ -1,8 +1,8 @@
-/* A team's tree in the coding rail, on the grid of the rail's own rows by its variables (rail.module.css there): a row's
- * content starts at `--rail-row-start` plus a `--rail-step` for each level of `--rail-depth`. */
+/* A team's tree in Pi Roam's sidebar (the rail). Its rows stand in the columns of the rail's own, by the variables that the
+ * rail sets: a row's content starts at `--rail-row-start`, plus one `--rail-step` for each level (`--rail-depth`). */
 
-.fold,
-.helper {
+.group,
+.subagent {
 	--level: var(--rail-depth, 0);
 
 	display: flex;
@@ -20,35 +20,36 @@
 	text-decoration: none;
 }
 
-/* One level below the row it follows. */
-.helper {
+/* A subagent's row stands one level further in than its session's. */
+.subagent {
 	--level: calc(var(--rail-depth, 0) + 1);
 
 	box-sizing: border-box;
 }
 
-.helper:focus-visible {
+.subagent:focus-visible {
 	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
 	outline-offset: 0;
 }
 
-/* As the rail's own rows. */
+/* The same as the rail's own rows. */
 @media (hover: hover) {
-	.fold:hover,
-	.helper:hover,
+	.group:hover,
+	.subagent:hover,
 	.member:has(> .arrow:hover) {
 		background: var(--semantic-color-background-fill-ghost-neutral-hover);
 	}
 }
 
-.helper[aria-current="page"] {
+.subagent[aria-current="page"] {
 	background: var(--ctp-surface0, var(--semantic-color-background-fill-ghost-neutral-active));
 	color: var(--semantic-color-text-primary);
 	font-weight: var(--semantic-font-weight-ui-selected);
 }
 
-/* What stands under a row hangs on a thin line from its icon's middle, over the rows' fills. */
-.helpers,
+/* What hangs under a row is joined by a thin line, which starts at the middle of that row's icon. It lies over the rows, so
+ * that a selected one doesn't cut it. */
+.subagents,
 li:has(> :is(.branch, .finished)) {
 	position: relative;
 	margin: 0;
@@ -56,7 +57,7 @@ li:has(> :is(.branch, .finished)) {
 	list-style: none;
 }
 
-.helpers::before,
+.subagents::before,
 li:has(> :is(.branch, .finished))::before {
 	content: "";
 	position: absolute;
@@ -75,12 +76,12 @@ li:has(> :is(.branch, .finished))::before {
 	pointer-events: none;
 }
 
-/* This one's own row is in the same item. */
+/* The row of the finished tasks is in the same list item as what is below it, so the line starts below that row. */
 li:has(> .finished)::before {
 	inset-block-start: var(--semantic-dimension-size-medium);
 }
 
-/* A session without subagents: no empty item for who listens to the list. */
+/* Without subagents the list item is empty: a screen reader must not count it. */
 li:has(> .nothing) {
 	display: none;
 }
@@ -94,7 +95,7 @@ li:has(> .nothing) {
 	color: var(--ctp-mauve, var(--semantic-color-text-link));
 }
 
-/* The arrow, between the line and the row's icon. */
+/* The arrow that folds the subagents, between the line and the row's icon. */
 .member > .arrow {
 	position: absolute;
 	z-index: 2;
@@ -150,8 +151,8 @@ li:has(> .nothing) {
 }
 
 @media (width < 48rem) {
-	.fold,
-	.helper {
+	.group,
+	.subagent {
 		min-block-size: var(--semantic-dimension-size-large);
 		font: var(--semantic-typography-ui-primary);
 	}
@@ -160,7 +161,7 @@ li:has(> .nothing) {
 		inset-block-start: var(--semantic-dimension-size-large);
 	}
 
-	/* A finger's target around the arrow, up to the middle of the icon. */
+	/* More room for a finger around the arrow, up to the middle of the icon. */
 	.member > .arrow::after {
 		content: "";
 		position: absolute;

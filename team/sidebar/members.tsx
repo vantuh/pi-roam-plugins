@@ -1,6 +1,9 @@
-// The team's sessions in the sidebar (`rail.tsx`): each one's icon, the arrow that folds its subagents, what it says of
-// those folded away; and the subagents' rows. A subagent is a conversation in its session, no session of its own, so its
-// row opens Pi Roam's tab for it, put beside the chat at the area's whole width first.
+// The rows of Main, the coordinators and their subagents in the sidebar. To Pi Roam's own row of a session this adds an
+// icon, an arrow that folds its subagents, and a mark when one of those folded away has failed.
+// A subagent isn't a session: it is a further conversation inside one. So its row opens the tab that Pi Roam has for
+// it, and puts that beside the chat first, or it would open in a split view.
+// In the names that are stored or that stand in the page (`helpers-open`, `data-vantuh-helper`, `showHelpers`) a
+// subagent is called a helper.
 
 import { IconButton } from "@earendil-works/elanor-react";
 import { bool, idOf, NO_TIME, sessionOf, ThingsList, type WorkspaceId } from "@earendil-works/pi-roam/v1";
@@ -32,53 +35,63 @@ import type { Around } from "../../projects/wrap.tsx";
 import { messages } from "../messages.ts";
 import styles from "./rail.module.css";
 
-export type Role = "main" | "coordinator";
+export type MemberRole = "main" | "coordinator";
 
-/** Whether a session's subagents show, per person on this device. */
-const HelpersOpen = plugin("vantuh.team").pageSlot<boolean>("helpers-open", {
+/** Whether a session's subagents are unfolded. Kept for each person on this device. */
+const SubagentsOpen = plugin("vantuh.team").pageSlot<boolean>("helpers-open", {
 	initial: false,
 	stored: { version: 1, schema: bool() },
 });
 
-type Shown = {
-	/** The places the page is in, down to its session. */
+type PageState = {
+	/** The workspaces from the outermost to the one that is open: areas, the project, the session. */
 	readonly path: readonly WorkspaceId[];
-	/** The subagent it shows. */
-	readonly helper: string | undefined;
+	/** The subagent whose conversation is open. */
+	readonly subagent: string | undefined;
+	/** The questions that wait for the person. */
 	readonly waiting: readonly Waiting[];
 };
 
-/** What the page shows and what waits for the person, read once for all rows. */
-export const Now = createContext<Shown>({ path: [], helper: undefined, waiting: [] });
+/** What is open on the page, and what waits for the person. Read once here for all rows. */
+export const CurrentPage = createContext<PageState>({ path: [], subagent: undefined, waiting: [] });
 
-export function NowProvider({ children }: { readonly children: ReactNode }) {
+export function CurrentPageProvider({ children }: { readonly children: ReactNode }) {
 	const waiting = useWaiting();
-	// The page is loading for a moment at each click: a folded row must not come and go with that.
+	// At each click the page is loading for a moment. `useDrawnPage` keeps the last one until then, or a folded row
+	// would come and go.
 	const page = useDrawnPage(usePageView());
-	const at = page.kind === "app" || page.kind === "target" ? page.path : undefined;
-	const [first, part, helper] = page.kind === "app" ? page.piece : [];
-	const conversation = first === "~side" && part === SubagentPane.part ? helper : first === "~c" ? part : undefined;
-	const now = useMemo(
-		() => ({ path: (at ?? []).map(({ workspace }) => workspace), helper: conversation, waiting }),
-		[at, conversation, waiting],
+	const path = page.kind === "app" || page.kind === "target" ? page.path : undefined;
+	// A conversation's address is `~side/<pane>/<conversation>` in a tab of its own, or `~c/<conversation>` in the chat.
+	const [first, part, conversationInPane] = page.kind === "app" ? page.piece : [];
+	const conversation =
+		first === "~side" && part === SubagentPane.part ? conversationInPane : first === "~c" ? part : undefined;
+	const current = useMemo(
+		() => ({ path: (path ?? []).map(({ workspace }) => workspace), subagent: conversation, waiting }),
+		[path, conversation, waiting],
 	);
-	return <Now value={now}>{children}</Now>;
+	return <CurrentPage value={current}>{children}</CurrentPage>;
 }
 
 const NONE: readonly SubagentRow[] = [];
 
-/** A session's subagents that aren't archived, and which of them show: all while open, else the one the page is on. */
-function useHelpers(session: WorkspaceId) {
+/**
+ * A session's subagents without the archived ones, and which of them show: all when unfolded, else only the one that is
+ * open.
+ */
+function useSubagents(session: WorkspaceId) {
 	const agent = useSessionAgent(sessionOf(session), ["subagents"]);
 	const all = agent.kind === "ready" ? agent.held.data.subagents.rows : NONE;
-	const [open, setOpen] = usePageSlot(HelpersOpen, session);
-	const { path, helper } = useContext(Now);
-	const current = path.at(-1) === session ? helper : undefined;
+	const [open, setOpen] = usePageSlot(SubagentsOpen, session);
+	const { path, subagent: subagentOnPage } = useContext(CurrentPage);
+	const current = path.at(-1) === session ? subagentOnPage : undefined;
 	const shown = open ? all : all.filter(({ conversation }) => conversation === current);
 	return { all, shown, open, setOpen, current };
 }
 
-/** Whether a subagent of any of `sessions` failed. */
+/**
+ * Whether a subagent has failed in any of the sessions. It takes three steps: each session's agent thing, the subagents
+ * of each, and their state.
+ */
 export function useAnyFailed(sessions: readonly WorkspaceId[]): boolean {
 	const lists = useHeldEach(
 		ThingsList,
@@ -90,10 +103,10 @@ export function useAnyFailed(sessions: readonly WorkspaceId[]): boolean {
 	);
 	const agents = useMemo(
 		() =>
-			lists.flatMap((hold, at) => {
+			lists.flatMap((hold, index) => {
 				const row = hold.kind === "ready" ? hold.held.data.list.rows[0] : undefined;
 				const thing = row && idOf(AgentKind, row);
-				return thing === undefined ? [] : [{ workspace: sessions[at]!, thing }];
+				return thing === undefined ? [] : [{ workspace: sessions[index]!, thing }];
 			}),
 		[lists, sessions],
 	);
@@ -102,17 +115,20 @@ export function useAnyFailed(sessions: readonly WorkspaceId[]): boolean {
 	);
 }
 
-/** Main's or a coordinator's row: the rail's own with an icon for its role, an arrow, and what its subagents want. */
-export function Member({
+/**
+ * The row of Main or a coordinator: Pi Roam's own row with the icon of its role, the arrow for its subagents, and a
+ * mark when one of those has failed.
+ */
+export function MemberRow({
 	role,
 	row,
 	model,
 	BuiltIn,
-}: Around<{ readonly row: RailRow; readonly model: RailModel }> & { readonly role: Role }) {
+}: Around<{ readonly row: RailRow; readonly model: RailModel }> & { readonly role: MemberRole }) {
 	const { t } = useMessages(messages);
-	const { all, shown, open, setOpen, current } = useHelpers(row.workspace);
-	const helperShown = shown.some(({ conversation }) => conversation === current);
-	const drawn = useMemo(() => memberModel(model, role, helperShown), [model, role, helperShown]);
+	const { all, shown, open, setOpen, current } = useSubagents(row.workspace);
+	const subagentShown = shown.some(({ conversation }) => conversation === current);
+	const drawn = useMemo(() => memberModel(model, role, subagentShown), [model, role, subagentShown]);
 	const failed = all.some((each) => each.run.kind === "failed" && !shown.includes(each));
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: the row's own link is what is pressed, by a pointer or a key.
@@ -138,29 +154,34 @@ export function Member({
 					</span>
 				</IconButton>
 			)}
-			<HiddenFailed value={failed}>
+			<HiddenFailure value={failed}>
 				<BuiltIn model={drawn} row={row} />
-			</HiddenFailed>
+			</HiddenFailure>
 		</div>
 	);
 }
 
-/** Whether a subagent folded away under a session's row failed. That one asks its session's number says already. */
-const HiddenFailed = createContext(false);
+/**
+ * Whether a subagent that is folded away has failed, for the mark in the row. Its questions need no sign here: the
+ * number on the session's row counts them already.
+ */
+const HiddenFailure = createContext(false);
 
-function memberModel(model: RailModel, role: Role, helperShown: boolean): RailModel {
+/** Pi Roam's model of the rows, changed for a row of Main or a coordinator. */
+function memberModel(model: RailModel, role: MemberRole, subagentShown: boolean): RailModel {
 	return {
 		...model,
-		// The page shows a subagent, whose own row says so.
-		state: { ...model.state, useSelected: (row) => model.state.useSelected(row) && !helperShown },
+		// While a subagent is open its own row is the selected one, not the session's.
+		state: { ...model.state, useSelected: (row) => model.state.useSelected(row) && !subagentShown },
 		look: (row) => {
 			const look = model.look(row);
 			return {
 				...look,
-				// With things on, a session's lead folds those.
+				// Where Pi Roam also lists what is in a session, the start of the row folds that, and has to go on doing
+				// so.
 				lead: look.lead === "disclosure" ? "fold" : "icon",
 				icon: { kind: "row", component: ICONS[role] },
-				mark: look.mark && marked(look.mark),
+				mark: look.mark && withFailureMark(look.mark),
 			};
 		},
 	};
@@ -168,16 +189,19 @@ function memberModel(model: RailModel, role: Role, helperShown: boolean): RailMo
 
 type MarkView = ComponentType<{ readonly row: RailRow }>;
 
-/** One component per mark: a new one at each look would mount every row's anew. */
-const markedMarks = new WeakMap<MarkView, MarkView>();
+/**
+ * One component for each mark, made once. With a new one at each drawing, React would build the marks of all rows anew.
+ */
+const failureMarks = new WeakMap<MarkView, MarkView>();
 
-function marked(Mark: MarkView): MarkView {
-	const made = markedMarks.get(Mark);
+/** Pi Roam's mark at the end of a row, with a red one beside it when a hidden subagent has failed. */
+function withFailureMark(Mark: MarkView): MarkView {
+	const made = failureMarks.get(Mark);
 	if (made !== undefined) return made;
 	const Marked: MarkView = ({ row }) => {
-		const failed = useContext(HiddenFailed);
+		const failed = useContext(HiddenFailure);
 		const own = row.kind === "workspace" && row.presence.kind === "present" ? markOf(row.presence) : "idle";
-		// Nothing, where the rail's own mark is nothing, leaves the row its time.
+		// Pi Roam's mark alone. Where that draws nothing, the row shows its time.
 		if (!failed || own === "failed") return <Mark row={row} />;
 		return (
 			<span className={rowEnd.signs}>
@@ -186,7 +210,7 @@ function marked(Mark: MarkView): MarkView {
 			</span>
 		);
 	};
-	markedMarks.set(Mark, Marked);
+	failureMarks.set(Mark, Marked);
 	return Marked;
 }
 
@@ -210,7 +234,7 @@ function CoordinatorIcon() {
 	);
 }
 
-function RoleIcon({ name, children }: { readonly name: Role | "helper"; readonly children: ReactNode }) {
+function RoleIcon({ name, children }: { readonly name: MemberRole | "helper"; readonly children: ReactNode }) {
 	const { t } = useMessages(messages);
 	return (
 		<span aria-label={t(name)} className={styles.role} data-vantuh-icon={name} role="img" title={t(name)}>
@@ -219,39 +243,44 @@ function RoleIcon({ name, children }: { readonly name: Role | "helper"; readonly
 	);
 }
 
-/** The subagents that show below a session's row. */
-export function Helpers({ of }: { readonly of: RailRow }) {
+/** The rows of a session's subagents, below its own row. */
+export function SubagentLines({ of }: { readonly of: RailRow }) {
 	const { t } = useMessages(messages);
-	const { shown, current } = useHelpers(of.workspace);
+	const { shown, current } = useSubagents(of.workspace);
 	if (shown.length === 0) return <span className={styles.nothing} hidden />;
 	return (
-		<ul aria-label={t("helpersOf", of.name)} className={styles.helpers}>
+		<ul aria-label={t("helpersOf", of.name)} className={styles.subagents}>
 			{shown.map((row) => (
-				<Helper key={row.conversation} row={row} selected={row.conversation === current} session={of.workspace} />
+				<SubagentLine
+					key={row.conversation}
+					row={row}
+					selected={row.conversation === current}
+					session={of.workspace}
+				/>
 			))}
 		</ul>
 	);
 }
 
-type HelperProps = { readonly session: WorkspaceId; readonly row: SubagentRow; readonly selected: boolean };
+type SubagentLineProps = { readonly session: WorkspaceId; readonly row: SubagentRow; readonly selected: boolean };
 
-function Helper({ session, row, selected }: HelperProps) {
+function SubagentLine({ session, row, selected }: SubagentLineProps) {
 	const { conversation, name, run, lastActivityAt } = row;
 	const host = useHost();
 	const links = useLinks();
-	const { waiting } = useContext(Now);
+	const { waiting } = useContext(CurrentPage);
 	const asks = waiting.filter((each) => each.session === session && each.conversation === conversation).length;
-	const status = statusOf(row);
+	const status = subagentStatus(row);
 	const piece = ["~side", SubagentPane.part, conversation];
 	return (
 		<li>
 			<a
 				aria-current={selected ? "page" : undefined}
-				className={`${rowEnd.row} ${styles.helper}`}
+				className={`${rowEnd.row} ${styles.subagent}`}
 				data-vantuh-helper={`${session}:${conversation}`}
 				href={links.href({ kind: "workspace", workspace: session }, { kind: "piece", piece })}
-				// Before the link opens the tab, which stays where it is once it is there.
-				onClick={() => slotOf(host, Areas, session).set((area) => besideChat(area, conversation))}
+				// This runs before the link opens the tab. Once the tab has its place, it stays there.
+				onClick={() => slotOf(host, Areas, session).set((area) => withTabBesideChat(area, conversation))}
 				title={name}
 			>
 				<span className={styles.icon}>
@@ -277,33 +306,38 @@ function Helper({ session, row, selected }: HelperProps) {
 	);
 }
 
-/** Failed, at work (also before its worker first said so), else at rest: Pi Roam knows no unread of a subagent. */
-function statusOf({ run, lastActivityAt }: SubagentRow) {
+/**
+ * How a subagent stands. One that has never been active is about to start, so it counts as working. Pi Roam doesn't say
+ * whether somebody has read a subagent's answer, so there is no `unread`.
+ */
+function subagentStatus({ run, lastActivityAt }: SubagentRow) {
 	if (run.kind === "failed") return "failed";
 	return run.kind === "busy" || (run.kind === "idle" && lastActivityAt === NO_TIME) ? "working" : "idle";
 }
 
-const HELPER_PANE = `side:${SubagentPane.part}/`;
+const SUBAGENT_PANE = `side:${SubagentPane.part}/`;
 
 /**
- * `area` with subagent `conversation`'s tab in the chat's group, as wide as the chat. Pi Roam's own place for it is a
- * split, so the subagents it put there come along: the chat's group is only then the whole width.
+ * The layout of a session's page (`area`) with the subagent's tab in the same group as the chat, as wide as that. Pi
+ * Roam itself would open it in a split. Subagents that are in a split already move along, as the chat's group takes the
+ * whole width only once no split is left.
  */
-function besideChat(area: Area, conversation: string): Area {
+function withTabBesideChat(area: Area, conversation: string): Area {
 	const tree = area.tree as unknown as PaneNode;
 	const chat = groupOf(tree, TRANSCRIPT)?.paneGroup;
 	if (chat === undefined) return area;
-	const pane = `${HELPER_PANE}${encodeURIComponent(conversation)}` as PaneId;
-	let next = groupOf(tree, pane) === undefined ? withTab(tree, chat, pane) : tree;
+	const pane = `${SUBAGENT_PANE}${encodeURIComponent(conversation)}` as PaneId;
+	let next = groupOf(tree, pane) === undefined ? addTab(tree, chat, pane) : tree;
 	for (const each of panesOf(next))
-		if (each.startsWith(HELPER_PANE) && groupOf(next, each)?.paneGroup !== chat)
+		if (each.startsWith(SUBAGENT_PANE) && groupOf(next, each)?.paneGroup !== chat)
 			next = applyPaneEdit(next, { kind: "move", pane: each, paneGroup: chat, before: null });
 	const view = { kind: "part", part: SubagentPane.part, tabs: "each", piece: [conversation] };
 	const views = { ...(area.views as Record<string, StoredSlotValue>), [pane]: view };
 	return { ...area, tree: next as unknown as StoredSlotValue, views };
 }
 
-function withTab(node: PaneNode, group: string, pane: PaneId): PaneNode {
-	if (node.kind === "split") return { ...node, children: node.children.map((child) => withTab(child, group, pane)) };
+/** The layout with one more tab in the group `group`; a split holds groups or further splits. */
+function addTab(node: PaneNode, group: string, pane: PaneId): PaneNode {
+	if (node.kind === "split") return { ...node, children: node.children.map((child) => addTab(child, group, pane)) };
 	return node.paneGroup === group ? { ...node, tabs: [...node.tabs, pane] } : node;
 }

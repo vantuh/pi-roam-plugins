@@ -1,16 +1,20 @@
-// The question whether a task that passed its checks may land: raised in its coordinator's session, and read again until
-// somebody answered. A yes lets `land.ts` go on, a no goes back to the coordinator with the person's words.
+// The question to a person whether a task that passed its checks may land. It is asked in the session of the task's
+// coordinator. A yes lets `land.ts` go on; a no goes back to the coordinator, with what the person wrote.
 
 import { filesToLand } from "../landing/lander.ts";
-import { FILES, type LandInput, LandRequest } from "../requests.ts";
-import { ask, outcomeOf } from "../sessions/sessions.ts";
+import { type LandInput, LandQuestion, MOST_LISTED } from "../questions.ts";
+import { answerTo, askPeople } from "../sessions/sessions.ts";
 import { reportId } from "../store/store.ts";
 import type { TaskRow, TeamRow } from "../store/tables.ts";
-import { type At, taskOf } from "./job.ts";
+import { type JobContext, readTask } from "./job.ts";
 
-export async function askToLand(at: At, team: TeamRow, id: string): Promise<void> {
-	const { store, host, root } = at;
-	const row = await taskOf(at, id);
+/**
+ * The job for a task in the state `asking`. It never waits for the answer: the first run asks, and each later one, a
+ * second apart, looks whether somebody has answered.
+ */
+export async function askToLand(job: JobContext, team: TeamRow, id: string): Promise<void> {
+	const { store, host, root } = job;
+	const row = await readTask(job, id);
 	if (row?.state !== "asking") return;
 	const { task, title, target, session, merged, folder } = row;
 	const { checks } = team.settings;
@@ -22,26 +26,33 @@ export async function askToLand(at: At, team: TeamRow, id: string): Promise<void
 			target,
 			summary: row.summary,
 			message: row.message,
-			files: files.slice(0, FILES).map(({ path, added, removed }) => ({ path, added, removed })),
+			files: files.slice(0, MOST_LISTED).map(({ path, added, removed }) => ({ path, added, removed })),
 			count: files.length,
 			added: sum("added"),
 			removed: sum("removed"),
 			checks,
 			diff: `git -C ${folder} show ${merged.slice(0, 10)}`,
 		};
-		const request = await ask(session, `land:${task}:${row.asked}`, { type: LandRequest.name, input }, host, root);
+		const request = await askPeople(
+			session,
+			`land:${task}:${row.asked}`,
+			{ type: LandQuestion.name, input },
+			host,
+			root,
+		);
 		await store.patch({ task, from: ["asking"], set: { request, asked: row.asked + 1 } }, root);
 		return;
 	}
-	const answer = await outcomeOf(row.request, root);
+	const answer = await answerTo(row.request, root);
 	if (answer === undefined) return;
+	// The question ended without an answer: the next look asks again.
 	if (answer === "nobody") return void (await store.patch({ task, from: ["asking"], set: { request: "" } }, root));
 	const { by, yes, note } = answer;
 	if (yes) {
 		const reports =
 			note === ""
 				? []
-				: [{ id: reportId("said", task, row.asked), session: team.main, text: yesText(row, by, note) }];
+				: [{ id: reportId("said", task, row.asked), session: team.main, text: yesWithNote(row, by, note) }];
 		await store.patch({ task, from: ["asking"], set: { state: "approved", request: "" }, reports }, root);
 		return;
 	}
@@ -57,5 +68,5 @@ export async function askToLand(at: At, team: TeamRow, id: string): Promise<void
 	);
 }
 
-const yesText = ({ title }: TaskRow, by: string, note: string) =>
+const yesWithNote = ({ title }: TaskRow, by: string, note: string) =>
 	`${by} said yes to merging "${title}" and added:\n\n${note}`;

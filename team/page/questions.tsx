@@ -1,17 +1,19 @@
-// The two questions as a person reads them, the same in the chat and in the Inbox, below Pi Roam's line that asks: the
-// agent's words, what changes, and Merge or Not yet with a word on why; then what was answered.
+// How a person sees the two questions, the same in the chat and in the Inbox: the agent's words, what would change, and
+// the two answers with room for a few words. Once it is answered, it says what was answered. The line above, which
+// asks, is Pi Roam's own.
 
 import { Markdown } from "@earendil-works/elanor-markdown/react";
 import { Button, TextArea } from "@earendil-works/elanor-react";
 import { type RequestFormProps, useMessages, useRequest } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
 import { messages } from "../messages.ts";
-import type { Answer, LandInput, MrInput } from "../requests.ts";
+import type { Answer, LandInput, MergeRequestInput } from "../questions.ts";
 import styles from "./team.module.css";
 
-type Props<I> = RequestFormProps<I, Answer>;
+type FormProps<I> = RequestFormProps<I, Answer>;
 
-export function LandForm(form: Props<LandInput>) {
+/** The question whether a task may land. */
+export function LandForm(form: FormProps<LandInput>) {
 	const { t } = useMessages(messages);
 	const { summary, message, files, count, added, removed, checks, diff } = form.input;
 	return (
@@ -55,7 +57,8 @@ export function LandForm(form: Props<LandInput>) {
 	);
 }
 
-export function MrForm(form: Props<MrInput>) {
+/** The question whether a feature may be pushed and its merge request opened. */
+export function MergeRequestForm(form: FormProps<MergeRequestInput>) {
 	const { t } = useMessages(messages);
 	const { title, description, commits } = form.input;
 	return (
@@ -72,20 +75,20 @@ export function MrForm(form: Props<MrInput>) {
 	);
 }
 
-/** The frame of both: what it is about, and the two answers with a note that goes along with either. */
+/** What both questions share: what it is about, then the two answers and a note that goes along with either. */
 function Question<I>({
 	form,
 	yes,
 	children,
 }: {
-	readonly form: Props<I>;
+	readonly form: FormProps<I>;
 	readonly yes: string;
 	readonly children: ReactNode;
 }) {
 	const { t } = useMessages(messages);
 	const { canAnswer, pending, refreshing, draft, setDraft, answer, status } = form;
 	const note = draft?.note ?? "";
-	const give = (yes: boolean) => void answer({ yes, note: note.trim() });
+	const sendAnswer = (isYes: boolean) => void answer({ yes: isYes, note: note.trim() });
 	return (
 		<div className={styles.question} data-team-question="">
 			{children}
@@ -100,26 +103,27 @@ function Question<I>({
 						value={note}
 					/>
 					<div className={styles.keys} data-team-keys="">
-						<Button disabled={!canAnswer || pending} hierarchy="primary" onClick={() => give(true)}>
+						<Button disabled={!canAnswer || pending} hierarchy="primary" onClick={() => sendAnswer(true)}>
 							{yes}
 						</Button>
-						<Button disabled={!canAnswer || pending} hierarchy="secondary" onClick={() => give(false)}>
+						<Button disabled={!canAnswer || pending} hierarchy="secondary" onClick={() => sendAnswer(false)}>
 							{t("notYet")}
 						</Button>
 					</div>
 				</>
 			) : status === "resolved" ? (
-				<Given form={form} yes={yes} />
+				<GivenAnswer form={form} yes={yes} />
 			) : null}
 		</div>
 	);
 }
 
 /**
- * What was answered, by whom and when. The form is given the reader's own answer alone, so the rest is read as Pi Roam's
- * card reads it; that card's own "Answered by …" is hidden once this line has the name (`team.module.css`).
+ * What was answered, by whom and when. Pi Roam gives the form only the reader's own answer, so the rest is read from
+ * the question itself, as Pi Roam's card does. The card's own line "Answered by …" is hidden once this one has the name
+ * (`team.module.css`), or the name would stand there twice.
  */
-function Given<I>({ form, yes }: { readonly form: Props<I>; readonly yes: string }) {
+function GivenAnswer<I>({ form, yes }: { readonly form: FormProps<I>; readonly yes: string }) {
 	const { t } = useMessages(messages);
 	const { shown, settled } = useRequest(form.request);
 	const outcome = shown?.outcome?.kind === "resolved" ? shown.outcome : undefined;

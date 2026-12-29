@@ -16,44 +16,48 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 
 ## Rules
 
-- **A task's state is the only truth.** A job reads its row, does a step that can be repeated, and writes the next state with
-  the one it expects. A crash or a reload runs the step again; never keep progress in memory. `resting` is the exception: it
-  only delays telling Main of a stop.
+- **One word for one thing,** the same in the code, on the page and in the guide; its list of words is at the end of
+  `docs/how-it-works.md`. Older words live on where they are stored or where agents and a version before read them: tables
+  and columns, methods of `TeamKind` and `TeamStore`, message keys, page slots, tools' names. Those are never renamed.
+- **A task's state is the only truth.** A job reads its row, does a step that can be repeated, and writes the next state
+  with the one it expects. A crash or a reload runs the step again; never keep progress in memory. `restingSince` is the
+  exception: it only delays telling Main of a stop.
 - **What a session is told** goes into `reports` with the state change, in one transaction, and is sent from there under a
   stable id, so nothing is lost or said twice.
-- **The review is tied to the code, not the commit:** `codeOf` is git's patch id of what the branch changes outside texts and
-  pictures. Merging the target in keeps it, unless lines close to the change are others then. The server knows only the session, so the worker refuses the
-  `verdict` tool in the coordinator's own conversation.
-- **A question is raised as the session's worker** (`ask`), since only that gives a card in the chat and can be withdrawn. Its
-  key makes a repeated raise the same request.
-- **The question's look:** the form in `page/questions.tsx` has to do without `../theme`, which frames the card and styles the
-  buttons by `data-team-question`, `data-team-keys` and `data-team-given`. The answer's line reads the request once more
-  (`useRequest`) for who and when, and then hides Pi Roam's own "Answered by …" (`data-request-settled`, right before the
-  form); if Pi Roam changes that, the name stands there twice.
+- **The review is tied to the code, not the commit:** `fingerprintOf` is git's patch id of what the branch changes outside
+  texts and pictures. Merging the target in keeps it, unless lines close to the change are others then. The server knows
+  only the session, so the worker refuses the `verdict` tool in the coordinator's own conversation.
+- **A question is raised as the session's worker** (`askPeople`), since only that gives a card in the chat and can be
+  withdrawn. Its key makes a repeated raise the same request.
+- **The question's look:** the form in `page/questions.tsx` has to do without `../theme`, which frames the card and styles
+  the buttons by `data-team-question`, `data-team-keys` and `data-team-given`. The answer's line reads the request once
+  more (`useRequest`) for who and when, and then hides Pi Roam's own "Answered by …" (`data-request-settled`, right before
+  the form); if Pi Roam changes that, the name stands there twice.
 - **The memory's list carries lines, never texts:** every agent and page holds it. The page reads a text when it is unfolded
   or copied, and again when its line's `updated` changes.
 - **A card is given as the person who presses:** `use.open` and their Send in Main's session decide, else the board makes
   a session as without a team. The button knows of `use` alone, so somebody kept out of Main's session reads "Give to
-  Main" all the same: the page can't tell that from an archived Main. What Main has to know of cards stands in the message, not in its prompt. Moving the card is
-  Main's; neither the lander nor a coordinator's state does it.
+  Main" all the same: the page can't tell that from an archived Main. What Main has to know of cards stands in the
+  message, not in its prompt. Moving the card is Main's; neither the lander nor a coordinator's state does it.
 - **Prompts are constant texts** by role and task: a section that changes has the provider read the whole chat anew. What
   changes comes as a note.
-- **An entry kind of the plugin needs a renderer** (`entryRenderer` in `web.tsx`), also one people shouldn't see: without it the
-  chat draws an empty message by "Someone".
-- **Nothing is deleted that isn't on the target.** A worktree stays with uncommitted changes, off its branch, or when git can't
-  read it; a branch stays when it is ahead, after a landing when its tip isn't the submitted commit. In doubt, keep.
+- **An entry kind of the plugin needs a renderer** (`entryRenderer` in `web.tsx`), also one people shouldn't see: without
+  it the chat draws an empty message by "Someone".
+- **Nothing is deleted that isn't on the target.** A worktree stays with uncommitted changes, off its branch, or when git
+  can't read it; a branch stays when it is ahead, after a landing when its tip isn't the submitted commit. In doubt, keep.
 - **A task keeps the folder it started in.** The project's settings may name another repository by now.
 - **An error in the lander goes to the coordinator** as a refusal. Retried by itself it would hold up every other task.
-- **The tree's groups are no workspaces.** `sidebar/rail.tsx` gives the coding rail a model whose levels have more rows, inert so
-  the rail reads nothing of them and always asks for the level below: what stands under Main, a session's subagents, the
-  two groups. What a row stands for is found by the identity of its `path`, which the rail hands on. A session's row is a
-  copy of the rail's own object, kept while that one is, so Pinned draws the same session as ever. Whose session it is
-  comes from the team's `main` and `tasks` (`sidebar/teams.ts`); a team that can't be read leaves the list as Pi Roam's.
-- **A row that can't be drawn must not hide those below it:** then `Broken` gives the whole rail Pi Roam's own model back.
-- **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `sidebar/mains.tsx` shares that hold and keeps it
-  for the page's life); the Inbox once; and the `subagents` list of Main, of every coordinator at work and of every
-  finished one that isn't archived, folded or not, as a fold says that one inside failed. Never those of "Other sessions":
-  their own status says enough. The server reads these lists, no session wakes.
+- **The tree's groups are no workspaces.** `sidebar/rail.tsx` gives the coding rail a model whose levels have more rows,
+  inert so the rail reads nothing of them and always asks for the level below: what stands under Main, a session's
+  subagents, the two groups. What a row stands for is found by the identity of its `path`, which the rail hands on. A
+  session's row is a copy of the rail's own object, kept while that one is, so Pinned draws the same session as ever.
+  Whose session it is comes from the team's `main` and `tasks` (`sidebar/teams.ts`); a team that can't be read leaves the
+  list as Pi Roam's.
+- **A row that can't be drawn must not hide those below it:** then `ReportBroken` gives the whole rail Pi Roam's own model back.
+- **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `sidebar/mains.tsx` shares that hold and
+  keeps it for the page's life); the Inbox once; and the `subagents` list of Main, of every coordinator at work and of
+  every finished one that isn't archived, folded or not, as a fold says that one inside failed. Never those of "Other
+  sessions": their own status says enough. The server reads these lists, no session wakes.
 - **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`, and counts its subagents'
   questions too. `sidebar/rail.tsx` and `sidebar/members.tsx` draw only a folded group's and a subagent's.
 - **A row's end** is laid out by `../projects/row-end.module.css`, never by a rule of its own, or it leaves the column of
@@ -67,8 +71,9 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 
 ## Tests
 
-`test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/agents.test.ts` has scripted models go
-the whole way through the real tools and prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too;
-`test/page.test.ts` presses Merge, reads Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar
-with this plugin alone and beside projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
-`TEAM_WORKTREES` puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of both.
+`test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/limits.test.ts` moves the clock on
+for the time limits of commands; `test/agents.test.ts` has scripted models go the whole way through the real tools and
+prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too; `test/page.test.ts` presses Merge,
+reads Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and beside
+projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the
+worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of both.

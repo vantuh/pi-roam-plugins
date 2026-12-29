@@ -1,35 +1,37 @@
-// What a person is asked: may this task land, and may this feature be pushed with a merge request. Data only, for the
-// server and the page. An answer reaches the agent in the plugin's own words, so no notice of Pi Roam's comes beside it.
+// The two questions a person is asked: may this task land, and may this feature be pushed with a merge request. Here is
+// what each question and its answer carry; `page/questions.tsx` draws them. Pi Roam calls a question a request.
+// `notice: false`: Pi Roam sends the agent no message about the answer, as the plugin tells it in its own words.
 
 import { arr, bool, int, obj, participant, type Static, str } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { teamPlugin } from "./plugin.ts";
 
+/** A person's answer: yes or no, and what they wrote along with it. */
 const Answer = obj({ yes: bool(), note: str({ max: 4_000 }) });
 export type Answer = Static<typeof Answer>;
 
-/** The most files a question names. */
-export const FILES = 60;
+/** How many files or commits a question lists at most. */
+export const MOST_LISTED = 60;
 
 export const LandInput = obj({
 	title: str(),
 	target: str(),
-	/** The coordinator's words for the person, Markdown. */
+	/** What the coordinator wrote for the person, in Markdown. */
 	summary: str(),
 	message: str(),
-	/** The first of `count` changed files. */
+	/** The changed files, but only the first ones when there are many: `count` is how many there are in all. */
 	files: arr(obj({ path: str(), added: int(), removed: int() })),
 	count: int(),
 	added: int(),
 	removed: int(),
-	/** The checks that passed on the merged result. */
+	/** The commands that passed on the merged result. */
 	checks: arr(str()),
-	/** A command that shows the whole change. */
+	/** A command that shows the whole change in a terminal. */
 	diff: str(),
 });
 export type LandInput = Static<typeof LandInput>;
 
-export const LandRequest = teamPlugin.request("land", {
+export const LandQuestion = teamPlugin.request("land", {
 	version: 1,
 	input: LandInput,
 	answer: Answer,
@@ -42,19 +44,19 @@ export const LandRequest = teamPlugin.request("land", {
 	waiting: "Waits for a yes",
 });
 
-export const MrInput = obj({
+export const MergeRequestInput = obj({
 	branch: str(),
 	base: str(),
 	title: str(),
 	description: str(),
-	/** The subjects of the commits it brings, the newest first. */
+	/** The first lines of the messages of its commits, the newest first. */
 	commits: arr(str()),
 });
-export type MrInput = Static<typeof MrInput>;
+export type MergeRequestInput = Static<typeof MergeRequestInput>;
 
-export const MrRequest = teamPlugin.request("mr", {
+export const MergeRequestQuestion = teamPlugin.request("mr", {
 	version: 1,
-	input: MrInput,
+	input: MergeRequestInput,
 	answer: Answer,
 	answeredBy: { atLeast: participant },
 	raisedBy: "agents",

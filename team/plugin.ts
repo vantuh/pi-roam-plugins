@@ -1,4 +1,4 @@
-// The maker of the plugin's names: each is `vantuh.team.<short>`.
+// Makes the plugin's names: each one is `vantuh.team.<short name>`.
 
 import { plugin } from "@earendil-works/pi-roam/v1";
 

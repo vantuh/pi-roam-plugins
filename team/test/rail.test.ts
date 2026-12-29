@@ -33,8 +33,8 @@ import {
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
 import { repositoryOf } from "../../projects/test/repository.ts";
-import { LandRequest } from "../requests.ts";
-import { standings, thingsIn } from "../sessions/sessions.ts";
+import { LandQuestion } from "../questions.ts";
+import { activityOf, thingsIn } from "../sessions/sessions.ts";
 import { TeamStore } from "../store/store.ts";
 import { World } from "./world.ts";
 
@@ -159,7 +159,7 @@ async function rested(session: string, count: number): Promise<void> {
 			if (thing === undefined) return [[], undefined] as const;
 			const list = await (await ctx.get(AgentKind.contract, { workspace, thing })).subagents.watch(ctx);
 			await list.stop();
-			return [list.value.rows, (await standings([sessionOf(workspace)], ctx)).get(workspace)] as const;
+			return [list.value.rows, (await activityOf([sessionOf(workspace)], ctx)).get(workspace)] as const;
 		});
 		last = [rows.map(({ name, run }) => [name, run]), summary];
 		const [ended, busy] = [
@@ -279,7 +279,7 @@ async function asks(session: string, helper?: string): Promise<void> {
 		async (ctx) =>
 			(await ctx.get(SessionRequestWrites, { session: sessionOf(sessions.get(session)!) })).raise(
 				{
-					type: LandRequest.name,
+					type: LandQuestion.name,
 					input: { ...input, checks: [], diff: "" },
 					why: "",
 					origin: { conversation, toolCall: "ask" },

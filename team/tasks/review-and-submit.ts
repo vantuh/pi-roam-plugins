@@ -1,56 +1,73 @@
-// Handing work in. `verdict` records what a reviewer found, `submit` gives the coordinator's commit to the lander, and
-// `reviewGate` between them lets no code land that a reviewer hasn't read as it is now, or found something serious in.
+// Handing work in. A reviewer's verdict is stored as a review (`recordReview`, for the tool `verdict`), and `submit`
+// gives the coordinator's commit to the lander. Between them stands `reviewGate`: code lands only when a reviewer has
+// read it as it is now and found nothing serious.
 
-import { type Finding, OVER } from "../contract.ts";
-import { branchAt, changesOf, codeOf, commitOf, uncommitted } from "../landing/git.ts";
+import { FINAL_STATES, type Finding } from "../contract.ts";
+import { changesOf, checkedOutBranch, commitOf, fingerprintOf, uncommittedFiles } from "../landing/git.ts";
 import type { Review } from "../store/tables.ts";
-import { type Call, ownTask, refused } from "./caller.ts";
+import { type AgentCall, refusedCall, requireOwnTask } from "./caller.ts";
 
-/** How many reviews with a P0 or P1 in a row send the coordinator to a person. */
-const ROUNDS = 3;
+/** After this many reviews in a row that found something blocking, the coordinator has to ask a person. */
+const MOST_BLOCKED_IN_A_ROW = 3;
+/** The findings that stop a landing. P0 is the gravest and P3 the least; P2 and P3 are only advice. */
 const blocking = (findings: readonly Finding[]) =>
 	findings.filter(({ severity }) => severity === "P0" || severity === "P1");
 
-/** Why code named `code` may not land yet by its `reviews`; empty when it may. */
-export function reviewGate(code: string, commit: string, target: string, reviews: readonly Review[]): string {
-	if (code === "") return "";
+/**
+ * Why this code may not land yet, in words for the coordinator; an empty text when it may. `fingerprint` stands for the
+ * code the branch changes (`fingerprintOf`), and `reviews` are the task's, the oldest first.
+ */
+export function reviewGate(fingerprint: string, commit: string, target: string, reviews: readonly Review[]): string {
+	// The branch changes texts and pictures only, which need no review.
+	if (fingerprint === "") return "";
 	const last = reviews.at(-1);
-	const how = (range: string, extra = "") =>
+	const askForReview = (range: string, extra = "") =>
 		`Have a reviewer read ${range}${extra}: \`role({ role: "reviewer", task })\`, then spawn it. It records its verdict itself. Then submit again.`;
-	if (last === undefined) return `code changed and nobody reviewed it. ${how(`${target}...${commit.slice(0, 10)}`)}`;
-	const open = blocking(last.findings);
-	const rounds = reviews.length - 1 - reviews.findLastIndex(({ findings }) => blocking(findings).length === 0);
-	if (open.length > 0 && rounds >= ROUNDS)
-		return `${rounds} reviews in a row found something that blocks. Stop patching: ask a person here how to go on, with what the reviews found and a smaller design you would pick.`;
-	if (last.code === code && open.length === 0) return "";
-	if (last.code === code)
-		return `the last review found ${open.length} that block (${open.map(({ severity, file }) => `${severity} ${file}`).join(", ")}). Fix them, commit, and have the fix reviewed; where you are sure one is wrong, give the reviewer your evidence and have it look again.`;
+	// For `git diff`, `a...b` is all that b changed since it left a, and `a..b` further down what lies between the two
+	// commits.
+	if (last === undefined)
+		return `code changed and nobody reviewed it. ${askForReview(`${target}...${commit.slice(0, 10)}`)}`;
+	const blockers = blocking(last.findings);
+	// Where no review was without a blocker, this is -1, and all of them count.
+	const lastWithoutBlockers = reviews.findLastIndex(({ findings }) => blocking(findings).length === 0);
+	const blockedInARow = reviews.length - 1 - lastWithoutBlockers;
+	if (blockers.length > 0 && blockedInARow >= MOST_BLOCKED_IN_A_ROW)
+		return `${blockedInARow} reviews in a row found something that blocks. Stop patching: ask a person here how to go on, with what the reviews found and a smaller design you would pick.`;
+	// `code` is the fingerprint of the code that was reviewed.
+	const isReviewedAsItIs = last.code === fingerprint;
+	if (isReviewedAsItIs && blockers.length === 0) return "";
+	if (isReviewedAsItIs)
+		return `the last review found ${blockers.length} that block (${blockers.map(({ severity, file }) => `${severity} ${file}`).join(", ")}). Fix them, commit, and have the fix reviewed; where you are sure one is wrong, give the reviewer your evidence and have it look again.`;
 	const extra =
-		open.length > 0 ? ", and whether that settles the last review's findings, which you name in the task" : "";
-	return `the code changed since it was reviewed at ${last.commit.slice(0, 10)}. ${how(`only what changed since, ${last.commit.slice(0, 10)}..${commit.slice(0, 10)}`, extra)}`;
+		blockers.length > 0 ? ", and whether that settles the last review's findings, which you name in the task" : "";
+	return `the code changed since it was reviewed at ${last.commit.slice(0, 10)}. ${askForReview(`only what changed since, ${last.commit.slice(0, 10)}..${commit.slice(0, 10)}`, extra)}`;
 }
 
+/**
+ * What a coordinator's tool `submit` calls: checks that the work can land, and puts the task into the lander's queue.
+ */
 export async function submit(
-	call: Call,
+	call: AgentCall,
 	{ message, summary, note = "" }: { message: string; summary: string; note?: string },
 ): Promise<string> {
-	const row = await ownTask(call);
+	const row = await requireOwnTask(call);
 	const { task, state, worktree, target, gitBranch } = row;
-	if (state !== "working") throw refused(`this task is ${state}: there is nothing to submit now`);
-	const on = await branchAt(worktree);
-	if (on !== gitBranch) throw refused(`your worktree is on ${on}, not on ${gitBranch}`);
-	const left = await uncommitted(worktree);
-	if (left !== "") throw refused(`not everything is committed:\n${left}`);
+	if (state !== "working") throw refusedCall(`this task is ${state}: there is nothing to submit now`);
+	const currentBranch = await checkedOutBranch(worktree);
+	if (currentBranch !== gitBranch) throw refusedCall(`your worktree is on ${currentBranch}, not on ${gitBranch}`);
+	const uncommitted = await uncommittedFiles(worktree);
+	if (uncommitted !== "") throw refusedCall(`not everything is committed:\n${uncommitted}`);
 	const commit = await commitOf(worktree, "HEAD");
 	const { files } = await changesOf(worktree, commit, target);
-	if (files.length === 0) throw refused("your branch changes nothing. End a task without a change with `conclude`");
-	const why = reviewGate(
-		await codeOf(worktree, commit, target),
+	if (files.length === 0)
+		throw refusedCall("your branch changes nothing. End a task without a change with `conclude`");
+	const refusal = reviewGate(
+		await fingerprintOf(worktree, commit, target),
 		commit,
 		target,
 		await call.store.reviews({ task }, call.root),
 	);
-	if (why !== "") throw refused(why);
+	if (refusal !== "") throw refusedCall(refusal);
 	const set = {
 		state: "queued" as const,
 		commit,
@@ -65,17 +82,20 @@ export async function submit(
 	return `Handed to the lander: it merges ${commit.slice(0, 10)} into ${target}, runs the checks, and then asks the person here. End your turn; you hear if it doesn't land.`;
 }
 
-/** Records what a reviewer found. */
-export async function verdict(
-	call: Call,
-	{ commit: given, findings }: { commit: string; findings: readonly Finding[] },
+/**
+ * Stores what a reviewer found, together with the fingerprint of the code it read: that tells later whether the code is
+ * still the same.
+ */
+export async function recordReview(
+	call: AgentCall,
+	{ commit: givenCommit, findings }: { commit: string; findings: readonly Finding[] },
 ): Promise<string> {
-	const { task, state, worktree, target } = await ownTask(call);
-	if (OVER.includes(state)) throw refused("this task is over");
-	const commit = await commitOf(worktree, given);
-	if (commit === "") throw refused(`there is no commit ${given} in this worktree`);
-	const code = await codeOf(worktree, commit, target);
-	await call.store.addReview({ task, commit, code, findings: [...findings] }, call.root);
-	const open = blocking(findings).length;
-	return `Recorded for ${commit.slice(0, 10)}: ${findings.length} findings, ${open} of them blocking. Now answer with them.`;
+	const { task, state, worktree, target } = await requireOwnTask(call);
+	if (FINAL_STATES.includes(state)) throw refusedCall("this task is over");
+	const commit = await commitOf(worktree, givenCommit);
+	if (commit === "") throw refusedCall(`there is no commit ${givenCommit} in this worktree`);
+	const fingerprint = await fingerprintOf(worktree, commit, target);
+	await call.store.addReview({ task, commit, code: fingerprint, findings: [...findings] }, call.root);
+	const blockingCount = blocking(findings).length;
+	return `Recorded for ${commit.slice(0, 10)}: ${findings.length} findings, ${blockingCount} of them blocking. Now answer with them.`;
 }

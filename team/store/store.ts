@@ -1,5 +1,6 @@
-// The team's store: every query of its tables (`tables.ts`) and every write to them, each whole or not at all. Server code
-// of this plugin only: it checks no caller.
+// The team's store: every query of its tables (`tables.ts`) and every write to them. `self.tx` makes each write whole:
+// all of it happens, or nothing. Only the server's code gets here, and no caller is checked: that has to be done before
+// (`../tasks/caller.ts`).
 
 import {
 	arr,
@@ -23,12 +24,12 @@ import {
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import {
-	DEFAULTS,
+	DEFAULT_SETTINGS,
+	FINAL_STATES,
 	Finding,
 	Memory,
 	MemoryLine,
 	MemoryOp,
-	OVER,
 	Settings,
 	SettingsChange,
 	Task,
@@ -37,18 +38,18 @@ import {
 	TeamId,
 } from "../contract.ts";
 import { teamPlugin } from "../plugin.ts";
-import { applied } from "./memory.ts";
+import { applyMemoryOps } from "./memory.ts";
 import {
+	MERGE_REQUEST_COLUMNS,
 	Memories,
-	MR,
-	MrRow,
-	Mrs,
+	MergeRequestRow,
+	MergeRequests,
 	NO_SESSION,
 	Report,
 	Reports,
 	Review,
 	Reviews,
-	TASK,
+	TASK_COLUMNS,
 	TaskPatch,
 	TaskRow,
 	Tasks,
@@ -57,34 +58,39 @@ import {
 } from "./tables.ts";
 
 const OfTeam = obj({ team: TeamId });
+/** What has to be known to start a task; the other columns begin empty. */
 const NewTask = obj({
-	task: TASK.task,
-	team: TASK.team,
-	project: TASK.project,
-	title: TASK.title,
-	prompt: TASK.prompt,
-	call: TASK.call,
-	folder: TASK.folder,
-	target: TASK.target,
-	base: TASK.base,
-	gitBranch: TASK.gitBranch,
-	worktree: TASK.worktree,
+	task: TASK_COLUMNS.task,
+	team: TASK_COLUMNS.team,
+	project: TASK_COLUMNS.project,
+	title: TASK_COLUMNS.title,
+	prompt: TASK_COLUMNS.prompt,
+	call: TASK_COLUMNS.call,
+	folder: TASK_COLUMNS.folder,
+	target: TASK_COLUMNS.target,
+	base: TASK_COLUMNS.base,
+	gitBranch: TASK_COLUMNS.gitBranch,
+	worktree: TASK_COLUMNS.worktree,
 });
 
+/** What can be asked of the store. First the queries, which `server.ts` can also follow live, then the methods. */
 export const TeamStore = teamPlugin.local("store", {
 	version: 1,
 	params: {},
 	members: {
 		teams: queries(TeamRow, { one: OfTeam, all: obj({}) }),
 		tasks: queries(TaskRow, { ofTeam: OfTeam, ofSession: obj({ session: SessionId }), one: obj({ task: TaskId }) }),
-		/** The same as everyone who sees the team gets them. */
+		/** The same tasks with only the columns people get to see (`SHOWN_COLUMNS`). */
 		shown: queries(Task, { ofTeam: OfTeam }),
 		memory: queries(MemoryLine, { ofTeam: OfTeam }),
 		addTeam: method(obj({ team: TeamId, project: WorkspaceId, folder: str() })),
 		setMain: method(obj({ team: TeamId, main: SessionId })),
 		change: method(obj({ team: TeamId, change: SettingsChange }), Settings),
 		addTask: method(NewTask, TaskId),
-		/** Changes a task that is in one of `from`, and tells `reports` with it, or does nothing; whether it did. */
+		/**
+		 * Changes a task, but only while it is in one of the states `from`, so that nobody works on from a state that has
+		 * passed. The reports are stored in the same write. Answers `done: 1`, or `done: 0` when nothing was changed.
+		 */
 		patch: method(
 			obj({ task: TaskId, from: arr(TaskState), set: TaskPatch, reports: opt(arr(Report)) }),
 			obj({ done: int() }),
@@ -93,47 +99,52 @@ export const TeamStore = teamPlugin.local("store", {
 		reviews: method(obj({ task: TaskId }), arr(Review)),
 		remember: method(obj({ team: TeamId, ops: arr(MemoryOp) }), str()),
 		readMemories: method(obj({ team: TeamId, slugs: arr(str()) }), arr(Memory)),
+		/** The reports not sent yet, and `told`, which deletes one once it is sent. */
 		reports: method(obj({}), arr(Report)),
 		told: method(obj({ id: str() })),
 		addMr: method(
 			obj({
-				mr: MR.mr,
-				team: MR.team,
-				branch: MR.branch,
-				base: MR.base,
-				title: MR.title,
-				description: MR.description,
-				folder: MR.folder,
-				remote: MR.remote,
-				commit: MR.commit,
+				mr: MERGE_REQUEST_COLUMNS.mr,
+				team: MERGE_REQUEST_COLUMNS.team,
+				branch: MERGE_REQUEST_COLUMNS.branch,
+				base: MERGE_REQUEST_COLUMNS.base,
+				title: MERGE_REQUEST_COLUMNS.title,
+				description: MERGE_REQUEST_COLUMNS.description,
+				folder: MERGE_REQUEST_COLUMNS.folder,
+				remote: MERGE_REQUEST_COLUMNS.remote,
+				commit: MERGE_REQUEST_COLUMNS.commit,
 			}),
 		),
 		patchMr: method(
 			obj({
 				mr: str(),
-				from: MR.state,
-				set: obj({ state: opt(MR.state), request: opt(str()), url: opt(str()) }),
+				from: MERGE_REQUEST_COLUMNS.state,
+				set: obj({ state: opt(MERGE_REQUEST_COLUMNS.state), request: opt(str()), url: opt(str()) }),
 				reports: opt(arr(Report)),
 			}),
 		),
-		mrs: method(OfTeam, arr(MrRow)),
+		mrs: method(OfTeam, arr(MergeRequestRow)),
 		clear: method(OfTeam),
-		/** Session `session` is gone for good. */
+		/** A session was deleted for good: its task is closed, or its team has no Main any more. */
 		sessionGone: method(obj({ session: SessionId })),
 	},
 });
 
 export type Store = Reference<typeof TeamStore>;
 
-/** A setting given as nothing goes; one left out stays. */
-const merged = (now: Settings, { models, ...change }: SettingsChange): Settings => ({
-	...now,
+/**
+ * The settings after a change: a field that is left out stays as it was. Of the models only those of the roles named
+ * change.
+ */
+const withChange = (settings: Settings, { models, ...change }: SettingsChange): Settings => ({
+	...settings,
 	...change,
-	models: { ...now.models, ...models },
+	models: { ...settings.models, ...models },
 });
 
-const TASK_COLUMNS = Object.keys(TASK) as (keyof TaskRow)[];
-const SHOWN = [
+const TASK_COLUMN_NAMES = Object.keys(TASK_COLUMNS) as (keyof TaskRow)[];
+/** The columns of a task that go to pages and agents; the others are the server's own. */
+const SHOWN_COLUMNS = [
 	"task",
 	"title",
 	"state",
@@ -155,12 +166,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 		const reviews = self.table(Reviews);
 		const memories = self.table(Memories);
 		const reports = self.table(Reports);
-		const mrs = self.table(Mrs);
-		const ofTeam = (team: TeamId) =>
+		const mergeRequests = self.table(MergeRequests);
+		const memoriesOf = (team: TeamId) =>
 			query(Memories)
 				.where((row) => eq(row.team, team))
 				.orderBy((row) => row.slug);
-		const newestOf = (team: TeamId) =>
+		const tasksNewestFirst = (team: TeamId) =>
 			query(Tasks)
 				.where((row) => eq(row.team, team))
 				.orderBy((row) => row.task, "desc");
@@ -168,7 +179,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			teams: self.queries(
 				teams,
 				{ map: (row) => row, reads: ["team", "project", "main", "settings"] },
-				// The key.
+				// By the table's key.
 				{
 					one: ({ team }: Static<typeof OfTeam>) => query(Teams).where((row) => eq(row.team, team)),
 					all: (_args: Record<never, never>) => query(Teams),
@@ -176,10 +187,10 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			),
 			tasks: self.queries(
 				tasks,
-				{ map: (row) => row as TaskRow, reads: TASK_COLUMNS },
+				{ map: (row) => row as TaskRow, reads: TASK_COLUMN_NAMES },
 				{
-					// `by_team`, `by_session`, the key: each the newest first.
-					ofTeam: ({ team }) => newestOf(team),
+					// Newest first: a task's id sorts by the time it was made. Each of these uses an index of the table.
+					ofTeam: ({ team }) => tasksNewestFirst(team),
 					ofSession: ({ session }) =>
 						query(Tasks)
 							.where((row) => eq(row.session, session))
@@ -190,10 +201,10 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			shown: self.queries(
 				tasks,
 				{
-					map: (row) => Object.fromEntries(SHOWN.map((column) => [column, row[column]])) as Task,
-					reads: [...SHOWN],
+					map: (row) => Object.fromEntries(SHOWN_COLUMNS.map((column) => [column, row[column]])) as Task,
+					reads: [...SHOWN_COLUMNS],
 				},
-				{ ofTeam: ({ team }) => newestOf(team) },
+				{ ofTeam: ({ team }) => tasksNewestFirst(team) },
 			),
 			memory: self.queries(
 				memories,
@@ -201,12 +212,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					map: ({ slug, kind, line, updated }) => ({ slug, kind, line, updated }),
 					reads: ["slug", "kind", "line", "updated"],
 				},
-				// The key: the team fixed, by slug.
-				{ ofTeam: ({ team }) => ofTeam(team) },
+				// Sorted by slug, which is the order of the table's key.
+				{ ofTeam: ({ team }) => memoriesOf(team) },
 			),
 			addTeam: ({ team, project, folder }, ctx) =>
 				self.tx(async (tx) => {
-					tx.put(teams, { team, project, main: NO_SESSION, settings: { ...DEFAULTS, folder } });
+					tx.put(teams, { team, project, main: NO_SESSION, settings: { ...DEFAULT_SETTINGS, folder } });
 					return null;
 				}, ctx),
 			setMain: ({ team, main }, ctx) =>
@@ -218,21 +229,21 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 				self.tx(async (tx) => {
 					const row = await tx.get(teams, { team });
 					if (row === undefined) throw invalid("args", `team: no team ${team}`);
-					const settings = merged(row.settings, change);
+					const settings = withChange(row.settings, change);
 					tx.update(teams, { team }, { settings });
 					return settings;
 				}, ctx),
-			addTask: (made, ctx) =>
+			addTask: (given, ctx) =>
 				self.tx(async (tx) => {
-					// Called again after a restart, or by a script run anew.
+					// The same tool call can come again, after a restart or when a script is run anew.
 					for await (const row of tx.rows(
 						tasks,
-						query(Tasks).where((row) => eq(row.team, made.team)),
+						query(Tasks).where((row) => eq(row.team, given.team)),
 					))
-						if (row.call === made.call) return row.task;
+						if (row.call === given.call) return row.task;
 					const now = epochNow();
 					tx.put(tasks, {
-						...made,
+						...given,
 						state: "starting",
 						session: NO_SESSION,
 						prepared: 0,
@@ -253,15 +264,15 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						startedAt: now,
 						changedAt: now,
 					});
-					return made.task;
+					return given.task;
 				}, ctx),
-			patch: ({ task, from, set, reports: told = [] }, ctx) =>
+			patch: ({ task, from, set, reports: newReports = [] }, ctx) =>
 				self.tx(async (tx) => {
 					const row = await tx.get(tasks, { task });
 					if (row === undefined || !from.includes(row.state)) return { done: 0 };
-					const moved = set.state !== undefined && set.state !== row.state;
-					tx.update(tasks, { task }, { ...set, ...(moved && { changedAt: epochNow() }) });
-					for (const report of told) tx.put(reports, report);
+					const stateChanges = set.state !== undefined && set.state !== row.state;
+					tx.update(tasks, { task }, { ...set, ...(stateChanges && { changedAt: epochNow() }) });
+					for (const report of newReports) tx.put(reports, report);
 					return { done: 1 };
 				}, ctx),
 			addReview: ({ task, commit, code, findings }, ctx) =>
@@ -281,19 +292,19 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 				}, ctx),
 			remember: ({ team, ops }, ctx) =>
 				self.tx(async (tx) => {
-					const before = new Map<string, Memory>();
-					for await (const { team: _, ...memory } of tx.rows(memories, ofTeam(team)))
-						before.set(memory.slug, memory);
-					const { memories: after, said } = applied(before, ops, epochNow());
-					for (const slug of before.keys()) if (!after.has(slug)) tx.delete(memories, { team, slug });
+					const current = new Map<string, Memory>();
+					for await (const { team: _, ...memory } of tx.rows(memories, memoriesOf(team)))
+						current.set(memory.slug, memory);
+					const { memories: after, said } = applyMemoryOps(current, ops, epochNow());
+					for (const slug of current.keys()) if (!after.has(slug)) tx.delete(memories, { team, slug });
 					for (const [slug, memory] of after)
-						if (before.get(slug) !== memory) tx.put(memories, { team, ...memory });
+						if (current.get(slug) !== memory) tx.put(memories, { team, ...memory });
 					return said;
 				}, ctx),
 			readMemories: ({ team, slugs }, ctx) =>
 				self.tx(async (tx) => {
 					const found: Memory[] = [];
-					for await (const { team: _, ...memory } of tx.rows(memories, ofTeam(team)))
+					for await (const { team: _, ...memory } of tx.rows(memories, memoriesOf(team)))
 						if (slugs.includes(memory.slug)) found.push(memory);
 					return found;
 				}, ctx),
@@ -310,57 +321,57 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 				}, ctx),
 			addMr: (row, ctx) =>
 				self.tx(async (tx) => {
-					tx.put(mrs, { ...row, state: "asking", request: "", url: "" });
+					tx.put(mergeRequests, { ...row, state: "asking", request: "", url: "" });
 					return null;
 				}, ctx),
-			patchMr: ({ mr, from, set, reports: told = [] }, ctx) =>
+			patchMr: ({ mr, from, set, reports: newReports = [] }, ctx) =>
 				self.tx(async (tx) => {
-					if ((await tx.get(mrs, { mr }))?.state !== from) return null;
-					tx.update(mrs, { mr }, set);
-					for (const report of told) tx.put(reports, report);
+					if ((await tx.get(mergeRequests, { mr }))?.state !== from) return null;
+					tx.update(mergeRequests, { mr }, set);
+					for (const report of newReports) tx.put(reports, report);
 					return null;
 				}, ctx),
 			mrs: ({ team }, ctx) =>
 				self.tx(async (tx) => {
-					const found: MrRow[] = [];
+					const found: MergeRequestRow[] = [];
 					for await (const row of tx.rows(
-						mrs,
-						query(Mrs).where((row) => eq(row.team, team)),
+						mergeRequests,
+						query(MergeRequests).where((row) => eq(row.team, team)),
 					))
-						found.push(row as MrRow);
+						found.push(row as MergeRequestRow);
 					return found;
 				}, ctx),
 			clear: ({ team }, ctx) =>
 				self.tx(async (tx) => {
-					const own: TaskId[] = [];
+					const taskIds: TaskId[] = [];
 					for await (const { task } of tx.rows(
 						tasks,
 						query(Tasks).where((row) => eq(row.team, team)),
 					))
-						own.push(task);
-					if (own.length > 0) tx.deleteWhere(reviews, (row) => inArray(row.task, own));
+						taskIds.push(task);
+					if (taskIds.length > 0) tx.deleteWhere(reviews, (row) => inArray(row.task, taskIds));
 					tx.deleteWhere(tasks, (row) => eq(row.team, team));
 					tx.deleteWhere(memories, (row) => eq(row.team, team));
-					tx.deleteWhere(mrs, (row) => eq(row.team, team));
+					tx.deleteWhere(mergeRequests, (row) => eq(row.team, team));
 					tx.delete(teams, { team });
 					return null;
 				}, ctx),
 			sessionGone: ({ session }, ctx) =>
 				self.tx(async (tx) => {
-					const open: TaskRow[] = [];
+					const tasksOfSession: TaskRow[] = [];
 					for await (const row of tx.rows(
 						tasks,
 						query(Tasks).where((row) => eq(row.session, session)),
 					))
-						open.push(row as TaskRow);
-					for (const { task, state } of open)
+						tasksOfSession.push(row as TaskRow);
+					for (const { task, state } of tasksOfSession)
 						tx.update(
 							tasks,
 							{ task },
 							{
 								session: NO_SESSION,
 								archived: 1,
-								...(!OVER.includes(state) && { state: "closed", detail: "its session was deleted" }),
+								...(!FINAL_STATES.includes(state) && { state: "closed", detail: "its session was deleted" }),
 							},
 						);
 					tx.updateWhere(teams, (row) => eq(row.main, session), { main: NO_SESSION });
@@ -371,8 +382,11 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
-/** A new id: a later one sorts after an earlier one. */
+/** A new id. One made later sorts after one made earlier. */
 export const newId = () => uuidv7();
 
-/** The id of something a session is told, the same each time it is told. */
+/**
+ * The id of a report. A job that is cut off and runs again makes the same id, so the session is told only once. `more`
+ * tells apart what can happen to the same task several times.
+ */
 export const reportId = (what: string, task: string, more: string | number = "") => `${what}:${task}:${more}`;

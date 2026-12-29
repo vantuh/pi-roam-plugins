@@ -1,6 +1,8 @@
-// The team on a session's worker. By what the session is in it (`mine`), its agents get their text, their tools and Main's
-// memory: Main hands out work, a coordinator does one task. Any other session of the project gets nothing. Which of them
-// may do what is decided on the server; here only `write` and `edit` are kept from Main.
+// The worker's way in: Pi Roam loads this file in the process of each session, where its agents run. It gives them
+// their instructions, their tools and Main's memory, by what the session is in the team: Main, the coordinator of a
+// task, or nothing.
+// Who may do what is decided on the server. Refused here is only what the server can't see: that Main and its helpers
+// use `write` and `edit`, and what a tool checks by its conversation.
 
 import { contribute, defineFacet, withTicks } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
@@ -12,94 +14,113 @@ import {
 	SessionSettings,
 	thingHarness,
 } from "@earendil-works/pi-roam/v1/worker/harness";
-import { compacting } from "./agents/compact.ts";
-import { submit, verdict } from "./agents/coordinator-tools.ts";
-import { configure, proposeMr, remember, start } from "./agents/main-tools.ts";
+import { makeCompaction } from "./agents/compact.ts";
+import { submitTool, verdictTool } from "./agents/coordinator-tools.ts";
+import { configureTool, proposeMergeRequestTool, rememberTool, startTool } from "./agents/main-tools.ts";
 import { memorySection } from "./agents/memory-section.ts";
-import { coordinatorText, HELPER_TOOLS, MAIN, NO_EDITS, REFUSED, SPAWN } from "./agents/prompts.ts";
-import { conclude, memory, role, wait } from "./agents/shared-tools.ts";
-import { type Mine, OVER, TeamKind } from "./contract.ts";
+import { coordinatorText, HELPER_TOOLS, MAIN_PROMPT, NO_EDITS, REFUSED_TOOLS, SPAWN_TOOL } from "./agents/prompts.ts";
+import { concludeTool, memoryTool, roleTool, waitTool } from "./agents/shared-tools.ts";
+import { FINAL_STATES, type SessionRole, TeamKind } from "./contract.ts";
 import { teamPlugin } from "./plugin.ts";
 
-/** What of `mine` the texts and tools here go by: a task's many steps give nothing anew. */
-const toldBy = (mine: Mine) =>
-	mine.kind === "coordinator"
-		? JSON.stringify([mine.title, mine.target, mine.gitBranch, OVER.includes(mine.state)])
-		: mine.kind;
+/**
+ * What the instructions and tools depend on. Only when this changes are they made anew: a task goes through many
+ * states, and new instructions would have the model read the whole conversation again.
+ */
+const textsDependOn = (role: SessionRole) =>
+	role.kind === "coordinator"
+		? JSON.stringify([role.title, role.target, role.gitBranch, FINAL_STATES.includes(role.state)])
+		: role.kind;
 
 export default defineFacet((host) => {
-	// Registries are read from an object's `self`.
+	// Pi Roam lets only an object it knows by name read its registries (`part.registry`), so everything stands in one.
 	contribute(host, teamPlugin.id("agent"), (part) => {
 		const settings = part.registry(SessionSettings);
 		const harness = part.registry(SessionHarness);
-		const isMain = (conversation: string) => {
+		/**
+		 * Whether a conversation is the session's own, not that of a subagent in it. Pi Roam calls it the session's main
+		 * conversation; that has nothing to do with the agent Main.
+		 */
+		const isTopKey = (conversation: string) => {
 			const known = settings.value;
 			return known?.known === true && known.main === conversation;
 		};
-		const isTop = (id: ConversationId) => isMain(conversationKey(id));
-		const { compact, tasks } = compacting(() => harness.value, isMain);
+		const isTopConversation = (id: ConversationId) => isTopKey(conversationKey(id));
+		const { compact: compactTool, tasks } = makeCompaction(() => harness.value, isTopKey);
 
-		const words = (text: string): PromptSection => ({
+		/** The team's instructions, for the session's own conversation: subagents get theirs with their task. */
+		const textSection = (text: string): PromptSection => ({
 			key: "team",
-			render: ({ conversationId }) => (isTop(conversationId) ? text : undefined),
+			render: ({ conversationId }) => (isTopConversation(conversationId) ? text : undefined),
 		});
 
-		/** Keeps Main and its helpers from editing, and gives a helper started without a list only what one needs. */
-		const guard = (main: boolean) =>
+		/**
+		 * Looks at each tool call before it runs. In Main's session (`main`) it refuses the tools that edit files, also
+		 * to its helpers. And a helper that is started without a list of tools gets the few it needs, not all its starter
+		 * has. One that starts from the whole conversation (`fork`) keeps the tools that conversation speaks of.
+		 */
+		const limitTools = (main: boolean) =>
 			hook(ToolTask, {
 				beforeTool: async ({ name, arguments: args }) => {
-					if (main && REFUSED.includes(name)) return { block: NO_EDITS };
-					if (name !== SPAWN || args.tools !== undefined || args.context === "fork") return undefined;
-					const tools = HELPER_TOOLS.filter((each) => !main || !REFUSED.includes(each));
+					if (main && REFUSED_TOOLS.includes(name)) return { block: NO_EDITS };
+					if (name !== SPAWN_TOOL || args.tools !== undefined || args.context === "fork") return undefined;
+					const tools = HELPER_TOOLS.filter((each) => !main || !REFUSED_TOOLS.includes(each));
 					return { arguments: { ...args, tools } };
 				},
 			});
-		const guards = { main: [guard(true)], coordinator: [guard(false)] };
+		const toolHooks = { main: [limitTools(true)], coordinator: [limitTools(false)] };
 
+		// What each of the session's agents gets, by the team it can reach. `tasks` is in every answer, so that a
+		// compaction under way can end even when the session has no team any more.
 		thingHarness(part, TeamKind, (things): HarnessPart => {
-			const held = things.at(-1);
-			const read = held && withTicks(held.ref, "read");
-			if (held === undefined || read === undefined) return { tasks };
-			const { thing: team } = held;
-			const mine = read.mine.value;
-			const again = againWhen([read.mine], toldBy);
-			if (mine.kind === "none") return { tasks, again };
-			if (mine.kind === "main")
+			// The nearest team counts, which comes last. There is only one in a project.
+			const heldTeam = things.at(-1);
+			const read = heldTeam && withTicks(heldTeam.ref, "read");
+			if (heldTeam === undefined || read === undefined) return { tasks };
+			const { thing: team } = heldTeam;
+			const role = read.mine.value;
+			const again = againWhen([read.mine], textsDependOn);
+			if (role.kind === "none") return { tasks, again };
+			if (role.kind === "main")
 				return {
 					tasks,
 					again,
 					description:
 						"Yours alone: start, conclude and follow the project's tasks, set how they land, helpers in a role.",
 					tools: [
-						remember(team),
-						memory(team),
-						compact,
-						start(team),
-						conclude(team, true),
-						wait(team),
-						configure(team),
-						proposeMr(team),
-						role(held),
+						rememberTool(team),
+						memoryTool(team),
+						compactTool,
+						startTool(team),
+						concludeTool(team, true),
+						waitTool(team),
+						configureTool(team),
+						proposeMergeRequestTool(team),
+						roleTool(heldTeam),
 					],
-					hooks: guards.main,
-					prompt: [words(MAIN), memorySection(held, true, isTop, () => harness.value)],
+					hooks: toolHooks.main,
+					prompt: [
+						textSection(MAIN_PROMPT),
+						memorySection(heldTeam, true, isTopConversation, () => harness.value),
+					],
 				};
 			return {
 				tasks,
 				again,
 				description: "This task's own: helpers in a role, waiting for another task.",
 				tools: [
-					{ ...submit(team), direct: true },
-					{ ...conclude(team, false), direct: true },
-					memory(team),
-					wait(team),
-					role(held),
-					verdict(team, isTop),
+					// `direct`: the model can call the tool itself, not only from a script in code mode.
+					{ ...submitTool(team), direct: true },
+					{ ...concludeTool(team, false), direct: true },
+					memoryTool(team),
+					waitTool(team),
+					roleTool(heldTeam),
+					verdictTool(team, isTopConversation),
 				],
-				hooks: guards.coordinator,
+				hooks: toolHooks.coordinator,
 				prompt: [
-					words(coordinatorText(mine as Extract<Mine, { kind: "coordinator" }>)),
-					memorySection(held, false, isTop, () => harness.value),
+					textSection(coordinatorText(role as Extract<SessionRole, { kind: "coordinator" }>)),
+					memorySection(heldTeam, false, isTopConversation, () => harness.value),
 				],
 			};
 		});

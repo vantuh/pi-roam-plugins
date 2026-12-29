@@ -1,103 +1,138 @@
-// What moves tasks on, on the server: a look each second at what is stored, and a job for each thing to do. A job reads its
-// row anew and writes each step with the state it expects, so one that a crash or a reload cut off begins again where the
-// row says.
+// The engine: what moves tasks on, on the server. Once a second `lookForWork` reads what is stored and starts a job for
+// each thing that is to be done. Start reading there.
+// A job can be cut off anywhere, by a crash or by a reload of the plugin. Nothing needs repairing then: the state in
+// the store says how far the task got, and the next look starts the job for that state again.
 
 import { contribute, type FacetHost, type PiRoamPrincipal, reportError, sleep } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
-import { OVER } from "../contract.ts";
+import { FINAL_STATES } from "../contract.ts";
 import { teamPlugin } from "../plugin.ts";
-import { placeOf, tell } from "../sessions/sessions.ts";
+import { availabilityOf, sendToSession } from "../sessions/sessions.ts";
 import { TeamStore } from "../store/store.ts";
 import { NO_SESSION, type Report, type TeamRow } from "../store/tables.ts";
 import { askToLand } from "./ask-to-land.ts";
-import { archive, cleanUp } from "./clean-up.ts";
-import { type At, MANY } from "./job.ts";
-import { LANDERS, land } from "./land.ts";
-import { followMr } from "./propose-merge-request.ts";
+import { archiveSession, cleanUp } from "./clean-up.ts";
+import { type JobContext, MAX_ROWS } from "./job.ts";
+import { LANDING_STATES, landTasks } from "./land.ts";
+import { followMergeRequest } from "./propose-merge-request.ts";
 import { startTask } from "./start.ts";
 import { endWaits } from "./wait.ts";
 import { watchStops } from "./watch-stops.ts";
 
-const LOOK = 1_000;
-/** How long a job that failed waits before it is tried again. */
-const AGAIN = 15_000;
-/** How long a finished task's chat stays readable. */
-const READABLE = 2 * 24 * 60 * 60_000;
+/** How long the engine sleeps between two looks. All times here are in milliseconds. */
+const LOOK_INTERVAL = 1_000;
+/** How long a job that threw an error waits until it is tried again. */
+const RETRY_DELAY = 15_000;
+/** How long the session of a finished task stays before it is archived, so that people can still read it. */
+const ARCHIVE_DELAY = 2 * 24 * 60 * 60_000;
 
+/**
+ * Starts the engine when the server loads the plugin, and has it run until the plugin is turned off or loaded anew;
+ * `ctx.abortSignal` says so.
+ * Pi Roam's words here: `contribute` gives the plugin an object on the server that lasts, `onLive` runs once that is in
+ * service, and `ServerRuntime` is the running server.
+ */
 export function serveEngine(host: FacetHost<PiRoamPrincipal>): void {
 	contribute(host, teamPlugin.id("engine"), (self) => {
 		const runtime = self.registry(ServerRuntime);
 		self.onLive(async (ctx) => {
-			const jobs = new Map<string, Promise<void>>();
-			/** Since when each coordinator rests. */
-			const resting = new Map<string, number>();
-			const start: Start = (key, fn, after) => {
-				if (jobs.has(key) || (after !== undefined && jobs.has(after))) return;
-				const { host } = runtime.value;
-				const work = host
-					.root(async (root) => fn({ store: await root.get(TeamStore, {}), host, root }), ctx)
+			/** The jobs under way, by their name: no job runs twice at the same time. */
+			const runningJobs = new Map<string, Promise<void>>();
+			/**
+			 * For each task, since when its coordinator does nothing. Kept in memory only, as an exception: when it is
+			 * lost, `watchStops` just waits its minute again.
+			 */
+			const restingSince = new Map<string, number>();
+			const startJob: StartJob = (name, run, notWhile) => {
+				if (runningJobs.has(name) || (notWhile !== undefined && runningJobs.has(notWhile))) return;
+				const { host: server } = runtime.value;
+				// `server.root` gives the job a context of its own (`root`) in which it acts as the server. That context ends
+				// with the job, so a job can't use the one of the look that started it.
+				const promise = server
+					.root(async (root) => run({ store: await root.get(TeamStore, {}), host: server, root }), ctx)
 					.catch(async (error) => {
 						if (ctx.abortSignal?.aborted) return;
-						reportError(`team: ${key}; tried again`, error, ctx);
-						await sleep(AGAIN, ctx).catch(() => {});
+						reportError(`team: ${name}; tried again`, error, ctx);
+						// The job keeps its name for as long as it waits here, so no look starts it again before that.
+						await sleep(RETRY_DELAY, ctx).catch(() => {});
 					})
-					.finally(() => jobs.delete(key));
-				jobs.set(key, work);
+					.finally(() => runningJobs.delete(name));
+				runningJobs.set(name, promise);
 			};
 			while (!ctx.abortSignal?.aborted) {
 				try {
 					await runtime.value.host.root(
 						async (root) =>
-							look({ store: await root.get(TeamStore, {}), host: runtime.value.host, root }, start, resting),
+							lookForWork(
+								{ store: await root.get(TeamStore, {}), host: runtime.value.host, root },
+								startJob,
+								restingSince,
+							),
 						ctx,
 					);
 				} catch (error) {
 					if (ctx.abortSignal?.aborted) return;
 					reportError("team: looking at what is to do; tried again", error, ctx);
 				}
-				await sleep(LOOK, ctx).catch(() => {});
+				await sleep(LOOK_INTERVAL, ctx).catch(() => {});
 			}
 		});
 	});
 }
 
-/** Runs `fn` as job `key` unless it runs already, or `after` does. */
-type Start = (key: string, fn: (at: At) => Promise<void>, after?: string) => void;
+/**
+ * Starts `run` as the job called `name`. Does nothing when that job is under way already, or the job called `notWhile`;
+ * the next look tries again.
+ */
+type StartJob = (name: string, run: (job: JobContext) => Promise<void>, notWhile?: string) => void;
 
-async function look(at: At, start: Start, resting: Map<string, number>): Promise<void> {
-	const { store, root } = at;
-	const teams = (await store.teams.all.page({}, MANY, root)).items;
+/** One look at everything stored: starts what is to be done for each message, task and merge request. */
+async function lookForWork(context: JobContext, startJob: StartJob, restingSince: Map<string, number>): Promise<void> {
+	const { store, root } = context;
+	const teams = (await store.teams.all.page({}, MAX_ROWS, root)).items;
+	// The job is named after the session, so a session gets its reports one after the other.
 	for (const report of await store.reports({}, root))
-		start(`telling session ${report.session}`, (at) => deliver(at, report, teams));
+		startJob(`telling session ${report.session}`, (job) => deliver(job, report, teams));
 	for (const team of teams) {
-		// Put away with its project: all of it rests until a person brings that back.
-		if ((await placeOf(team.project, root)) !== "live") continue;
-		const tasks = (await store.tasks.ofTeam.page({ team: team.team }, MANY, root)).items;
+		// The project is archived: its tasks rest until a person brings it back.
+		if ((await availabilityOf(team.project, root)) !== "live") continue;
+		const tasks = (await store.tasks.ofTeam.page({ team: team.team }, MAX_ROWS, root)).items;
 		for (const task of tasks) {
 			const { task: id, state } = task;
-			const starting = `starting task ${id}`;
-			if (state === "starting") start(starting, (at) => startTask(at, team, id));
-			if (state === "asking") start(`asking about task ${id}`, (at) => askToLand(at, team, id));
-			if (OVER.includes(state) && task.cleaned === 0)
-				start(`cleaning up task ${id}`, (at) => cleanUp(at, id), starting);
-			if (task.cleaned === 1 && task.archived === 0 && Date.now() - task.changedAt > READABLE)
-				start(`archiving task ${id}`, (at) => archive(at, task));
+			const startingJob = `starting task ${id}`;
+			if (state === "starting") startJob(startingJob, (job) => startTask(job, team, id));
+			if (state === "asking") startJob(`asking about task ${id}`, (job) => askToLand(job, team, id));
+			// A task can be closed while its worktree is still being made. Cleaning up waits for that, or the worktree
+			// would appear after it was removed.
+			if (FINAL_STATES.includes(state) && task.cleaned === 0)
+				startJob(`cleaning up task ${id}`, (job) => cleanUp(job, id), startingJob);
+			if (task.cleaned === 1 && task.archived === 0 && Date.now() - task.changedAt > ARCHIVE_DELAY)
+				startJob(`archiving task ${id}`, (job) => archiveSession(job, task));
 		}
-		if (tasks.some(({ state }) => LANDERS.includes(state)))
-			start(`landing for team ${team.team}`, (at) => land(at, team.team));
-		await endWaits(at, tasks);
-		await watchStops(at, team, tasks, resting);
-		for (const mr of await store.mrs({ team: team.team }, root))
-			if (mr.state === "asking" || mr.state === "making")
-				start(`the merge request of ${mr.branch}`, (at) => followMr(at, team, mr));
+		if (tasks.some(({ state }) => LANDING_STATES.includes(state)))
+			startJob(`landing for team ${team.team}`, (job) => landTasks(job, team.team));
+		await endWaits(context, tasks);
+		await watchStops(context, team, tasks, restingSince);
+		for (const mergeRequest of await store.mrs({ team: team.team }, root))
+			if (mergeRequest.state === "asking" || mergeRequest.state === "making")
+				startJob(`the merge request of ${mergeRequest.branch}`, (job) =>
+					followMergeRequest(job, team, mergeRequest),
+				);
 	}
 }
 
-/** Tells a session what is stored for it. */
-async function deliver({ store, root }: At, report: Report, teams: readonly TeamRow[]): Promise<void> {
-	const place = report.session === NO_SESSION ? "gone" : await placeOf(report.session, root);
-	// Main hears it once a person brings it back; a coordinator's task is over by then.
-	if (place === "archived" && teams.some(({ main }) => main === report.session)) return;
-	if (place === "live") await tell(report.session, report.id, report.text, root);
+/**
+ * Sends a session one of its reports, and deletes that from the store (`told`). When this is cut off between the two,
+ * the report is sent again under the same id, and Pi Roam places it only once. A report without a session was meant for
+ * a Main that is gone: it is only deleted.
+ */
+async function deliver({ store, root }: JobContext, report: Report, teams: readonly TeamRow[]): Promise<void> {
+	const availability = report.session === NO_SESSION ? "gone" : await availabilityOf(report.session, root);
+	// While Main is archived its reports wait in the store: it hears them once a person brings it back. Those to any
+	// other archived session are deleted unsent, as nobody works there any more.
+	// A session also counts as archived while its project is. So a report to a coordinator is lost when its project was
+	// archived just before.
+	if (availability === "archived" && teams.some(({ main }) => main === report.session)) return;
+	if (availability === "live") await sendToSession(report.session, report.id, report.text, root);
 	await store.told({ id: report.id }, root);
 }

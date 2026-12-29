@@ -1,5 +1,5 @@
-// Main's session, made once. A make takes no key, so it is made under the team's own name first and found by that again
-// when a crash cut the rest off.
+// Making Main's session, only once. Pi Roam can't be told to make a session only once, so it is first made under a name
+// that only this team has. If a crash comes before it is stored, the next try finds it by that name.
 
 import { type PersonId, reportError, type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, processLock, Things } from "@earendil-works/pi-roam/v1/server";
@@ -10,7 +10,7 @@ import { TeamStore } from "../store/store.ts";
 import { NO_SESSION } from "../store/tables.ts";
 import { type Root, rename, sessionNamed, setArchived } from "./sessions.ts";
 
-/** The session of `team`'s Main, made for `person` where there is none. */
+/** Main's session. If it is archived it is brought back, and if there is none it is made for `person`. */
 export async function ensureMain(team: TeamId, person: PersonId, root: Root): Promise<SessionId> {
 	const lock = await processLock(`${teamPlugin.name}:main:${team}`, root);
 	try {
@@ -24,19 +24,24 @@ export async function ensureMain(team: TeamId, person: PersonId, root: Root): Pr
 			);
 			return row.main;
 		}
-		const making = `Main ${team}`;
+		const temporaryName = `Main ${team}`;
 		const { main: model } = settings.models;
-		const made =
-			(await sessionNamed(project, making, root)) ??
+		const workspace =
+			(await sessionNamed(project, temporaryName, root)) ??
 			(
 				await makeWorkspace(
 					await root.get(Things, {}),
 					SessionWorkspace,
-					{ workspace: project, name: making, input: model ? { model } : {}, by: { kind: "person", person } },
+					{
+						workspace: project,
+						name: temporaryName,
+						input: model ? { model } : {},
+						by: { kind: "person", person },
+					},
 					root,
 				)
 			).workspace;
-		const main = sessionOf(made);
+		const main = sessionOf(workspace);
 		await store.setMain({ team, main }, root);
 		await rename(main, MAIN_NAME, root);
 		return main;

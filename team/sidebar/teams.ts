@@ -1,4 +1,4 @@
-// The teams the sidebar knows: every one the person may read, with its Main and its tasks, by its project.
+// The teams the sidebar knows: each one the person may read, with its Main and its tasks.
 
 import { idOf, PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useHeldEach, useSelection } from "@earendil-works/pi-roam/v1/web";
@@ -6,21 +6,20 @@ import { useMemo } from "react";
 import { useWhole } from "../../projects/whole.ts";
 import { AllTeams, type Task, TeamKind } from "../contract.ts";
 
-/** Whose sessions are a team's own, by the team's project, and whether the person may open its Main. */
-export type Teams = ReadonlyMap<
-	WorkspaceId,
-	{
-		readonly main: string | null;
-		readonly tasks: readonly Pick<Task, "session" | "state">[];
-		readonly use: boolean;
-	}
->;
+/** By the project of each team: who its Main is, its tasks, and whether the person may open Main. */
+export type Teams = ReadonlyMap<WorkspaceId, SidebarTeam>;
 
-/** Every team the person may read; the project of any other keeps Pi Roam's own list. */
+type SidebarTeam = {
+	readonly main: string | null;
+	readonly tasks: readonly Pick<Task, "session" | "state">[];
+	readonly canOpenMain: boolean;
+};
+
+/** Reads all teams the person may read. A project whose team isn't among them keeps Pi Roam's own list. */
 export function useTeams(): Teams {
 	const list = useWhole(useSelection(AllTeams, { workspace: PI_WORKSPACE, screen: "pi.page" }));
 	const rows = list.kind === "ready" ? list.rows : undefined;
-	const asked = useMemo(
+	const teamThings = useMemo(
 		() =>
 			(rows ?? []).flatMap(({ kind, parent, row }) => {
 				const thing = idOf(TeamKind, { kind, thing: row });
@@ -28,15 +27,15 @@ export function useTeams(): Teams {
 			}),
 		[rows],
 	);
-	const holds = useHeldEach(TeamKind.contract, asked, ["main", "tasks"]);
+	const holds = useHeldEach(TeamKind.contract, teamThings, ["main", "tasks"]);
 	return useMemo(() => {
-		const teams = new Map();
-		for (const [at, { workspace }] of asked.entries()) {
-			const hold = holds[at];
+		const teams = new Map<WorkspaceId, SidebarTeam>();
+		for (const [index, { workspace }] of teamThings.entries()) {
+			const hold = holds[index];
 			if (hold?.kind !== "ready") continue;
 			const { main, tasks } = hold.held.data;
-			teams.set(workspace, { main, tasks: tasks.rows, use: hold.held.can.use !== undefined });
+			teams.set(workspace, { main, tasks: tasks.rows, canOpenMain: hold.held.can.use !== undefined });
 		}
 		return teams;
-	}, [asked, holds]);
+	}, [teamThings, holds]);
 }

@@ -3,17 +3,17 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { TaskState } from "../contract.ts";
-import { loudest, treeOf } from "../sidebar/tree.ts";
+import { groupSessions, mostUrgent } from "../sidebar/tree.ts";
 
 const rows = ["chat", "task-2", "main", "older", "task-1"].map((workspace) => ({ workspace }));
 const names = (part: readonly { workspace: string }[]) => part.map(({ workspace }) => workspace).join(" ");
 const tree = (main: string | null, states: Record<string, TaskState>) => {
-	const found = treeOf(
+	const found = groupSessions(
 		rows,
 		main,
 		Object.entries(states).map(([session, state]) => ({ session, state })),
 	);
-	return [found.main?.workspace, names(found.open), names(found.finished), names(found.others)];
+	return [found.main?.workspace, names(found.atWork), names(found.finished), names(found.others)];
 };
 
 it("puts coordinators under Main, each group in the rail's order", () => {
@@ -37,11 +37,11 @@ it("puts a task that is over, however it ended, with the finished", () => {
 
 it("says that all landed only when they did", () => {
 	const landed = (...states: TaskState[]) =>
-		treeOf(
+		groupSessions(
 			rows,
 			"main",
 			states.map((state, at) => ({ session: `task-${at + 1}`, state })),
-		).landed;
+		).allLanded;
 	assert.equal(landed("landed", "landed"), true);
 	assert.equal(landed("landed", "working"), true);
 	assert.equal(landed("landed", "closed"), false);
@@ -60,8 +60,8 @@ it("loses no session: one that isn't surely the team's is an other", () => {
 });
 
 it("shows of several statuses the one that asks for a look", () => {
-	assert.equal(loudest(["idle", "working", "unread"]), "unread");
-	assert.equal(loudest(["unread", "failed", "working"]), "failed");
-	assert.equal(loudest(["idle", "working"]), "working");
-	assert.equal(loudest([]), "idle");
+	assert.equal(mostUrgent(["idle", "working", "unread"]), "unread");
+	assert.equal(mostUrgent(["unread", "failed", "working"]), "failed");
+	assert.equal(mostUrgent(["idle", "working"]), "working");
+	assert.equal(mostUrgent([]), "idle");
 });

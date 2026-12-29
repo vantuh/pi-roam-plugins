@@ -1,8 +1,9 @@
-/* The team's view and its two questions. Elanor's tokens only, so the theme restyles them. */
+/* The Team page and the two questions. All colours and sizes are variables of Elanor, Pi Roam's design system, so that a
+ * theme changes them here too. */
 
 /*
- * The scroller, the whole pane. Its bar stands where those of Pi Roam's own pages do: in the room that Pi Roam keeps for
- * it past the content's end, `--hosted-gutter`. In a session's tab there is none, and the tab scrolls instead.
+ * What scrolls is the whole pane. Its scrollbar stands where those of Pi Roam's own pages do: in the room that Pi Roam
+ * keeps for it beside the content (`--hosted-gutter`). In a session's tab there is no such room, and the tab scrolls.
  */
 .page {
 	flex: 1;
@@ -12,7 +13,8 @@
 	padding-inline-end: var(--hosted-gutter, 0px);
 }
 
-/* Room for the bar on both sides, shown or not: the column stays in the middle, and nothing moves when the page grows. */
+/* Room for the scrollbar on both sides, whether it shows or not. So the column stays in the middle, and nothing moves when
+ * the page grows. */
 [data-coding-hosted-view] .page {
 	scrollbar-gutter: stable both-edges;
 }
@@ -40,7 +42,7 @@
 	padding: 0;
 }
 
-/* A part's title, and at the end of its line what can be done with all of it; an error takes a line of its own. */
+/* A part's title, and at the end of the same line its buttons. An error gets a line of its own. */
 .head {
 	align-items: baseline;
 	display: flex;
@@ -87,7 +89,7 @@
 	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 }
 
-/* The whole line is the control. */
+/* The whole line can be pressed. */
 .unfold {
 	align-items: baseline;
 	background: none;
@@ -103,7 +105,7 @@
 	text-align: start;
 }
 
-/* Below the line's words, past the arrow. */
+/* The arrow has a fixed width, so that the unfolded text can start exactly below the line's words. */
 .unfold::before {
 	inline-size: 1ch;
 }
@@ -119,7 +121,7 @@
 	user-select: text;
 }
 
-/* A note's own headings don't speak louder than the page's. */
+/* Headings inside a memory's text are no bigger than those of the page. */
 .text :is(h1, h2, h3, h4, h5, h6) {
 	font: var(--semantic-typography-ui-primary);
 	font-weight: var(--semantic-font-weight-ui-selected);
@@ -176,7 +178,7 @@
 	min-block-size: 4.5rem;
 }
 
-/* One line of folds; an open one takes the row to itself. */
+/* What can be unfolded stands in one line; once open, each takes the whole width. */
 .facts {
 	align-items: center;
 	display: flex;
@@ -246,7 +248,7 @@
 	min-block-size: 2.75rem;
 }
 
-/* The yes takes the free width; long words go to a line of their own. */
+/* The button for yes takes the free width. When the words are too long, the buttons stand below each other. */
 .keys {
 	display: flex;
 	flex-wrap: wrap;
@@ -275,14 +277,14 @@
 	white-space: pre-wrap;
 }
 
-/* Pi Roam's card says "Answered by …" right before the form: not twice, once the answer's own line has the name. */
+/* Pi Roam's card says "Answered by …" right before the form. It is hidden once the plugin's own line has the name. */
 [data-request-settled]:has(+ .question [data-team-given-by]) {
 	display: none;
 }
 
 /*
- * The row of a note to the model gives up the room above and below that every row of Pi Roam's chat has. It stays there
- * without a height: the chat's list looks for the reader's place by its rows' boxes, which `display: none` takes away.
+ * A note to the model takes no room in the chat: its row loses the space above and below that every row has. The row itself
+ * has to stay, without a height. The chat finds the reader's place by its rows, and `display: none` would take this one out.
  */
 [data-row-key]:has(> [data-transcript-entry] > .noNote) {
 	padding-block: 0;

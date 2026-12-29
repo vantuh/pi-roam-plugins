@@ -1,56 +1,67 @@
-// Noticing, at each look of `engine.ts`, a coordinator that ended its turn or failed with nothing under way: Main hears of
-// it once. A task whose session somebody archived is ended here too.
+// Noticing, at each look of the engine, a coordinator that stopped: it ended its turn or failed, and nothing is under
+// way that would wake it. Main hears of it once. A task whose session somebody archived is ended here too.
 
 import type { SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
-import { OVER } from "../contract.ts";
-import { asksPeople, placeOf, standings } from "../sessions/sessions.ts";
+import { FINAL_STATES } from "../contract.ts";
+import { activityOf, availabilityOf, hasOpenQuestion } from "../sessions/sessions.ts";
 import { reportId } from "../store/store.ts";
 import { NO_SESSION, type TaskRow, type TeamRow } from "../store/tables.ts";
-import { close } from "./close.ts";
-import type { At } from "./job.ts";
+import { closeTask } from "./close.ts";
+import type { JobContext } from "./job.ts";
 
-/** How long a coordinator rests before Main hears that it stopped: somebody may be writing. */
-const QUIET = 60_000;
+/**
+ * How long a coordinator has to do nothing before Main hears that it stopped. Until then somebody may be about to write
+ * to it.
+ */
+const REST_BEFORE_STOPPED = 60_000;
 
-const failedRun = ({ run, reason }: SessionSummary) => run === "failed" && reason !== "reset";
+/** A run also ends as failed when the agent starts its conversation anew (`reset`): that is no failure. */
+const runFailed = ({ run, reason }: SessionSummary) => run === "failed" && reason !== "reset";
 
-/** Tells Main once of each coordinator that stopped with nothing under way. */
+/**
+ * Tells Main once of each coordinator that stopped. The task then has a `stopped` text, which goes again as soon as its
+ * coordinator works.
+ */
 export async function watchStops(
-	{ store, host, root }: At,
+	{ store, host, root }: JobContext,
 	team: TeamRow,
 	tasks: readonly TaskRow[],
-	resting: Map<string, number>,
+	restingSince: Map<string, number>,
 ): Promise<void> {
-	const open = tasks.filter(({ state, session }) => !OVER.includes(state) && session !== NO_SESSION);
-	const now = await standings(
-		open.map(({ session }) => session),
+	const unfinished = tasks.filter(({ state, session }) => !FINAL_STATES.includes(state) && session !== NO_SESSION);
+	const activities = await activityOf(
+		unfinished.map(({ session }) => session),
 		root,
 	);
-	for (const row of open) {
+	for (const row of unfinished) {
 		const { task, session, stopped, waitsFor, title, state, gitBranch } = row;
-		const standing = now.get(session);
-		if (standing === undefined) {
-			// Nobody works on it any more, and nobody can be asked there. Deleted, the store hears of it itself.
-			if (state === "approved" || state === "starting" || (await placeOf(session, root)) !== "archived") continue;
+		const activity = activities.get(session);
+		if (activity === undefined) {
+			// Without an activity the session is archived, deleted, or so new that it hasn't reported one yet, so the
+			// check for `archived` is needed. An archived session ends its task, as nobody works there and nobody can be
+			// asked there. For a deleted one the store has done that already (`sessionGone`).
+			if (state === "approved" || state === "starting" || (await availabilityOf(session, root)) !== "archived")
+				continue;
 			const report = `The session of the task "${title}" was archived, so the task is over. What it committed stays on ${gitBranch}.`;
-			await close({ store, host, root }, row, report, team.main);
+			await closeTask({ store, host, root }, row, report, team.main);
 			continue;
 		}
 		if (state !== "working") continue;
-		if (standing.run === "busy" || standing.busy > 0) {
-			resting.delete(task);
+		// `busy` counts the conversations at work: a coordinator that waits for its helper has not stopped.
+		if (activity.run === "busy" || activity.busy > 0) {
+			restingSince.delete(task);
 			if (stopped !== "") await store.patch({ task, from: ["working"], set: { stopped: "" } }, root);
 			continue;
 		}
 		if (stopped !== "" || waitsFor !== "") continue;
-		const failed = failedRun(standing);
-		const since = resting.get(task) ?? Date.now();
-		resting.set(task, since);
-		if (!failed && Date.now() - since < QUIET) continue;
-		if (!failed && (await asksPeople(session, host, root))) continue;
-		resting.delete(task);
+		const failed = runFailed(activity);
+		const since = restingSince.get(task) ?? Date.now();
+		restingSince.set(task, since);
+		if (!failed && Date.now() - since < REST_BEFORE_STOPPED) continue;
+		if (!failed && (await hasOpenQuestion(session, host, root))) continue;
+		restingSince.delete(task);
 		const why = failed
-			? `its run failed: ${standing.reason ?? "no reason given"}`
+			? `its run failed: ${activity.reason ?? "no reason given"}`
 			: "it ended its turn without submitting";
 		await store.patch(
 			{

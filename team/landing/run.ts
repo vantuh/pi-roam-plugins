@@ -6,8 +6,11 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter } from "node:path";
 
-/** What would point git at another repository than the folder it runs in. */
-const REPOSITORY_ENV = [
+/**
+ * Variables of the server that a command must not inherit. Those of git would point it at another repository than the
+ * folder it runs in; those of Node are meant for the server itself.
+ */
+const REMOVED_ENV = [
 	"GIT_DIR",
 	"GIT_COMMON_DIR",
 	"GIT_WORK_TREE",
@@ -20,28 +23,33 @@ const REPOSITORY_ENV = [
 	"NODE_OPTIONS",
 ];
 
-/** The server's environment, with the folders tools live in that an app started from the Dock doesn't have. */
-function localEnv(more: Readonly<Record<string, string>> = {}): NodeJS.ProcessEnv {
+/**
+ * The environment a command runs in: the server's, plus the folders where tools are usually installed. An app that was
+ * started from the Dock doesn't know those.
+ */
+function commandEnv(more: Readonly<Record<string, string>> = {}): NodeJS.ProcessEnv {
 	const env: NodeJS.ProcessEnv = { ...process.env, ...more };
-	for (const name of REPOSITORY_ENV) delete env[name];
+	for (const name of REMOVED_ENV) delete env[name];
 	const path = (env.PATH ?? "").split(delimiter);
 	const tools = ["/opt/homebrew/bin", "/usr/local/bin", `${homedir()}/.local/bin`];
 	env.PATH = [...path, ...tools.filter((folder) => !path.includes(folder))].join(delimiter);
 	return env;
 }
 
+/** Settings for every git command here, whatever a person has set for themselves. */
 const GIT_CONFIG = [
-	// The plugin's own merges and worktrees never run the repository's hooks: one that hangs would stop the lander.
+	// No hooks of the repository for the plugin's own merges and worktrees: one that hangs would stop the lander.
 	"core.hooksPath=/dev/null",
 	"commit.gpgSign=false",
 	"rerere.enabled=false",
 	"gc.auto=0",
 	"maintenance.auto=false",
 	"status.showUntrackedFiles=normal",
-	// What git prints is read by code.
+	// Code reads what git prints.
 	"color.ui=false",
 ].flatMap((entry) => ["-c", entry]);
 
+/** Nobody sits at this git: it prints in English and never asks for a password or opens an editor. */
 const GIT_ENV = {
 	LC_ALL: "C",
 	GIT_TERMINAL_PROMPT: "0",
@@ -50,93 +58,114 @@ const GIT_ENV = {
 	GIT_EDITOR: "true",
 };
 
-export type Result = { readonly code: number; readonly out: string; readonly err: string };
+export type ProgramResult = { readonly code: number; readonly out: string; readonly err: string };
 
-type Limits = {
+type RunOptions = {
 	readonly cwd: string;
 	readonly signal?: AbortSignal | undefined;
 	readonly env?: Readonly<Record<string, string>>;
-	/** In ms: how long it may run, and how long it may print nothing. */
-	readonly total?: number;
-	readonly silent?: number;
+	/** In milliseconds: how long it may run in all, and how long it may print nothing. */
+	readonly totalLimit?: number;
+	readonly silenceLimit?: number;
 	readonly input?: string;
-	/** Keeps only the end of what it prints, `KEPT` characters; left out, all of it. */
+	/** Keep only the end of what it prints (`TAIL_KEPT`), for commands that may print a lot. Left out: all of it. */
 	readonly tail?: boolean;
 };
 
-/** How long a stopped process group gets between SIGTERM and SIGKILL. */
-const GRACE = 5_000;
+/**
+ * A command that has to stop is asked first (SIGTERM). If it is still there after this many milliseconds, it is killed.
+ */
+const KILL_DELAY = 5_000;
 
-/** The most characters kept of a `tail`. */
-const KEPT = 200_000;
+/** How many characters are kept with `tail`. */
+const TAIL_KEPT = 200_000;
 
-/** Runs `program`, in a process group of its own that ends with it, however it ends. */
-function run(program: string, args: readonly string[], limits: Limits): Promise<Result & { readonly why: string }> {
-	const { cwd, signal, env, total, silent, input, tail = false } = limits;
-	const kept = (text: string) => (tail ? text.slice(-KEPT) : text);
+/**
+ * Runs a program and answers its exit code and what it printed. `why` says why it was stopped, and is empty when it
+ * ended by itself.
+ * The program gets a process group of its own (`detached`). That way everything it started ends with it, however it
+ * ends, and no server or watcher of a check stays behind.
+ */
+function run(
+	program: string,
+	args: readonly string[],
+	options: RunOptions,
+): Promise<ProgramResult & { readonly why: string }> {
+	const { cwd, signal, env, totalLimit, silenceLimit, input, tail = false } = options;
+	const shortened = (text: string) => (tail ? text.slice(-TAIL_KEPT) : text);
 	signal?.throwIfAborted();
 	return new Promise((resolve, reject) => {
-		const child = spawn(program, args, { cwd, env: localEnv(env), detached: true, stdio: "pipe" });
+		const child = spawn(program, args, { cwd, env: commandEnv(env), detached: true, stdio: "pipe" });
 		let out = "";
 		let err = "";
-		let why = "";
+		let stopReason = "";
 		const timers: NodeJS.Timeout[] = [];
-		const kill = (name: NodeJS.Signals) => {
+		const kill = (signalName: NodeJS.Signals) => {
 			try {
-				if (child.pid !== undefined) process.kill(-child.pid, name);
+				if (child.pid !== undefined) process.kill(-child.pid, signalName);
 			} catch {
-				// It has ended already.
+				// The processes have ended already.
 			}
 		};
+		// The first reason counts: a limit may run out while the command is ending.
 		const stop = (reason: string) => {
-			if (why !== "") return;
-			why = reason;
+			if (stopReason !== "") return;
+			stopReason = reason;
 			kill("SIGTERM");
-			timers.push(setTimeout(() => kill("SIGKILL"), GRACE));
+			timers.push(setTimeout(() => kill("SIGKILL"), KILL_DELAY));
 		};
 		const onAbort = () => stop("stopped");
 		signal?.addEventListener("abort", onAbort, { once: true });
 		const minutes = (ms: number) => `${Math.round(ms / 6_000) / 10} minutes`;
-		if (total !== undefined) timers.push(setTimeout(() => stop(`stopped after ${minutes(total)}`), total));
-		const quiet =
-			silent === undefined ? undefined : setTimeout(() => stop(`no output for ${minutes(silent)}`), silent);
-		if (quiet !== undefined) timers.push(quiet);
+		if (totalLimit !== undefined)
+			timers.push(setTimeout(() => stop(`stopped after ${minutes(totalLimit)}`), totalLimit));
+		const silenceTimer =
+			silenceLimit === undefined
+				? undefined
+				: setTimeout(() => stop(`no output for ${minutes(silenceLimit)}`), silenceLimit);
+		if (silenceTimer !== undefined) timers.push(silenceTimer);
 		child.stdout.setEncoding("utf8").on("data", (text: string) => {
-			out = kept(out + text);
-			quiet?.refresh();
+			out = shortened(out + text);
+			silenceTimer?.refresh();
 		});
 		child.stderr.setEncoding("utf8").on("data", (text: string) => {
-			err = kept(err + text);
-			quiet?.refresh();
+			err = shortened(err + text);
+			silenceTimer?.refresh();
 		});
 		child.stdin.on("error", () => {});
 		child.stdin.end(input ?? "");
-		const done = () => {
+		const tidyUp = () => {
 			signal?.removeEventListener("abort", onAbort);
 			for (const timer of timers) clearTimeout(timer);
 		};
 		child.once("error", (error) => {
-			done();
+			tidyUp();
 			reject(existsSync(cwd) ? error : new Error(`the folder ${cwd} isn't there`, { cause: error }));
 		});
 		child.once("exit", () => {
-			// What it left running in its group goes with it, and so do the pipes it may hold open.
+			// Whatever the program started and left running is ended too. It could also hold the output open, and then
+			// `close` below would never come.
 			setTimeout(() => kill("SIGKILL"), 200).unref();
 		});
 		child.once("close", (code) => {
-			done();
+			tidyUp();
 			if (signal?.aborted) reject(signal.reason);
-			else resolve({ code: code ?? -1, out: out.trimEnd(), err: err.trimEnd(), why });
+			else resolve({ code: code ?? -1, out: out.trimEnd(), err: err.trimEnd(), why: stopReason });
 		});
 	});
 }
 
-/** Git in `cwd`, whatever it answers. */
-export function tryGit(cwd: string, args: readonly string[], signal?: AbortSignal, input?: string): Promise<Result> {
+/** Runs git in `cwd` and answers its exit code, also when it failed. */
+export function tryGit(
+	cwd: string,
+	args: readonly string[],
+	signal?: AbortSignal,
+	input?: string,
+): Promise<ProgramResult> {
 	return run("git", [...GIT_CONFIG, ...args], { cwd, signal, env: GIT_ENV, ...(input !== undefined && { input }) });
 }
 
-/** Git's output; a failure throws what it said. */
+/** Runs git in `cwd` and answers what it printed. When git fails, that is an error with its words. */
 export async function git(cwd: string, args: readonly string[], signal?: AbortSignal, input?: string): Promise<string> {
 	const { code, out, err } = await tryGit(cwd, args, signal, input);
 	if (code !== 0)
@@ -144,25 +173,33 @@ export async function git(cwd: string, args: readonly string[], signal?: AbortSi
 	return out;
 }
 
-const TOTAL = 30 * 60_000;
-const SILENT = 10 * 60_000;
-/** The most of a failed command's output an agent reads. */
-const TAIL = 4_000;
+/** How long a check or a setup command may run in all, and how long without printing anything. */
+const TOTAL_LIMIT = 30 * 60_000;
+const SILENCE_LIMIT = 10 * 60_000;
+/** How many characters of a command's output an agent gets to read, from the end. */
+const OUTPUT_SHOWN = 4_000;
 
-export type Ran = { readonly ok: boolean; readonly why: string; readonly output: string };
+export type CommandResult = { readonly ok: boolean; readonly why: string; readonly output: string };
 
-/** One of the project's commands, by bash: a check or a setup. */
+/** Runs one of the project's own commands, a check or a setup command, in bash. */
 export async function runCommand(
 	command: string,
-	{ cwd, signal, env }: Pick<Limits, "cwd" | "signal" | "env">,
-): Promise<Ran> {
-	const limits = { cwd, signal, total: TOTAL, silent: SILENT, tail: true, ...(env && { env }) };
-	// Both streams as one, in the order they came.
+	{ cwd, signal, env }: Pick<RunOptions, "cwd" | "signal" | "env">,
+): Promise<CommandResult> {
+	const limits: RunOptions = {
+		cwd,
+		signal,
+		totalLimit: TOTAL_LIMIT,
+		silenceLimit: SILENCE_LIMIT,
+		tail: true,
+		...(env && { env }),
+	};
+	// `exec 2>&1` puts errors among the other output, in the order they came.
 	const { code, out, why } = await run("bash", ["-c", `exec 2>&1\n${command}`], limits);
-	const output = out.slice(-TAIL);
+	const output = out.slice(-OUTPUT_SHOWN);
 	return code === 0 && why === "" ? { ok: true, why: "", output } : { ok: false, why: why || `exit ${code}`, output };
 }
 
-/** A program with its arguments as they are, no shell: the forge's command line. */
+/** Runs a program without a shell, so nothing in its arguments can be taken for a command. For `gh` and `glab`. */
 export const runProgram = (program: string, args: readonly string[], cwd: string, signal?: AbortSignal) =>
-	run(program, args, { cwd, signal, total: 2 * 60_000 });
+	run(program, args, { cwd, signal, totalLimit: 2 * 60_000 });

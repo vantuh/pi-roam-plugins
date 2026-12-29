@@ -1,5 +1,8 @@
-// The team kind (`vantuh.team.team`): one per project. It holds the project's lasting session (Main), its memory, how work
-// lands, and its tasks: each a coordinator's session in a git worktree of its own. Data only: every facet imports it.
+// The team as everybody else sees it: the shapes of its data, and `TeamKind`, the list of what pages and agents can
+// read and call. There is one team per project. It holds the project's lasting session (Main), its memory, how work
+// lands, and its tasks.
+// Server, worker and page all import this file, so it holds only data. A page or a worker of the version before can
+// still be running while a new one is installed: names and shapes that travel between them must stay.
 
 import {
 	arr,
@@ -25,16 +28,19 @@ import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { teamPlugin } from "./plugin.ts";
 
-/** What Main's session is called. */
+/** The name of Main's session. */
 export const MAIN_NAME = "Main";
 
 export type TaskId = Brand<string, "vantuh.team.task">;
 export const TaskId = str<TaskId>();
 
-/** Who can run on a model of their own. Left out: the project's default, a helper its starter's. */
+/**
+ * The parts of a team that can have a model of their own. Without one, Main and coordinators take the project's, and a
+ * helper that of the agent that starts it.
+ */
 export const MODEL_ROLES = ["main", "coordinator", "reviewer", "tester", "scout", "worker", "designer"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
-const Models = obj({
+const ModelsByRole = obj({
 	main: opt(ModelChoice),
 	coordinator: opt(ModelChoice),
 	reviewer: opt(ModelChoice),
@@ -45,40 +51,46 @@ const Models = obj({
 });
 
 const Command = str({ min: 1, max: 4_000 });
-const FIELDS = {
+const SETTINGS_FIELDS = {
 	/** The repository on this device. */
 	folder: str({ max: 4_096 }),
-	/** `main`: tasks land on `target`. `feature`: on a feature branch the plugin makes from `base`. */
+	/**
+	 * `main`: all tasks land on the one branch `target`, whatever its name. `feature`: each lands on the branch of its
+	 * feature, which the plugin makes from `base`.
+	 */
 	mode: oneOf("main", "feature"),
 	target: str({ min: 1, max: 200 }),
 	base: str({ min: 1, max: 200 }),
-	/** What a feature branch is called; `{name}` is what Main gives. */
+	/** The pattern for the names of feature branches: `{name}` becomes the name Main gives the feature. */
 	pattern: str({ min: 1, max: 200 }),
-	/** Where features start from and are pushed to; without it in the repository, everything is local. */
+	/**
+	 * The remote that features start from and are pushed to. When the repository has no such remote, everything stays
+	 * local.
+	 */
 	remote: str({ max: 200 }),
-	/** Run in each new worktree; `$TEAM_REPO` is `folder`. */
+	/** Commands that run in each new worktree. They find `folder` in `$TEAM_REPO`. */
 	setup: arr(Command, { max: 20 }),
-	/** Must pass on the merged result. */
+	/** Commands that must succeed on the task merged with its target. */
 	checks: arr(Command, { max: 20 }),
-	models: Models,
+	models: ModelsByRole,
 };
-export const Settings = obj(FIELDS);
+export const Settings = obj(SETTINGS_FIELDS);
 export type Settings = Static<typeof Settings>;
 export const SettingsChange = obj({
-	folder: opt(FIELDS.folder),
-	mode: opt(FIELDS.mode),
-	target: opt(FIELDS.target),
-	base: opt(FIELDS.base),
-	pattern: opt(FIELDS.pattern),
-	remote: opt(FIELDS.remote),
-	setup: opt(FIELDS.setup),
-	checks: opt(FIELDS.checks),
-	/** Only the roles named change; the others stay. */
-	models: opt(Models),
+	folder: opt(SETTINGS_FIELDS.folder),
+	mode: opt(SETTINGS_FIELDS.mode),
+	target: opt(SETTINGS_FIELDS.target),
+	base: opt(SETTINGS_FIELDS.base),
+	pattern: opt(SETTINGS_FIELDS.pattern),
+	remote: opt(SETTINGS_FIELDS.remote),
+	setup: opt(SETTINGS_FIELDS.setup),
+	checks: opt(SETTINGS_FIELDS.checks),
+	/** Only the models of the roles named change. */
+	models: opt(ModelsByRole),
 });
 export type SettingsChange = Static<typeof SettingsChange>;
 
-export const DEFAULTS: Settings = {
+export const DEFAULT_SETTINGS: Settings = {
 	folder: "",
 	mode: "main",
 	target: "main",
@@ -91,8 +103,10 @@ export const DEFAULTS: Settings = {
 };
 
 /**
- * `starting`: its worktree and session are made. `working`: its coordinator has the next step. `queued`, `checking`: the
- * lander's. `asking`: it passed, and a person is asked. `approved`: about to land. `landed`, `closed`, `failed`: over.
+ * `starting`: its worktree and its session are being made. `working`: it is its coordinator's turn. `queued`,
+ * `checking`: it is the lander's turn. `asking`: the checks passed and a person is asked. `approved`: they said yes,
+ * and the target is about to be moved. The last three are final: `landed`, `closed` (ended without a landing) and
+ * `failed` (it could not start).
  */
 export const TaskState = oneOf(
 	"starting",
@@ -106,25 +120,26 @@ export const TaskState = oneOf(
 	"failed",
 );
 export type TaskState = Static<typeof TaskState>;
-export const OVER: readonly TaskState[] = ["landed", "closed", "failed"];
+/** The states a task never leaves again. */
+export const FINAL_STATES: readonly TaskState[] = ["landed", "closed", "failed"];
 
-/** A task as everyone who sees the team gets it. */
+/** A task as people and agents get to see it. The server keeps more of it (`TASK_COLUMNS` in `store/tables.ts`). */
 export const Task = obj({
 	task: TaskId,
 	title: str(),
 	state: TaskState,
 	/** Its coordinator's session; empty before there is one. */
 	session: str(),
-	/** The git branch it lands on, and its own. */
+	/** The branch it lands on (its target), and the branch its coordinator works on. */
 	target: str(),
 	gitBranch: str(),
-	/** What the lander does now, why its coordinator stopped or why it failed. */
+	/** A few words on its state, such as what the lander is doing now, why it came back, or why it failed. */
 	detail: str(),
-	/** Its coordinator ended its turn with nothing under way. */
+	/** Why its coordinator stopped, while it stands still with nothing under way; else empty. */
 	stopped: str(),
-	/** The commit on the target, once landed. */
+	/** Its commit on the target once it has landed; else empty. */
 	landed: str(),
-	/** Another task it waits for. */
+	/** The id of the task it waits for; else empty. */
 	waitsFor: str(),
 	startedAt: EpochMs,
 	changedAt: EpochMs,
@@ -133,14 +148,16 @@ export type Task = Static<typeof Task>;
 
 export const MemoryKind = oneOf("decision", "fact", "lesson");
 export type MemoryKind = Static<typeof MemoryKind>;
-const LINE = { slug: str(), kind: MemoryKind, line: str(), updated: EpochMs };
-export const MemoryLine = obj(LINE);
+const MEMORY_LINE_FIELDS = { slug: str(), kind: MemoryKind, line: str(), updated: EpochMs };
+/** A memory without its text: this is all that lists carry, as every agent and page holds them. */
+export const MemoryLine = obj(MEMORY_LINE_FIELDS);
 export type MemoryLine = Static<typeof MemoryLine>;
-export const Memory = obj({ ...LINE, body: str() });
+export const Memory = obj({ ...MEMORY_LINE_FIELDS, body: str() });
 export type Memory = Static<typeof Memory>;
 
-/** The most memories a project keeps. */
+/** The most memories a project can have. */
 export const MEMORY_LIMIT = 150;
+/** One change of the memory. */
 export const MemoryOp = obj({
 	op: oneOf("add", "update", "delete"),
 	slug: str({ min: 1, max: 48 }),
@@ -150,6 +167,7 @@ export const MemoryOp = obj({
 });
 export type MemoryOp = Static<typeof MemoryOp>;
 
+/** One thing a reviewer found. P0 is the gravest and P3 the least; P0 and P1 stop a landing. */
 export const Finding = obj({
 	file: str({ max: 1_000 }),
 	line: int({ min: 0 }),
@@ -158,8 +176,11 @@ export const Finding = obj({
 });
 export type Finding = Static<typeof Finding>;
 
-/** What the session holding the team is in it. */
-export const Mine = union([
+/**
+ * What a session is in the team: its Main, the coordinator of a task, or nothing (`none`), like any other session of
+ * the project. `landsOn` says how its task lands, as `mode` does.
+ */
+export const SessionRole = union([
 	obj({ kind: oneOf("none", "main") }),
 	obj({
 		kind: oneOf("coordinator"),
@@ -170,38 +191,48 @@ export const Mine = union([
 		landsOn: oneOf("main", "feature"),
 	}),
 ]);
-export type Mine = Static<typeof Mine>;
+export type SessionRole = Static<typeof SessionRole>;
 
-export const START = {
+export const START_ARGS = {
 	title: str({ min: 1, max: 60 }),
 	prompt: str({ min: 1, max: 100_000 }),
-	/** In feature mode, the feature it belongs to. */
+	/** The feature it belongs to, where tasks land on feature branches. */
 	feature: opt(str({ min: 1, max: 80 })),
 };
 export const SubmitArgs = obj({
-	/** The commit message on the target. */
+	/** The message of the commit on the target. */
 	message: str({ min: 1, max: 4_000 }),
-	/** What the person reads before they say yes. */
+	/** What the person reads before they decide. */
 	summary: str({ min: 1, max: 6_000 }),
-	/** What only Main should know; empty: nothing. */
+	/** What only Main should know. Left out: nothing. */
 	note: opt(str({ max: 6_000 })),
 });
-export const MrArgs = obj({
+export const MergeRequestArgs = obj({
 	feature: str({ min: 1, max: 200 }),
 	title: str({ min: 1, max: 200 }),
 	description: str({ max: 20_000 }),
 });
 
-/** What an agent's call answers, in words. */
-const Said = obj({ said: str() });
+/** The answer to an agent's call, as text for it to read. */
+const TextAnswer = obj({ said: str() });
 
-/** What an agent was told as a run of its starts: the state of things, the memory's lines that changed, the slugs deleted. */
+/**
+ * A note: what an agent is told at the start of a run because it is new. `now` is the overview for Main, `changed` the
+ * memory's lines that are new or different, `gone` the names of those deleted.
+ */
 export type Note = { readonly now: string; readonly changed: string[]; readonly gone: string[] };
-/** For the model alone: the chat draws nothing for it (`NoNote`). */
+/**
+ * How a note is kept in the conversation. It is for the model alone: the chat draws nothing for it (`HiddenNote` in
+ * `web.tsx`).
+ */
 export const NoteEntry = teamPlugin.entry<Note>("note");
 
 export const TeamView = teamPlugin.view("team");
 
+/**
+ * The team as a kind of thing in Pi Roam: what can be read of it (`state`), what can be called (`methods`), and who may
+ * do which (`ticks`, Pi Roam's word for rights that are given one by one). `server.ts` implements it.
+ */
 export const TeamKind = teamPlugin.thing("team", {
 	version: 1,
 	make: { atLeast: editor, for: "people" },
@@ -211,26 +242,28 @@ export const TeamKind = teamPlugin.thing("team", {
 		settings: Settings,
 		tasks: listOf(Task),
 		memory: arr(MemoryLine),
-		mine: Mine,
+		/** What the session that asks is in the team. */
+		mine: SessionRole,
 	},
 	methods: {
-		/** Main's session, made where there is none. */
+		/** Answers Main's session, and makes it first when there is none. */
 		open: method(obj({}), obj({ session: SessionId })),
 		change: method(obj({ change: SettingsChange }), Settings),
 		readMemories: method(obj({ slugs: arr(str(), { max: 150 }) }), arr(Memory)),
 		forget: method(obj({ slug: str() }), nul()),
-		/** Ends a task that won't land. What isn't on its target stays: in its worktree, or on its git branch. */
+		/** Ends a task that won't land. Work that isn't on the target stays, in its worktree or on its git branch. */
 		close: method(obj({ task: TaskId }), nul()),
-		// For the team's own agents; the server looks up which of them asks.
-		remember: method(obj({ ops: arr(MemoryOp, { min: 1, max: 50 }) }), Said),
+		// From here on for the team's own agents. The server knows which of them calls, and refuses what isn't theirs to
+		// do (`tasks/caller.ts`).
+		remember: method(obj({ ops: arr(MemoryOp, { min: 1, max: 50 }) }), TextAnswer),
 		configure: method(obj({ change: SettingsChange }), Settings),
-		now: method(obj({}), Said),
-		start: method(obj({ ...START, call: str() }), obj({ task: TaskId, target: str() })),
-		waitFor: method(obj({ task: opt(TaskId), other: TaskId }), Said),
-		conclude: method(obj({ task: opt(TaskId), note: str({ min: 1, max: 10_000 }) }), Said),
-		submit: method(SubmitArgs, Said),
-		verdict: method(obj({ commit: str({ min: 4, max: 64 }), findings: arr(Finding, { max: 100 }) }), Said),
-		proposeMr: method(MrArgs, Said),
+		now: method(obj({}), TextAnswer),
+		start: method(obj({ ...START_ARGS, call: str() }), obj({ task: TaskId, target: str() })),
+		waitFor: method(obj({ task: opt(TaskId), other: TaskId }), TextAnswer),
+		conclude: method(obj({ task: opt(TaskId), note: str({ min: 1, max: 10_000 }) }), TextAnswer),
+		submit: method(SubmitArgs, TextAnswer),
+		verdict: method(obj({ commit: str({ min: 4, max: 64 }), findings: arr(Finding, { max: 100 }) }), TextAnswer),
+		proposeMr: method(MergeRequestArgs, TextAnswer),
 	},
 	ticks: {
 		read: {
@@ -268,7 +301,7 @@ export const TeamKind = teamPlugin.thing("team", {
 export type TeamId = IdOf<typeof TeamKind>;
 export const TeamId = str<TeamId>();
 
-/** Every team anywhere below a workspace the person is present in: the sidebar asks each whose sessions are its own. */
+/** All teams the person can see. The sidebar asks each which sessions are its own. */
 export const AllTeams = teamPlugin.selection("all", {
 	kinds: [TeamKind],
 	depth: "below",

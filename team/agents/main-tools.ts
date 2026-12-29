@@ -1,16 +1,16 @@
-// The tools only Main has: writing the memory, starting a task, setting how work lands, proposing a feature's merge
-// request. Its `compact` is in `compact.ts`.
+// The tools that only Main has: writing the memory, starting a task, setting how work lands, proposing a feature's
+// merge request. Its tool `compact` is in `compact.ts`. The descriptions are for the model.
 
 import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { answered, defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { MemoryOp, Settings, SettingsChange, START, TaskId, type TeamId } from "../contract.ts";
+import { MemoryOp, Settings, SettingsChange, START_ARGS, TaskId, type TeamId } from "../contract.ts";
 import { MEMORY_RULES } from "../memory-text.ts";
-import { tool } from "./prompts.ts";
-import { SAID, said, work } from "./shared-tools.ts";
+import { toolName } from "./prompts.ts";
+import { callTeam, TEXT_ANSWER, textAnswer } from "./shared-tools.ts";
 
-export function remember(team: TeamId) {
+export function rememberTool(team: TeamId) {
 	return defineTool({
-		name: tool("remember"),
+		name: toolName("remember"),
 		direct: true,
 		scope: "main",
 		description:
@@ -20,21 +20,22 @@ export function remember(team: TeamId) {
 			`reads the project's sessions can read it: no secrets. Limits: ${MEMORY_RULES}. add needs kind, line and body; update ` +
 			"changes the fields given; delete needs the slug alone.",
 		parameters: obj({ ops: arr(MemoryOp, { min: 1, max: 50 }) }),
-		structuredOutputSchema: SAID,
-		execute: async (args, _api, context) => said(await work(team, context, (ref, ctx) => ref.remember(args, ctx))),
+		structuredOutputSchema: TEXT_ANSWER,
+		execute: async (args, _api, context) =>
+			textAnswer(await callTeam(team, context, (server, ctx) => server.remember(args, ctx))),
 	});
 }
 
-export function start(team: TeamId) {
+export function startTool(team: TeamId) {
 	return defineTool({
-		name: tool("start"),
+		name: toolName("start"),
 		scope: "main",
 		description:
 			"Starts a task: a coordinator in a new session and a git worktree of its own does `prompt`, and nothing else is known " +
 			"to it. Answers `{ task, target }` at once; a message wakes you when it landed, stopped or was concluded.",
 		parameters: obj({
-			title: described(START.title, "What will be different, in a few plain words: people know the task by it"),
-			prompt: described(START.prompt, "The whole brief, Markdown"),
+			title: described(START_ARGS.title, "What will be different, in a few plain words: people know the task by it"),
+			prompt: described(START_ARGS.prompt, "The whole brief, Markdown"),
 			feature: opt(
 				described(
 					str({ min: 1, max: 80 }),
@@ -43,16 +44,19 @@ export function start(team: TeamId) {
 			),
 		}),
 		structuredOutputSchema: obj({ task: TaskId, target: str() }),
-		// The same call again answers the task it started.
+		// Safe to run again after a restart: the server knows the call by its id and answers with the task it has started
+		// already.
 		replay: "safe",
 		execute: async (args, api, context) =>
-			answered(await work(team, context, (ref, ctx) => ref.start({ ...args, call: `${api.taskId}` }, ctx))),
+			answered(
+				await callTeam(team, context, (server, ctx) => server.start({ ...args, call: `${api.taskId}` }, ctx)),
+			),
 	});
 }
 
-export function configure(team: TeamId) {
+export function configureTool(team: TeamId) {
 	return defineTool({
-		name: tool("configure"),
+		name: toolName("configure"),
 		scope: "main",
 		description:
 			"Reads how this project's tasks land and which model each part of the team runs on, and changes what you give; the " +
@@ -63,13 +67,13 @@ export function configure(team: TeamId) {
 		parameters: obj({ change: opt(SettingsChange) }),
 		structuredOutputSchema: Settings,
 		execute: async ({ change }, _api, context) =>
-			answered(await work(team, context, (ref, ctx) => ref.configure({ change: change ?? {} }, ctx))),
+			answered(await callTeam(team, context, (server, ctx) => server.configure({ change: change ?? {} }, ctx))),
 	});
 }
 
-export function proposeMr(team: TeamId) {
+export function proposeMergeRequestTool(team: TeamId) {
 	return defineTool({
-		name: tool("propose_mr"),
+		name: toolName("propose_mr"),
 		scope: "main",
 		description:
 			"In feature mode, once all of a feature landed on its branch: asks a person here whether to push it and open its merge " +
@@ -82,7 +86,8 @@ export function proposeMr(team: TeamId) {
 				"Its description, Markdown: what changes and why, how it was checked",
 			),
 		}),
-		structuredOutputSchema: SAID,
-		execute: async (args, _api, context) => said(await work(team, context, (ref, ctx) => ref.proposeMr(args, ctx))),
+		structuredOutputSchema: TEXT_ANSWER,
+		execute: async (args, _api, context) =>
+			textAnswer(await callTeam(team, context, (server, ctx) => server.proposeMr(args, ctx))),
 	});
 }

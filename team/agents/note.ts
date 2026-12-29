@@ -1,6 +1,9 @@
-// After `note.ts` of Ultimate's core (MIT, https://github.com/HazAT/ultimate). The note an agent gets as a run of its starts. A system prompt section that changes makes many providers read the whole
-// conversation anew, so what changes often is told in the conversation instead: as an entry that changes only how the
-// model reads the run's first input, which nothing has read yet. All before it stays as it is, and so does its cache.
+// The note an agent gets at the start of a run, about what is new since it was last told: changes of the memory and,
+// for Main, how the project stands. After `note.ts` of Ultimate's core (MIT, https://github.com/HazAT/ultimate).
+// Why not in the instructions: when these change, many providers read the whole conversation again, which takes time
+// and money. So the note goes in front of the message the run starts with. The model hasn't read that yet, and
+// everything before it stays as it is.
+
 import { type Context, reportError } from "@earendil-works/pi-roam/v1";
 import {
 	AssistantEntry,
@@ -12,11 +15,11 @@ import {
 } from "@earendil-works/pi-roam/v1/worker";
 import { type Note, NoteEntry } from "../contract.ts";
 
-/** The memory index as the model knows it, by slug. */
-type Index = ReadonlyMap<string, string>;
+/** The memory's lines, by slug. */
+type MemoryIndex = ReadonlyMap<string, string>;
 
-/** The lines of a memory section's `text`, each an `indexLine`. */
-export function indexIn(text: string): Map<string, string> {
+/** The memory's lines in a text of the instructions or of a note: those written by `indexLine`. */
+export function indexFrom(text: string): Map<string, string> {
 	const lines = new Map<string, string>();
 	for (const line of text.split("\n")) {
 		const [, slug] = /^- ([a-z0-9-]+) \[/.exec(line) ?? [];
@@ -25,22 +28,31 @@ export function indexIn(text: string): Map<string, string> {
 	return lines;
 }
 
-/** What the model knows: the section's `index` with the changes it was told since, and the state it was told last. */
-function toldIn(view: ContextView, index: Index): { readonly index: Map<string, string>; readonly now: string } {
+/**
+ * What the model knows by now: the index in its instructions, with the changes from all notes since, and the overview
+ * it was told last.
+ */
+function knownToModel(
+	view: ContextView,
+	index: MemoryIndex,
+): { readonly index: Map<string, string>; readonly now: string } {
 	const known = new Map(index);
 	let now = "";
 	for (const entry of view.entries) {
 		if (!NoteEntry.is(entry)) continue;
 		const note = entry.data as Note;
-		for (const [slug, line] of indexIn(note.changed.map((each) => `- ${each}`).join("\n"))) known.set(slug, line);
+		for (const [slug, line] of indexFrom(note.changed.map((each) => `- ${each}`).join("\n"))) known.set(slug, line);
 		for (const slug of note.gone) known.delete(slug);
 		now = note.now || now;
 	}
 	return { index: known, now };
 }
 
-/** The input the run under way starts with, while no request of the run was answered and it has no note. */
-async function startOf(
+/**
+ * The message that the present run starts with, but only while the model hasn't read it: nothing in the run is answered
+ * yet, and it has no note.
+ */
+async function unreadInput(
 	{ entries }: ContextView,
 	{ id }: Conversation,
 	read: DocumentReader,
@@ -54,42 +66,52 @@ async function startOf(
 }
 
 /**
- * Tells `conversation`, where a run starts, what changed since it was told: of the memory, whose section says `shown`
- * and whose index is `index` now, and of the state `now` answers (for Main).
+ * Places a note in the conversation when a run starts and something is new. `sectionIndex` is the memory as the
+ * instructions have it, `currentIndex` as it is now, and `readOverview` reads how the project stands.
  */
 export async function placeNote(
 	conversation: Conversation,
 	view: ContextView,
-	{ shown, index, now }: { readonly shown: Index; readonly index: Index; readonly now?: () => Promise<string> },
+	{
+		sectionIndex,
+		currentIndex,
+		readOverview,
+	}: {
+		readonly sectionIndex: MemoryIndex;
+		readonly currentIndex: MemoryIndex;
+		readonly readOverview?: () => Promise<string>;
+	},
 	read: DocumentReader,
 	context: Context,
 ): Promise<void> {
-	const start = await startOf(view, conversation, read, context);
-	if (start?.model === undefined) return;
-	const known = toldIn(view, shown);
-	const state = await now?.().catch((error) => {
+	const input = await unreadInput(view, conversation, read, context);
+	if (input?.model === undefined) return;
+	const modelKnows = knownToModel(view, sectionIndex);
+	const overview = await readOverview?.().catch((error) => {
 		context.abortSignal?.throwIfAborted();
+		// Without the overview the run goes on all the same.
 		reportError("team: how things stand; not told in this run", error, context);
 		return undefined;
 	});
 	const note: Note = {
-		now: state === undefined || state === known.now ? "" : state,
-		changed: [...index].filter(([slug, line]) => known.index.get(slug) !== line).map(([, line]) => line),
-		gone: [...known.index.keys()].filter((slug) => !index.has(slug)),
+		now: overview === undefined || overview === modelKnows.now ? "" : overview,
+		changed: [...currentIndex].filter(([slug, line]) => modelKnows.index.get(slug) !== line).map(([, line]) => line),
+		gone: [...modelKnows.index.keys()].filter((slug) => !currentIndex.has(slug)),
 	};
 	if (note.now === "" && note.changed.length === 0 && note.gone.length === 0) return;
-	const { timestamp } = start.model[0]!;
-	const told = { role: "user" as const, content: noteText(note), timestamp };
-	const messages = [told, ...start.model];
-	const edits = [{ target: start.id, action: "replace" as const, messages }];
-	// An entry without `model` that has edits breaks Pi Roam's feed: it sends the page `model: undefined`.
+	const { timestamp } = input.model[0]!;
+	const noteMessage = { role: "user" as const, content: noteText(note), timestamp };
+	const messages = [noteMessage, ...input.model];
+	const edits = [{ target: input.id, action: "replace" as const, messages }];
+	// `model: []` looks needless and isn't: Pi Roam sends an entry that has edits but no `model` to the page as `model:
+	// undefined`, which breaks the chat there.
 	await conversation.commit(
 		(tx) => tx.appendEntry(NoteEntry, conversation.id, { data: note, model: [], edits }),
 		context,
 	);
 }
 
-/** What the model reads (English: prompts are never translated). */
+/** The note as the model reads it. It is English, as everything agents read, and never translated. */
 function noteText({ now, changed, gone }: Note): string {
 	const memory = [
 		...changed.map((line) => `- ${line}`),
