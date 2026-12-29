@@ -45,6 +45,7 @@ Other sessions           ›
 - **A fold hides nothing that wants you.** At its end you see that something in it failed, and an amber number for
   questions; else, at a group, that a session in it is unread or works. In Other sessions only the sessions count, not
   their subagents' failures. The session or subagent you are in always shows.
+- **On the [projects](../projects/) dashboard** a press on the project's name opens Main.
 - **It is only a view.** Nothing moves: links, rights, menus, pins and the order are Pi's own. What you fold stays so on
   this device.
 

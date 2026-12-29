@@ -91,7 +91,7 @@ export function Rail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) 
 }
 
 /** Every team the person may read; the project of any other keeps Pi Roam's own list. */
-function useTeams(): Teams {
+export function useTeams(): Teams {
 	const list = useWhole(useSelection(AllTeams, { workspace: PI_WORKSPACE, screen: "pi.page" }));
 	const rows = list.kind === "ready" ? list.rows : undefined;
 	const asked = useMemo(

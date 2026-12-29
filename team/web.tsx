@@ -1,15 +1,16 @@
-// The team on the page: its view (tasks, memory, how work lands), the forms of its two questions, and the sidebar's group
-// of the project's other sessions (`rail.tsx`).
+// The team on the page: its view (tasks, memory, how work lands), the forms of its two questions, the sidebar's group of
+// the project's other sessions (`rail.tsx`), and each Main named for the projects dashboard (`mains.tsx`).
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { GroupIcon, Recommended, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { GroupIcon, pageHold, Recommended, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { RailRowView, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
 import { askingRail } from "../projects/asking.tsx";
 import { useWaiting } from "../projects/waiting.ts";
 import { wrapPart } from "../projects/wrap.tsx";
 import { NoteEntry, TeamKind, TeamView } from "./contract.ts";
+import { MainsHold } from "./mains.tsx";
 import { messages } from "./messages.ts";
 import { teamPlugin } from "./plugin.ts";
 import { LandForm, MrForm } from "./questions.tsx";
@@ -39,6 +40,7 @@ export default defineFacet((host, self) => {
 	wrapPart(host, teamPlugin.id("asking"), RailView, askingRail(useWaiting));
 	wrapPart(host, teamPlugin.id("rail"), RailView, Rail);
 	wrapPart(host, teamPlugin.id("row"), RailRowView, Row);
+	pageHold(self, MainsHold);
 	entryRenderer(self, NoteEntry, NoNote);
 	self.contribute(Translations, messages.translations);
 });

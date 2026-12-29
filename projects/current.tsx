@@ -109,8 +109,9 @@ function useFollowPage(): void {
 }
 
 /**
- * What going to a project opens: the session the person was last on right in it, while it is still there, else the
- * project's own start. Pi itself is the place of the sessions of no project, whose visits are under All (`visited`).
+ * What a pick of a project opens: the session the person was last on right in it, while it is still there, else the
+ * project's own start. Also where a main session is named (`mains.ts`): a pick leads back to where one was. Pi itself is
+ * the place of the sessions of no project, whose visits are under All (`visited`).
  */
 export function useStartOf(): (project: WorkspaceId, visited?: string) => WorkspaceId {
 	const visits = useVisits();

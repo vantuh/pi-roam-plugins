@@ -11,6 +11,7 @@ import {
 	type Target,
 	useLinks,
 	useMessages,
+	usePageSlot,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { reasonOf, SessionMark, type SessionStatus, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
@@ -19,6 +20,7 @@ import { WaitingNumber } from "./asking.tsx";
 import { ALL, usePicked, useStartOf } from "./current.tsx";
 import styles from "./dashboard.module.css";
 import { useLists } from "./lists.ts";
+import { MainSession } from "./mains.ts";
 import { messages } from "./messages.ts";
 import { keptLayout, type Layout, type Overview, overviewOf, type Place, restOf, type Session } from "./overview.ts";
 import { Tile } from "./project-row.tsx";
@@ -185,8 +187,8 @@ function Card({ place, sessions }: { readonly place: Place; readonly sessions: r
 }
 
 /**
- * A project, opened as by a pick in the sidebar's list, the sidebar with it. Its sign says what none of its sessions'
- * rows (`shown`) does.
+ * A project, the sidebar with it: its main session where one is named (`mains.ts`) and right in it, else what a pick in
+ * the sidebar's list opens. Its sign says what none of its sessions' rows (`shown`) does.
  */
 function PlaceLink({
 	place,
@@ -202,14 +204,18 @@ function PlaceLink({
 	const startOf = useStartOf();
 	const [, pick] = usePicked();
 	const { id, path, at } = place;
+	const main = usePageSlot(MainSession, id)[0] as WorkspaceId | null;
+	const listed = useLists().sessions;
 	const known = place.name !== undefined;
 	const name = place.name ?? t("global");
 	const visited = known ? id : ALL;
+	// One archived or not shown to the person isn't listed.
+	const opens = main !== null && listed?.get(main) === id ? main : startOf(id, visited);
 	return (
 		<a
 			className={styles.place}
 			data-vantuh-place={id}
-			href={links.href({ kind: "workspace", workspace: startOf(id, visited) }, IN_CODING)}
+			href={links.href({ kind: "workspace", workspace: opens }, IN_CODING)}
 			onClick={() => pick(visited)}
 		>
 			{known ? (

@@ -79,8 +79,11 @@ an arrow at a row's end onto its menu buttons. It repeats that rail's sizes (`.e
 - The cards fill the columns by the grid's own placing: each takes the column free first, so the order of the page is the
   order on the screen, and unfolding one never moves it to another column, as CSS columns would. A card spans its height
   in 0.25rem rows, counted in `dashboard.tsx`: change a row's height there and in the stylesheet together.
-- A project's link opens what a pick in the switcher does (`useStartOf`) and picks the project; a session's only opens it,
-  so All projects stays.
+- A project's link opens its main session where one is named (`mains.ts`) and listed right in the project, else what a
+  pick in the switcher does (`useStartOf`), and picks the project; a session's only opens it, so All projects stays. The
+  switcher and its command never read `mains.ts`: a pick there leads back to where one was.
+- `mains.ts` is a page slot by project that another plugin fills through a declaration of its own copy of the file
+  (`../team/mains.tsx`), so nothing here imports from `../team`. It isn't stored: with that plugin off nothing is named.
 - Where Pi opens with the dashboard, anything below it but Pi itself (a session in Global, a thing) is handed to Coding
   in place, so it never shows the dashboard.
 - The app `vantuh.projects.dashboard`. Home shows its tile beside the other plugins'.

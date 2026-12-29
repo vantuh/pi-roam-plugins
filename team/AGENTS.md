@@ -16,6 +16,7 @@ What it does for people is in `README.md`.
 | `note.ts`, `compact.ts` | `<now>` and changes of the memory before a run's first input; Main's own compaction |
 | `screen.tsx`, `questions.tsx` | The Team page and the two questions |
 | `rail.tsx`, `tree.ts` | The tree in the sidebar: which row stands where, the groups that fold |
+| `mains.tsx` | Names each Main for the projects dashboard, by `../projects/mains.ts` |
 | `members.tsx` | Its rows: Main's and the coordinators' icon, arrow and marks; the subagents and how one opens |
 
 ## Rules
@@ -50,9 +51,10 @@ What it does for people is in `README.md`.
   copy of the rail's own object, kept while that one is, so Pinned draws the same session as ever. Whose session it is
   comes from the team's `main` and `tasks`; a team that can't be read leaves the list as Pi Roam's.
 - **A row that can't be drawn must not hide those below it:** then `Broken` gives the whole rail Pi Roam's own model back.
-- **What is held for the sidebar:** each team's `main` and `tasks`; the Inbox once; and the `subagents` list of Main, of
-  every coordinator at work and of every finished one that isn't archived, folded or not, as a fold says that one inside
-  failed. Never those of "Other sessions": their own status says enough. The server reads these lists, no session wakes.
+- **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `mains.tsx` shares that hold and keeps it
+  for the page's life); the Inbox once; and the `subagents` list of Main, of every coordinator at work and of every
+  finished one that isn't archived, folded or not, as a fold says that one inside failed. Never those of "Other sessions":
+  their own status says enough. The server reads these lists, no session wakes.
 - **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`, and counts its subagents'
   questions too. `rail.tsx` and `members.tsx` draw only a folded group's and a subagent's.
 - **A row's end** is laid out by `../projects/row-end.module.css`, never by a rule of its own, or it leaves the column of

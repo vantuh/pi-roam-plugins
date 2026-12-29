@@ -1,20 +1,23 @@
 // The dashboard in a browser: a press on a session, on a project and on "+N more", what changes while it is open and what
-// then stays under a hand, a quiet day, a phone, and Escape.
+// then stays under a hand, a project's Main (`../../team`), a quiet day, a phone, and Escape.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
+import { cp } from "node:fs/promises";
+import { join } from "node:path";
 import { after, afterEach, it } from "node:test";
 import {
 	BACKGROUND_CONTEXT as context,
 	type EpochMs,
 	type KindName,
+	type PluginName,
 	Question,
 	sessionOf,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { setRowFacts, Things } from "@earendil-works/pi-roam/v1/server";
+import { makeThing, ServerRuntime, setRowFacts, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	agentAsks,
@@ -28,6 +31,7 @@ import {
 	thingsStore,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
+import { TeamKind } from "../../team/contract.ts";
 import { ProjectsApp } from "../plugin.ts";
 import { repositoryOf } from "./repository.ts";
 
@@ -205,6 +209,94 @@ for (const on of [["projects"], ["projects", "team", "theme"]])
 		await sidebar(id("roam"));
 		assert.deepEqual(p.browser.errors, []);
 	});
+
+/** Gives project `name` a team, whose Main is then known as `<name>'s Main`. */
+async function team(name: string): Promise<void> {
+	const workspace = id(name);
+	const by = { kind: "person", person: p.as.person } as const;
+	const { session } = await p.server.host.root(
+		async (ctx) => {
+			const all = await ctx.get(Things, {});
+			const { thing } = await makeThing(all, TeamKind, { workspace, name: "Team", input: {}, by }, ctx);
+			return (await ctx.get(TeamKind.contract, { workspace, thing })).open!({}, ctx);
+		},
+		context,
+		{ principal: p.as },
+	);
+	made.set(`${name}'s Main`, session);
+}
+
+const switchTeam = async (on: boolean) => {
+	const { plugins } = (await p.server.host.registry(ServerRuntime, context)).value;
+	const request = { plugins: ["vantuh.team" as PluginName], on };
+	const answer = await plugins.change({ kind: "switch", request }, context);
+	assert.equal(answer.kind, "delivered", JSON.stringify(answer));
+};
+
+/** Until the dashboard's link to project `name` has the address of `session`. */
+const leads = (name: string, session: string) =>
+	p.browser.wait(`document.querySelector('${place(name)}')?.pathname.endsWith("/${id(session)}")`);
+
+it("opens a project's Main where it has a team", { skip: BROWSER_SKIP, timeout: 90_000 }, async () => {
+	// As an owner has it, to be switched off: a plugin under test can't be.
+	await open();
+	const repository = await repositoryOf(["team"], ["projects", "panes-as-tabs"]);
+	repositories.set("team alone", repository);
+	await cp(repository.root, join(p.server.userRoot, "team"), { recursive: true });
+	await p.server.apply(context);
+	await switchTeam(true);
+	// One holds others, the other is among them; what is below the first has none.
+	for (const name of ["personal", "trader"]) await team(name);
+	for (const name of ["Night run", "One", "Cart"]) {
+		await p.open(`/at/w/${id(name)}?app=${CodingApp}`);
+		await p.browser.wait(`(localStorage.getItem(Object.keys(localStorage)
+			.find((key) => key.includes("vantuh.projects.visited"))) ?? "").includes("${id(name)}")`);
+	}
+	const press = async (name: string, session: string, card: boolean) => {
+		await dashboard();
+		await leads(name, session);
+		assert.equal(
+			await p.browser.evaluate(`document.querySelector('${place(name)}').closest("[data-vantuh-card]") !== null`),
+			card,
+		);
+		await p.browser.click(place(name));
+		await at(session);
+		await sidebar(id(name));
+	};
+	await press("trader", "trader's Main", false);
+	await press("personal", "personal's Main", false);
+	await press("roam", "One", false);
+	await press("shop", "Cart", false);
+
+	// The switcher leads back to where one was. Then the same from a card.
+	await p.open(`/at/w/${id("Night run")}?app=${CodingApp}`);
+	await sidebar(id("trader"));
+	await p.open(`/at/w/${id("Cart")}?app=${CodingApp}`);
+	await sidebar(id("shop"));
+	await p.browser.click("[data-vantuh-project]");
+	await p.browser.click(`[data-vantuh-choice="${id("trader")}"]`);
+	await at("Night run");
+	await facts("Night run", "working");
+	await facts("One", "working");
+	await press("trader", "trader's Main", true);
+	await press("roam", "One", true);
+
+	// Without the plugin, and with Main in the archive, as ever. The page is open all the while.
+	await p.open(`/at/w/${id("Night run")}?app=${CodingApp}`);
+	await sidebar(id("trader"));
+	await dashboard();
+	await leads("trader", "trader's Main");
+	await switchTeam(false);
+	await leads("trader", "Night run");
+	await switchTeam(true);
+	await leads("trader", "trader's Main");
+	const main = { workspace: id("trader's Main"), parent: id("trader") };
+	await things.setArchived({ ...main, archived: true }, context);
+	await leads("trader", "Night run");
+	await p.browser.click(place("trader"));
+	await at("Night run");
+	assert.deepEqual(p.browser.errors, []);
+});
 
 it("follows what goes on, and moves nothing under a hand", { skip: BROWSER_SKIP }, async () => {
 	await open();

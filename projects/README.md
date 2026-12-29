@@ -65,7 +65,9 @@ for you, failed, works or has an answer you haven't read, in that order, with th
 more** unfolds the rest. The other projects stand below under **Quiet**, the one last active first; beside a name stands
 its path, as `work / OPD`. The line at the top counts the signs on the whole page.
 
-Press a session to open it, or a project's name to go to the project as from the sidebar's list. **Escape** goes back.
+Press a session to open it, or a project's name to go to the project: to its **Main** where it has a
+[Team](../team/), else as from the sidebar's list. That list always leads back to the session you were last on. **Escape**
+goes back.
 
 The page follows what happens. While your pointer moves on it, for some seconds after, or while you go through it with
 the keyboard, everything keeps its place: the signs change, and a session that has no row yet shows its sign beside its
