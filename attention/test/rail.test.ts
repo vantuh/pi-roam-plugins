@@ -59,7 +59,7 @@ const inOrder = (...wanted: string[]) =>
 
 if (!BROWSER_SKIP) {
 	beforeEach(async () => {
-		repository = await repositoryOf("attention", "projects", "theme");
+		repository = await repositoryOf(["attention", "projects", "theme"]);
 		p = await openPage({ plugins: [repository.root], as: owner, viewport: DESKTOP, colorScheme: "dark" }, context);
 		const things = await thingsStore(p.server.host, context);
 		const by = { kind: "person", person: p.as.person } as const;

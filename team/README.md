@@ -13,11 +13,20 @@ give a team.
 
 ## Start
 
-1. **+ New → Team** in a project whose folder is a git repository. Main appears beside your other sessions.
+1. **+ New → Team** in a project whose folder is a git repository. Main appears in the sidebar.
 2. Open **Team** and set how work lands: the checks that must pass, and the commands that set up a new worktree
    (`$TEAM_REPO` is your repository's folder, so `cp -cR "$TEAM_REPO/node_modules" .` copies packages at once on a Mac). Or
    ask Main to work both out.
 3. Tell Main what you want done. "Remember: …" keeps a rule for good.
+
+## In the sidebar
+
+In a project with a team, Main stands first, then the coordinators' sessions. Every other session of the project is in
+**Other sessions** below them, a group you fold and unfold; it starts folded, and your choice is kept on this device.
+
+- **Folded, it hides nothing that wants you:** at its end stand an amber number for questions that wait for you, else a
+  mark for a session that failed, is unread or works. The session you are in always shows.
+- **It is only a view.** No session moves: links, rights, menus, pins and the order within the group are Pi's own.
 
 ## How work lands
 
@@ -53,8 +62,8 @@ Every role can have its own. Tell Main, "reviewers on Opus, high". Until then al
 
 ## Turning it off
 
-- **Nothing is lost.** Main and the coordinators become ordinary sessions. Tasks, memory and settings stay and go on once it
-  is on again. Worktrees stay in `~/.local/share/pi-team/`.
+- **Nothing is lost.** Main and the coordinators become ordinary sessions, and the sidebar is Pi's own list again. Tasks,
+  memory and settings stay and go on once it is on again. Worktrees stay in `~/.local/share/pi-team/`.
 - **To clear up first,** press **Close** at each open task: its coordinator stops and its worktree goes. Commits that didn't
   land stay on their `team/…` branch, and a worktree with changes that aren't committed is kept.
 - **Deleting the Team** deletes its memory and settings; Main's session stays.
@@ -67,8 +76,8 @@ Every role can have its own. Tell Main, "reviewers on Opus, high". Until then al
 - A finished task's chat can be read for two days, then it is archived. Archiving a coordinator's session yourself ends its
   task; what it committed stays.
 - Hooks of the repository run for the coordinators' own commits, not for the lander's.
-- Sessions on this device only. Coordinators show in the sidebar as ordinary sessions, and [finished](../finished/) and
-  [push](../push/) tell you of each of their runs.
+- Sessions on this device only. [finished](../finished/) and [push](../push/) tell you of each of the coordinators' runs.
+- Somebody invited to the project alone, not to all of Pi, sees its sessions in one list without the group.
 
 The way of working, and most of the agents' words, are [Ultimate](https://github.com/HazAT/ultimate/tree/roam)'s, cut to one
 plugin. New here: the review a landing depends on, one commit per task, the feature branches and the question before each

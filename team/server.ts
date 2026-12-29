@@ -17,7 +17,13 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { ServerRuntime, serveRequestTypes, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
+import {
+	ServerRuntime,
+	serveRequestTypes,
+	serveSelections,
+	thingServer,
+	WorkspaceKindOf,
+} from "@earendil-works/pi-roam/v1/server";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import {
@@ -34,7 +40,7 @@ import {
 	waitFor,
 } from "./calls.ts";
 import { close } from "./close.ts";
-import { DEFAULTS, type Mine, TeamKind } from "./contract.ts";
+import { AllTeams, DEFAULTS, type Mine, TeamKind } from "./contract.ts";
 import { serveEngine } from "./engine.ts";
 import { ensureMain } from "./main-session.ts";
 import { MEMORY_LIMIT } from "./memory.ts";
@@ -63,6 +69,7 @@ export default defineFacet((host, self) => {
 	serveStore(host);
 	serveEngine(host);
 	serveRequestTypes(self, [LandRequest, MrRequest]);
+	serveSelections(host, [AllTeams]);
 	contribute(host, teamPlugin.id("forget"), (self) => {
 		const store = self.get(TeamStore, {});
 		self.contribute(SessionRemoved, async (session, ctx) => void (await store.sessionGone({ session }, ctx)));

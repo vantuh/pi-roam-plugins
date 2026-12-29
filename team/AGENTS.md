@@ -15,6 +15,7 @@ What it does for people is in `README.md`.
 | `worker.ts`, `prompts.ts`, `roles.ts` | What a session's agents get, by `mine`: Main, a coordinator, or nothing |
 | `note.ts`, `compact.ts` | `<now>` and changes of the memory before a run's first input; Main's own compaction |
 | `screen.tsx`, `questions.tsx` | The Team page and the two questions |
+| `rail.tsx`, `others.ts` | "Other sessions" in the sidebar |
 
 ## Rules
 
@@ -36,10 +37,16 @@ What it does for people is in `README.md`.
   read it; a branch stays when it is ahead, after a landing when its tip isn't the submitted commit. In doubt, keep.
 - **A task keeps the folder it started in.** The project's settings may name another repository by now.
 - **An error in the lander goes to the coordinator** as a refusal. Retried by itself it would hold up every other task.
+- **"Other sessions" is no workspace.** `rail.tsx` gives the coding rail a model whose level has one more place, inert so
+  the rail reads nothing of it; the rows below are the rail's own objects. What the group holds is found by the identity of
+  its row's `path`, which the rail hands on to its level. Whose session it is comes from the team's `main` and `tasks`; a
+  team that can't be read leaves the list as Pi Roam's.
+- **Never replace a rail token directly:** `../projects/wrap.tsx` draws every plugin of ours around it, in plugin order.
 - Texts from Ultimate keep its words where the plugin works the same, so that a newer version can be compared.
 
 ## Tests
 
 `test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/agents.test.ts` has scripted models go the whole way through the
-real tools and prompts; `test/page.test.ts` presses Merge and reads Main's chat in a browser (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
-`TEAM_WORKTREES` puts the worktrees elsewhere.
+real tools and prompts; `test/page.test.ts` presses Merge and reads Main's chat in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and
+beside projects and attention (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
+`TEAM_WORKTREES` puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of both.

@@ -11,6 +11,9 @@ export const messages = teamPlugin.messages({
 		tickEdit: "Change how work lands",
 		tickWork: "Work in the team",
 		openMain: "Open Main",
+		// The sidebar
+		others: "Other sessions",
+		waits: (count: number) => (count === 1 ? "A question waits for you" : `${count} questions wait for you`),
 		// Tasks
 		tasks: "Tasks",
 		noTasks: "No tasks yet. Tell Main what you want done.",

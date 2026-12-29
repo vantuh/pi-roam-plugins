@@ -55,7 +55,7 @@ createInterface({ input: process.stdin }).on("line", (line) =>
 	process.env.HOME = home;
 
 	// Dictation takes its models' download from read-aloud.
-	const repository = await repositoryOf("dictation", "read-aloud", "send-modes");
+	const repository = await repositoryOf(["dictation", "read-aloud", "send-modes"]);
 	const p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP }, context);
 	try {
 		const things = await thingsStore(p.server.host, context);

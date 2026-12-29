@@ -13,6 +13,12 @@ What it does for people is in `README.md`.
   and always on a device without hover.
 - The counts read every project and session below Pi for as long as a page is open (`whole.ts`).
 
+## Drawing around Pi Roam's parts
+
+`wrap.tsx` is for every plugin here that draws around a component of Pi Roam's (also `../attention`, `../team`). Pi Roam
+shows one replacement of a token; so the first of ours by name draws all of ours around the built-in part, the first
+outermost. A rail's model therefore goes attention → projects → team → the built-in rail, each changing only its own.
+
 ## Areas
 
 - An area is any project right below Pi. The picked one (or All) is kept per person on the device; the page being in

@@ -19,7 +19,7 @@ it("offers the models to download instead of recording", { skip: BROWSER_SKIP },
 	const home = mkdtempSync(join(tmpdir(), "vantuh-dictation-test-"));
 	process.env.HOME = home;
 	// It takes the download from read-aloud.
-	const repository = await repositoryOf("dictation", "read-aloud");
+	const repository = await repositoryOf(["dictation", "read-aloud"]);
 	const p = await openPage({ plugins: [repository.root], as: owner, viewport: DESKTOP }, context);
 	try {
 		const things = await thingsStore(p.server.host, context);

@@ -5,8 +5,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { after } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
@@ -27,10 +27,14 @@ import {
 	testModelProvider,
 	testServer,
 } from "@earendil-works/pi-roam/v1/testing";
+import { repositoryOf } from "../../attention/test/repository.ts";
 import { type SettingsChange, type TeamId, TeamKind } from "../contract.ts";
 import { type TaskRow, TeamStore } from "../store.ts";
 
-export const PLUGINS = [fileURLToPath(new URL("../", import.meta.url)), TEST_MODEL_PROVIDER];
+const repository = await repositoryOf(["team"], ["projects"]);
+after(() => repository.remove());
+
+export const PLUGINS = [repository.root, TEST_MODEL_PROVIDER];
 
 export const git = (cwd: string, ...args: string[]) =>
 	execFileSync("git", ["-c", "commit.gpgSign=false", ...args], { cwd, encoding: "utf8" }).trim();

@@ -9,7 +9,6 @@ import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, reasonOf, useFailureWords } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComponentType, createContext, useContext, useMemo, useRef } from "react";
-import { useAreaModel } from "../projects/area-model.ts";
 import { useWaiting, type Waiting } from "../projects/waiting.ts";
 import type { Around } from "../projects/wrap.tsx";
 import { firstLine } from "./first-line.ts";
@@ -35,9 +34,7 @@ function needsOf(waiting: readonly Waiting[]): Needs {
 	return needs;
 }
 
-export function Rail({ model: whole, BuiltIn }: Around<{ readonly model: RailModel }>) {
-	// This rail stands in the place of the projects plugin's, so it keeps to the area picked there.
-	const model = useAreaModel(whole);
+export function Rail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) {
 	const waiting = useWaiting();
 	const needs = useMemo(() => needsOf(waiting), [waiting]);
 	const area = useRef<HTMLDivElement>(null);

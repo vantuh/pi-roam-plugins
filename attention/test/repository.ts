@@ -9,10 +9,13 @@ import { fileURLToPath } from "node:url";
 
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 
-/** A copy of plugins `names`, and its removal. */
-export async function repositoryOf(...names: string[]): Promise<{ root: string; remove(): Promise<void> }> {
+/** A copy of `plugins`, with the folders `beside` only as files they import from; and its removal. */
+export async function repositoryOf(
+	plugins: readonly string[],
+	beside: readonly string[] = [],
+): Promise<{ root: string; remove(): Promise<void> }> {
 	const root = await realpath(await mkdtemp(join(tmpdir(), "roam-plugins-")));
-	for (const name of names) {
+	for (const name of [...plugins, ...beside]) {
 		await cp(join(REPOSITORY, name), join(root, name), {
 			recursive: true,
 			filter: (path) => !path.endsWith("/test"),
@@ -20,7 +23,7 @@ export async function repositoryOf(...names: string[]): Promise<{ root: string; 
 	}
 	await writeFile(
 		join(root, "package.json"),
-		JSON.stringify({ name: "plugins-under-test", type: "module", chord: { plugins: ["*"] } }),
+		JSON.stringify({ name: "plugins-under-test", type: "module", chord: { plugins } }),
 	);
 	return { root, remove: () => rm(root, { recursive: true, force: true }) };
 }

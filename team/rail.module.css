@@ -1,0 +1,82 @@
+/* The row of a project's other sessions, on the grid of the coding rail's own rows by its variables (rail.module.css
+ * there): its folder where a project's stands, its caret where the Archive's is. */
+
+.group {
+	display: flex;
+	justify-content: flex-start;
+	align-items: center;
+	gap: var(--semantic-dimension-space-control-gap-large);
+	inline-size: 100%;
+	min-block-size: var(--semantic-dimension-size-medium);
+	padding-block: 0;
+	padding-inline: calc(var(--rail-row-start, 0px) + var(--rail-depth, 0) * var(--rail-step, 0px))
+		var(--rail-row-end, 0px);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+}
+
+@media (hover: hover) {
+	.group:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+.icon {
+	display: inline-flex;
+	flex: none;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.icon > svg {
+	inline-size: 100%;
+	block-size: 100%;
+}
+
+.name {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chevron {
+	transition: rotate var(--semantic-transition-movement-disclosure);
+}
+
+.group[aria-expanded="false"] > .chevron {
+	rotate: -90deg;
+}
+
+/* Amber is what waits for you: the same on a session's row (`vantuh.attention`) and a project's (`vantuh.projects`). */
+.waiting {
+	min-inline-size: 1.125rem;
+	padding: 0.1875rem 0.25rem;
+	background: #fbb91a;
+	color: #33200a;
+	font-family: var(--semantic-font-family-code);
+	font-size: 0.75rem;
+	font-weight: 700;
+	line-height: 1;
+	text-align: center;
+}
+
+@media (width < 48rem) {
+	.group {
+		min-block-size: var(--semantic-dimension-size-large);
+		font: var(--semantic-typography-ui-primary);
+	}
+
+	/* On the centre of the rows' menu buttons, as the Archive's. */
+	.chevron {
+		margin-inline-end: calc(
+			(var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-icon)) /
+			2 -
+			var(--rail-row-end, 0px)
+		);
+	}
+}

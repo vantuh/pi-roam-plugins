@@ -1,17 +1,22 @@
-// The team on the page: its view (tasks, memory, how work lands) and the forms of its two questions.
+// The team on the page: its view (tasks, memory, how work lands), the forms of its two questions, and the sidebar's group
+// of the project's other sessions (`rail.tsx`).
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { GroupIcon, Recommended, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { RailRowView, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
+import { wrapPart } from "../projects/wrap.tsx";
 import { NoteEntry, TeamKind, TeamView } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { teamPlugin } from "./plugin.ts";
 import { LandForm, MrForm } from "./questions.tsx";
+import { Rail, Row } from "./rail.tsx";
 import { LandRequest, MrRequest } from "./requests.ts";
 import { TeamScreen } from "./screen.tsx";
 import styles from "./team.module.css";
 
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
 	thingPage(self, TeamKind, {
 		title: messages.message("kindTitle"),
 		icon: GroupIcon,
@@ -28,6 +33,8 @@ export default defineFacet((_host, self) => {
 	self.contribute(Recommended, [{ place: Project, kinds: [TeamKind] }]);
 	requestForm(self, LandRequest, LandForm, { keepDraft: true });
 	requestForm(self, MrRequest, MrForm, { keepDraft: true });
+	wrapPart(host, teamPlugin.id("rail"), RailView, Rail);
+	wrapPart(host, teamPlugin.id("row"), RailRowView, Row);
 	entryRenderer(self, NoteEntry, NoNote);
 	self.contribute(Translations, messages.translations);
 });

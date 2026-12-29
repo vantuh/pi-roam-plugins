@@ -262,3 +262,10 @@ export const TeamKind = teamPlugin.thing("team", {
 });
 export type TeamId = IdOf<typeof TeamKind>;
 export const TeamId = str<TeamId>();
+
+/** Every team anywhere below a workspace the person is present in: the sidebar asks each whose sessions are its own. */
+export const AllTeams = teamPlugin.selection("all", {
+	kinds: [TeamKind],
+	depth: "below",
+	sort: [{ by: "name", dir: "asc" }],
+});

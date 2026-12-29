@@ -9,7 +9,6 @@ import { appView, FolderIcon, homePath, pageHold, useMessages } from "@earendil-
 import { CodingRailRows, CodingRailSections, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
 import { useLayoutEffect } from "react";
-import { AREAS_PART } from "./area-model.ts";
 import { AreaRail, AreaSwitch } from "./areas.tsx";
 import { Dashboard } from "./dashboard.tsx";
 import { messages } from "./messages.ts";
@@ -26,7 +25,9 @@ export default defineFacet((host, self) => {
 		},
 	]);
 	// The areas switch: below Search (order 2).
-	self.contribute(CodingRailSections, [{ slot: "header", part: AREAS_PART, order: 3, component: AreaSwitch }]);
+	self.contribute(CodingRailSections, [
+		{ slot: "header", part: projectsPlugin.id("areas"), order: 3, component: AreaSwitch },
+	]);
 	// The rail around it, drawn from the picked area.
 	wrapPart(host, projectsPlugin.id("rail"), RailView, AreaRail);
 	pageHold(self, ProjectsHold);

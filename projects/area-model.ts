@@ -1,19 +1,14 @@
 // The picked area and the coding rail's model kept to it. The coding app draws its rail from Pi; ours hands its view a
 // model whose root is the area, so the tree, Pinned, Archive and New keep to it. Nothing is written to any place (no
-// Opens with), so with this plugin off the rail is Pi Roam's own again. Also used by `../attention`, whose rail stands in
-// the place of ours.
+// Opens with), so with this plugin off the rail is Pi Roam's own again.
 
 import { type ChildRow, str, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { plugin, usePageSlot, usePageView } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { useMemo } from "react";
-import { projectsPlugin } from "./plugin.ts";
 
 export const webPlugin = plugin("vantuh.projects");
-
-/** The switch's section in the rail: where it is missing, this plugin is off. */
-export const AREAS_PART = projectsPlugin.id("areas");
 
 /** The switch's value for the whole tree. */
 export const ALL = "all";
@@ -53,8 +48,7 @@ export function usePageArea(): WorkspaceId | undefined {
 
 /**
  * `model` kept to the picked area: the page's own while it is in one, so the shown session is never out of the rail;
- * the whole tree for All, on a page of Global's (a session right below Pi), once the area is gone, and with this
- * plugin off.
+ * the whole tree for All, on a page of Global's (a session right below Pi) and once the area is gone.
  */
 export function useAreaModel(model: RailModel): RailModel {
 	const [picked] = usePickedArea();
@@ -62,13 +56,12 @@ export function useAreaModel(model: RailModel): RailModel {
 	const pageArea = usePageArea();
 	const pi = model.rootPath[0];
 	const level = model.source.useLevel(pi, pi === undefined ? [] : [pi]);
-	const on = model.sections.some(({ part }) => part === AREAS_PART);
 	const wanted = picked === ALL ? undefined : top === undefined ? (picked as WorkspaceId) : pageArea;
 	const gone =
 		level.kind === "ready" && !areasOf(level.value.children ?? []).some((area) => area.workspace === wanted);
 	const area = gone ? undefined : wanted;
 	return useMemo(() => {
-		if (!on || pi === undefined || model.root === (area ?? pi)) return model;
+		if (pi === undefined || model.root === (area ?? pi)) return model;
 		return { ...model, root: area ?? pi, rootPath: area === undefined ? [pi] : [pi, area] };
-	}, [model, on, pi, area]);
+	}, [model, pi, area]);
 }
