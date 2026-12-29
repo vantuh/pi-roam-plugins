@@ -43,25 +43,27 @@ export function TeamScreen({ held }: Props) {
 	const now = tasks.rows.filter(({ state }) => !OVER.includes(state));
 	const over = tasks.rows.filter(({ state }) => OVER.includes(state)).slice(0, RECENT);
 	return (
-		<div className={styles.screen} data-team-screen="">
-			{use === undefined ? null : (
-				<div>
-					<Button hierarchy="primary" onClick={() => void open()} pending={action.pending}>
-						{t("openMain")}
-					</Button>
-				</div>
-			)}
-			<ErrorLine text={action.error} />
-			<Part title={t("tasks")}>
-				{tasks.rows.length === 0 ? <p className={styles.quiet}>{t("noTasks")}</p> : null}
-				<ul className={styles.list}>
-					{[...now, ...over].map((task) => (
-						<TaskItem edit={edit} key={task.task} task={task} />
-					))}
-				</ul>
-			</Part>
-			<Memories edit={edit} memory={memory} read={read!} />
-			<Landing edit={edit} key={JSON.stringify(settings)} settings={settings} />
+		<div className={styles.page} data-team-screen="">
+			<div className={styles.column}>
+				{use === undefined ? null : (
+					<div>
+						<Button hierarchy="primary" onClick={() => void open()} pending={action.pending}>
+							{t("openMain")}
+						</Button>
+					</div>
+				)}
+				<ErrorLine text={action.error} />
+				<Part title={t("tasks")}>
+					{tasks.rows.length === 0 ? <p className={styles.quiet}>{t("noTasks")}</p> : null}
+					<ul className={styles.list}>
+						{[...now, ...over].map((task) => (
+							<TaskItem edit={edit} key={task.task} task={task} />
+						))}
+					</ul>
+				</Part>
+				<Memories edit={edit} memory={memory} read={read!} />
+				<Landing edit={edit} key={JSON.stringify(settings)} settings={settings} />
+			</div>
 		</div>
 	);
 }

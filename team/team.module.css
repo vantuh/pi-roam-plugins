@@ -1,13 +1,28 @@
 /* The team's view and its two questions. Elanor's tokens only, so the theme restyles them. */
 
-.screen {
+/*
+ * The scroller, the whole pane. Its bar stands where those of Pi Roam's own pages do: in the room that Pi Roam keeps for
+ * it past the content's end, `--hosted-gutter`. In a session's tab there is none, and the tab scrolls instead.
+ */
+.page {
+	flex: 1;
+	margin-inline-end: calc(-1 * var(--hosted-gutter, 0px));
+	min-block-size: 0;
+	overflow-y: auto;
+	padding-inline-end: var(--hosted-gutter, 0px);
+}
+
+/* Room for the bar on both sides, shown or not: the column stays in the middle, and nothing moves when the page grows. */
+[data-coding-hosted-view] .page {
+	scrollbar-gutter: stable both-edges;
+}
+
+.column {
 	display: flex;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-large);
-	inline-size: 100%;
 	margin-inline: auto;
 	max-inline-size: 46rem;
-	overflow-y: auto;
 }
 
 .part,

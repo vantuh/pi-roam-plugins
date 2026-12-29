@@ -36,6 +36,10 @@ are Catppuccin's.
 - The rail has a rule on its side, titles in full ink, the open one on surface0.
 - Every segmented control is a grey frame, the picked one filled mauve.
 - Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
+- A scrollbar is `scrollbar-width: thin` with a surface2 thumb and no track. The width is set in Elanor's own layer, so
+  that whatever hides a bar (`none`: Elanor's scroll areas, Pi's tab bar) still wins; the bars Elanor draws take the
+  colour. In the text editor's shadow root only the colour arrives, its bar keeps the system's width.
+  `test/scrollbars.test.ts` looks at both in a browser.
 - `../pwa-sign-in` keeps a copy of the composer's colours: change them together.
 
 ## The card that asks (`requests.module.css`)

@@ -33,7 +33,9 @@ composer meanwhile, but not while you write, and not if your device asks for les
   green with what was answered, grey if it was declined or expired. Its buttons are big enough for a thumb, the main one
   filled, and you can press a choice anywhere in its row. The Inbox has the same buttons.
 - **Changes** has a denser look: coloured lines with a bar in place of plus and minus, one list of files.
-- **On a touch screen** fields are 16px, so an iPhone doesn't zoom in as you tap one.
+- **Scrollbars** are thin, a quiet grey without a track; most get stronger under a mouse. Those inside a widget stay
+  as they are: a theme can't reach into its frame.
+- **On a touch screen** scrollbars are the system's and fields are 16px, so an iPhone doesn't zoom in as you tap one.
 
 ## Limits
 

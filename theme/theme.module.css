@@ -312,6 +312,34 @@ html:root:root {
 }
 
 /*
+ * Scrollbars: a thin quiet thumb without a track. The standard properties, not `::-webkit-scrollbar`: that one would keep
+ * the bars standing that a Mac with a trackpad lays over the page only while it scrolls, and take room for them. And the
+ * colour is inherited, so it reaches the text editor's shadow root. Chrome strengthens the thumb under the pointer; on
+ * the Mac it rounds its ends, as Elanor does its own. A touch screen keeps the system's.
+ */
+@media (any-pointer: fine) and (not (forced-colors: active)) {
+	html {
+		scrollbar-color: var(--ctp-surface2) transparent;
+	}
+
+	/* The width isn't inherited. In Elanor's own layer, so that a bar Elanor or Pi hides (`none`) stays hidden. */
+	@layer elanor.components {
+		* {
+			scrollbar-width: thin;
+		}
+	}
+
+	/* Elanor's own, in the same colour: a list's, and the ones it draws, the composer's among them. */
+	html [class*="dropdown-list-module_list"] {
+		scrollbar-color: var(--ctp-surface2) transparent;
+	}
+
+	html:root:root [data-visibility] > [data-orientation] {
+		background: var(--ctp-surface2);
+	}
+}
+
+/*
  * The coding sidebar paints the canvas like the conversation; pi-durable-agent's sidebar is a step darker (mantle).
  * shortcut: matches Chord's generated class name; switch to a token if Roam gives the sidebar its own.
  */

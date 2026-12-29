@@ -242,6 +242,58 @@ it("unfolds a memory, copies one or all, and follows what Main changes", LIMITED
 	assert.equal(await is(`document.querySelector('${ALL}') === null`), true);
 });
 
+/** Where the page, its column and the pane around it stand, and whether the page is longer than it shows. */
+const PLACES = `(() => {
+	const page = document.querySelector("[data-team-screen]");
+	const pane = document.querySelector("[data-coding-hosted]").parentElement.getBoundingClientRect();
+	const at = (element) => {
+		const { left, right } = element.getBoundingClientRect();
+		return [left - pane.left, pane.right - right];
+	};
+	return {
+		page: at(page),
+		around: at(document.querySelector("[data-coding-hosted-view]")),
+		column: at(page.firstElementChild),
+		bar: page.offsetWidth - page.clientWidth,
+		longer: page.scrollHeight > page.clientHeight,
+	};
+})()`;
+type Places = { page: number[]; around: number[]; column: number[]; bar: number; longer: boolean };
+
+for (const [name, viewport] of [
+	["desktop", DESKTOP],
+	["phone's width", { ...PHONE, phone: false }],
+] as const)
+	it(`scrolls as the whole pane, its column still in the middle, at a ${name}`, LIMITED, async () => {
+		await memories("owner");
+		// Room for the whole page, and a bar that takes some of it: the tests' browser hides its own.
+		await p.browser.size({ ...viewport, height: 1600 });
+		await p.browser.evaluate(`(() => {
+			const bars = new CSSStyleSheet();
+			bars.replaceSync("::-webkit-scrollbar { width: 15px }");
+			document.adoptedStyleSheets.push(bars);
+		})()`);
+		const before = await p.browser.evaluate<Places>(PLACES);
+		assert.equal(before.longer, false);
+		assert.deepEqual(before.page, before.around);
+		assert.equal(before.bar, 30, "room for the bar, on both sides");
+		assert.equal(before.column[0], before.column[1]);
+		await remember({ op: "update", slug: "phone", body: `The end.${"\n\nMore of it.".repeat(60)}` });
+		await p.browser.click(line("phone"));
+		await shows(memory("phone"), "The end.");
+		assert.deepEqual(await p.browser.evaluate<Places>(PLACES), { ...before, longer: true });
+		// The wheel, beside the column.
+		const { x, y } = await p.browser.box("[data-team-screen]");
+		await p.browser.call("Input.dispatchMouseEvent", {
+			type: "mouseWheel",
+			x: x + 4,
+			y: y + 200,
+			deltaX: 0,
+			deltaY: 300,
+		});
+		await p.browser.wait(`document.querySelector("[data-team-screen]").scrollTop > 0`);
+	});
+
 it("lets someone who can only read see and copy the memory, not forget it", LIMITED, async () => {
 	await memories("guest");
 	await p.browser.click(line("tabs"));
