@@ -23,6 +23,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { BoardKind, PIECE_BYTES_MAX } from "../contract.ts";
+import { messages } from "../messages.ts";
 import { kanbanPlugin } from "../plugin.ts";
 import kanbanServer from "../server.ts";
 import { applyEdits } from "../store.ts";
@@ -85,7 +86,17 @@ describe("a board", () => {
 				["Fix the login", "doing", "A 500 on submit"],
 			);
 
-			await assert.rejects(ref.describe!({ task: first, markdown: "stale", version: 1 }, ctx), /version 2, not 1/);
+			await assert.rejects(ref.describe!({ task: first, markdown: "stale", version: 1 }, ctx), {
+				message: /version 2, not 1/,
+				details: { message: messages.message("changedMeanwhile"), now: 2 },
+			});
+			const title = "Repair login";
+			await assert.rejects(ref.update!({ task: first, title, was: "Fix login" }, ctx), {
+				message: /"Fix the login" by now/,
+				details: { message: messages.message("titleChanged", "Fix the login"), now: "Fix the login" },
+			});
+			await ref.update!({ task: first, title, was: "Fix the login" }, ctx);
+			await ref.update!({ task: first, title, was: "Fix the login" }, ctx);
 
 			await ref.remove!({ task: second }, ctx);
 			await until(ref.tasks!, (list) => list.rows.length === 1, within("one task left", ctx));

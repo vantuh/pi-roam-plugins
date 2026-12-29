@@ -31,6 +31,7 @@ import {
 	AttachmentId,
 	AttachmentName,
 	BoardId,
+	type ChangedTo,
 	Column,
 	DESCRIPTION_BYTES_MAX,
 	Description,
@@ -55,7 +56,10 @@ export const KanbanStore = kanbanPlugin.local("store", {
 			obj({ board: BoardId, title: Title, column: opt(Column), description: opt(Description) }),
 			obj({ task: TaskId }),
 		),
-		update: method(obj({ board: BoardId, task: TaskId, title: opt(Title), column: opt(Column) }), nul()),
+		update: method(
+			obj({ board: BoardId, task: TaskId, title: opt(Title), was: opt(Title), column: opt(Column) }),
+			nul(),
+		),
 		describe: method(
 			obj({ board: BoardId, task: TaskId, markdown: Description, version: int({ min: 0 }) }),
 			obj({ version: int() }),
@@ -64,6 +68,10 @@ export const KanbanStore = kanbanPlugin.local("store", {
 		remove: method(obj({ board: BoardId, task: TaskId }), nul()),
 		/** One task of a board; `null`: none. */
 		one: method(obj({ board: BoardId, task: TaskId }), union([Task, nul()])),
+		/** The session made for a task and not told of it yet; `""`: none. */
+		made: method(obj({ board: BoardId, task: TaskId }), str()),
+		/** Keeps the session just made for a task, until `link`. */
+		keep: method(obj({ board: BoardId, task: TaskId, session: str({ min: 1, max: 64 }) }), nul()),
 		/**
 		 * Links a task to the session working on it and moves it to In progress; with `movedAt` only if it wasn't moved
 		 * since then.
@@ -107,7 +115,7 @@ export const KanbanStore = kanbanPlugin.local("store", {
 	},
 });
 
-const Tasks = kanbanPlugin.table("tasks", {
+export const TasksV1 = kanbanPlugin.table("tasks", {
 	version: 1,
 	// Plain text columns: the methods' schemas check every value written.
 	columns: {
@@ -123,6 +131,8 @@ const Tasks = kanbanPlugin.table("tasks", {
 	},
 	key: ["board", "task"],
 });
+/** Version 2: a session made for a task is kept before it is told. */
+const Tasks = evolveTable(TasksV1, (t) => t.add("made", str({ default: "" })));
 
 export const AttachmentsV1 = kanbanPlugin.table("attachments", {
 	version: 1,
@@ -160,6 +170,11 @@ function checkSize(text: string): void {
 
 function gone(task: string) {
 	return invalid("args", `kanban: no task ${task} on this board`, { message: messages.message("notFound") });
+}
+
+/** Refuses a save over somebody else's: with what is there `now`, for the next one to begin from (`ChangedTo`). */
+function changed(what: string, message: ChangedTo["message"], now: ChangedTo["now"]) {
+	return invalid("args", `kanban: ${what}`, { message, now } satisfies ChangedTo);
 }
 
 function attachmentGone(attachment: string) {
@@ -259,10 +274,16 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					});
 					return { task };
 				}, ctx),
-			update: ({ board, task, title, column }, ctx) =>
+			update: ({ board, task, title, was, column }, ctx) =>
 				self.tx(async (tx) => {
 					const row = await tx.get(tasks, { board, task });
 					if (row === undefined) throw gone(task);
+					if (title !== undefined && was !== undefined && row.title !== was && row.title !== title)
+						throw changed(
+							`the title is ${JSON.stringify(row.title)} by now`,
+							messages.message("titleChanged", row.title),
+							row.title,
+						);
 					const moved = column !== undefined && column !== row.column;
 					// An update that sets nothing is refused by the store.
 					if (title === undefined && !moved) return null;
@@ -282,9 +303,11 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					const row = await tx.get(tasks, { board, task });
 					if (row === undefined) throw gone(task);
 					if (row.version !== version)
-						throw invalid("args", `kanban: the description is at version ${row.version}, not ${version}`, {
-							message: messages.message("changedMeanwhile"),
-						});
+						throw changed(
+							`the description is at version ${row.version}, not ${version}`,
+							messages.message("changedMeanwhile"),
+							row.version,
+						);
 					if (markdown === row.description) return { version };
 					tx.update(tasks, { board, task }, { description: markdown, version: version + 1 });
 					return { version: version + 1 };
@@ -303,6 +326,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					const row = await tx.get(tasks, { board, task });
 					return row === undefined ? null : taskOf(row);
 				}, ctx),
+			made: ({ board, task }, ctx) => self.tx(async (tx) => (await tx.get(tasks, { board, task }))?.made ?? "", ctx),
+			keep: ({ board, task, session }, ctx) =>
+				self.tx(async (tx) => {
+					tx.update(tasks, { board, task }, { made: session });
+					return null;
+				}, ctx),
 			link: ({ board, task, session, movedAt }, ctx) =>
 				self.tx(async (tx) => {
 					const row = await tx.get(tasks, { board, task });
@@ -311,7 +340,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					tx.update(
 						tasks,
 						{ board, task },
-						{ session, ...(moves ? { column: "doing", movedAt: Date.now() } : {}) },
+						{ session, made: "", ...(moves ? { column: "doing", movedAt: Date.now() } : {}) },
 					);
 					return null;
 				}, ctx),
@@ -326,6 +355,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			unlink: ({ session }, ctx) =>
 				self.tx(async (tx) => {
 					tx.updateWhere(tasks, (row) => eq(row.session, session), { session: "" });
+					tx.updateWhere(tasks, (row) => eq(row.made, session), { made: "" });
 					return null;
 				}, ctx),
 			attachments: self.queries(

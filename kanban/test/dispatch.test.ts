@@ -18,6 +18,7 @@ import {
 	until,
 	Workspace,
 	type WorkspaceId,
+	withAbortSignal,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
@@ -101,6 +102,13 @@ async function firstAnswer(session: SessionId) {
 	}, context);
 }
 
+/** All that `session`'s main conversation holds. */
+const saidIn = (session: SessionId) =>
+	t.host.root(async (ctx) => {
+		const feed = withTicks(await ctx.get(AgentConversation, { session, conversation: ROOT_MAIN }), "read")!;
+		return JSON.stringify((await feed.entries({ limit: 100, order: "ascending" }, ctx)).items);
+	}, context);
+
 it("starts a session on the task, once, and its agent answers the person's message", async () => {
 	const session = await asMe(async (ref, ctx) => {
 		const { task } = await ref.add!({ title: "Fix login" }, ctx);
@@ -146,6 +154,72 @@ it("gives the task's agent its attachments as files", async () => {
 	assert.match(text.join("\n"), /500 on submit/);
 });
 
+it("can be pressed again after a failure halfway: the same session, told once", async () => {
+	const { task } = await asMe((ref, ctx) => ref.add!({ title: "Fix login" }, ctx));
+	const runtime = await t.host.registry(ServerRuntime, context);
+	const { host } = runtime.value;
+	/** Presses where the message can't be sent, or the task can't be linked after it. */
+	const press = (fails?: "send" | "link") =>
+		t.host.root(
+			async (ctx) => {
+				const store = await ctx.get(KanbanStore, {});
+				const link: typeof store.link = async (args, ctx) => {
+					if (fails === "link") throw new Error("no link");
+					return store.link(args, ctx);
+				};
+				// The message is what the server sends as itself.
+				const root: typeof host.root = async (fn, ctx, options) => {
+					if (fails === "send" && options === undefined) throw new Error("no answer");
+					return host.root(fn, ctx, options);
+				};
+				const parts = {
+					runtime: { value: { ...runtime.value, host: { ...host, root } } as ServerRuntime },
+					takers: { value: [] },
+					store: { one: store.one, made: store.made, keep: store.keep, link } as typeof store,
+				};
+				return takeIntoWork(parts, board, task, ctx);
+			},
+			context,
+			{ principal: me },
+		);
+	const listed = () =>
+		asMe(async (ref, ctx) => (await until(ref.tasks!, () => true, within("the tasks", ctx))).rows[0]!);
+	for (const [fails, says] of [
+		["send", /no answer/],
+		["send", /no answer/],
+		["link", /no link/],
+	] as const) {
+		await assert.rejects(press(fails), says);
+		const { column, session } = await listed();
+		assert.deepEqual([column, session], ["todo", ""], "to be pressed again");
+	}
+	const { session } = await press();
+	assert.deepEqual([(await listed()).column, (await listed()).session], ["doing", session]);
+	const made = await t.host.root(async (ctx) => {
+		const children = await (await ctx.get(Workspace, { workspace: project })).children.watch(ctx);
+		await children.stop();
+		return children.value.rows.filter(({ kind }) => kind === SessionWorkspace.name);
+	}, context);
+	assert.deepEqual(
+		made.map(({ workspace }) => workspace),
+		[session],
+	);
+	await firstAnswer(session);
+	assert.equal((await saidIn(session)).split("Take this task").length, 2, "said once");
+});
+
+it("goes through when the page that pressed is gone meanwhile", async () => {
+	const { task } = await asMe((ref, ctx) => ref.add!({ title: "Fix login" }, ctx));
+	const page = new AbortController();
+	await asMe(async (ref, ctx) => {
+		const pressed = ref.takeIntoWork!({ task }, withAbortSignal(page.signal, ctx));
+		setTimeout(() => page.abort(), 30);
+		await assert.rejects(pressed);
+		const { rows } = await until(ref.tasks!, ({ rows }) => rows[0]!.session !== "", within("the task linked", ctx));
+		await firstAnswer(rows[0]!.session as SessionId);
+	});
+});
+
 it("tells a taker once, whatever fails, and leaves the card where it is until they are told", async () => {
 	const { task, session } = await asMe(async (ref, ctx) => {
 		const { task: other } = await ref.add!({ title: "Another" }, ctx);
@@ -177,9 +251,5 @@ it("tells a taker once, whatever fails, and leaves the card where it is until th
 	assert.equal((await now()).column, "todo");
 	assert.deepEqual(await press(session), { session });
 	assert.deepEqual([(await now()).column, (await now()).session], ["doing", session]);
-	const told = await t.host.root(async (ctx) => {
-		const feed = withTicks(await ctx.get(AgentConversation, { session, conversation: ROOT_MAIN }), "read")!;
-		return JSON.stringify((await feed.entries({ limit: 100, order: "ascending" }, ctx)).items);
-	}, context);
-	assert.equal(told.split("Take Fix login.").length, 2, "said once");
+	assert.equal((await saidIn(session)).split("Take Fix login.").length, 2, "said once");
 });

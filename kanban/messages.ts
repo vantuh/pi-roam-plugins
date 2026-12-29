@@ -44,6 +44,12 @@ export const messages = kanbanPlugin.messages({
 		noDescription: "No description",
 		changedMeanwhile:
 			"The description changed meanwhile (an agent may have edited it). Your text is kept here: save again to replace it.",
+		titleChanged: (title: string) =>
+			`The title changed meanwhile to “${title}”. Yours is kept here: press Enter to replace it.`,
+		useTheirs: "Use theirs",
+		taskDeleted: (title: string) => `“${title}” was deleted. What you wrote there and didn't save is kept here.`,
+		copyText: "Copy text",
+		discard: "Discard",
 		tooLarge: "The description would be larger than 64 KiB.",
 		titleNeeded: "A task needs a title.",
 		notFound: "This task is gone.",

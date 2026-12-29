@@ -33,7 +33,9 @@ export default defineFacet((host, self) => {
 						moreAfter,
 					}),
 				},
+				methods: { update: { args: (args) => args } },
 			},
+			2: { methods: { update: { args: (args) => args } } },
 		},
 		implement: ({ thing: board, caller, self }) => {
 			const store = self.get(KanbanStore, {});

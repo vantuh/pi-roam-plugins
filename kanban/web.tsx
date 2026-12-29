@@ -8,7 +8,7 @@
 
 import { Markdown, type MarkdownTasks } from "@earendil-works/elanor-markdown/react";
 import { Button, Card, CopyButton, IconButton, Input, TextArea } from "@earendil-works/elanor-react";
-import { type Context, defineFacet, ThingPlace, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { defineFacet, invalid, ThingPlace, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
 	AddIcon,
@@ -49,6 +49,7 @@ import { type TakerShown, TakerSlot } from "./takers.web.ts";
 import { TaskRoute } from "./task-route.ts";
 import { TaskSheet } from "./task-sheet.tsx";
 import { attachFile, type Reads, shrunk } from "./transfer.ts";
+import { type Drafts, type Fresh, LostDrafts, useDrafts, useFresh, useSaving } from "./unsaved.tsx";
 import { isFree, isWith, WithWhom, WorkLines, WorkSign } from "./work.tsx";
 
 export default defineFacet((_host, self) => {
@@ -78,18 +79,6 @@ const PLACE_READ = ["workspace"] as const;
 
 /** What a picked card shows over the board: a task by id, or a new one being written. */
 type Picked = { readonly kind: "task"; readonly task: string } | { readonly kind: "new" } | undefined;
-
-/** A new task being written. */
-type Fresh = {
-	readonly title: string;
-	readonly column: Column;
-	readonly description: string;
-	readonly files: readonly File[];
-};
-const NOTHING: Fresh = { title: "", column: "todo", description: "", files: [] };
-
-/** A task's description changed and not saved, and the version it started from. */
-type Draft = { readonly text: string; readonly version: number };
 
 /** The board's calls a write grant gives (`held.can.write`). */
 type Write = NonNullable<ThingViewProps<typeof BoardKind, typeof BOARD_READ>["held"]["can"]["write"]>;
@@ -127,10 +116,8 @@ function BoardScreen({
 	const [picked, setPicked] = useState<Picked>(undefined);
 	const [dragged, setDragged] = useState<string | undefined>(undefined);
 	const [over, setOver] = useState<Column | undefined>(undefined);
-	// What is being written is the board's: closing the details (a press outside or Back does) or turning the phone
-	// loses none of it. Cancel does.
-	const [fresh, setFresh] = useState(NOTHING);
-	const [drafts, setDrafts] = useState<Readonly<Record<string, Draft | undefined>>>({});
+	const writing = useFresh(thing);
+	const drafts = useDrafts(thing);
 	const narrow = useNarrowViewport();
 	const columns = useRef<HTMLDivElement>(null);
 	const [column, setColumn] = useState<Column>(COLUMNS[0]);
@@ -156,12 +143,12 @@ function BoardScreen({
 	};
 	const close = () => setPicked(undefined);
 	const writeNew = (column?: Column) => {
-		if (column !== undefined) setFresh((now) => ({ ...now, column }));
+		if (column !== undefined) writing.setFresh((now) => ({ ...now, column }));
 		setPicked({ kind: "new" });
 	};
 	const onFiles =
 		picked?.kind === "new"
-			? (files: readonly File[]) => setFresh((now) => ({ ...now, files: [...now.files, ...files] }))
+			? (files: readonly File[]) => writing.setFiles((now) => [...now, ...files])
 			: shown === undefined || attach === undefined
 				? undefined
 				: (files: readonly File[]) => attach(shown.task, files);
@@ -169,16 +156,27 @@ function BoardScreen({
 		picked === undefined ? null : picked.kind === "new" ? (
 			write === undefined ? null : (
 				<NewTask
-					fresh={fresh}
-					onChange={setFresh}
 					onClose={close}
 					onFiles={onFiles}
-					onMade={(task, files) => {
-						attach?.(task, files);
-						setFresh(NOTHING);
+					onMade={(task, sent) => {
+						const now = writing.now();
+						attach?.(task, now.files);
+						// Words typed while it was added aren't in it: they are its own draft.
+						const since = (text: string, before: string) => text.trim() !== "" && text.trim() !== before.trim();
+						drafts.put(
+							{ task, title: sent.title },
+							{
+								title: since(now.title, sent.title) ? { text: now.title, from: sent.title, told: false } : null,
+								description: since(now.description, sent.description)
+									? { text: now.description, from: 0, told: false }
+									: null,
+							},
+						);
+						writing.clear();
 						setPicked({ kind: "task", task });
 					}}
 					write={write}
+					writing={writing}
 				/>
 			)
 		) : shown === undefined ? null : (
@@ -186,14 +184,10 @@ function BoardScreen({
 				attachments={attachments.filter((file) => file.task === shown.task)}
 				board={held.can.read}
 				dispatch={dispatch}
-				draft={drafts[shown.task]}
+				drafts={drafts}
 				key={shown.task}
 				onClose={close}
 				onFiles={onFiles}
-				onDraft={(next) => setDrafts((now) => ({ ...now, [shown.task]: next(now[shown.task]) }))}
-				onLeave={(title) => {
-					if (write !== undefined) void action.overlap((ctx) => write.update({ task: shown.task, title }, ctx));
-				}}
 				taker={taker}
 				task={shown}
 				target={{ kind: "thing", workspace, thing }}
@@ -222,6 +216,7 @@ function BoardScreen({
 				)}
 				<ErrorLine text={action.error} />
 				<ErrorLine text={uploads.error} />
+				<LostDrafts drafts={drafts} tasks={tasks} />
 				<div
 					className={styles.columns}
 					onScroll={(event) => {
@@ -298,7 +293,7 @@ function BoardScreen({
 												)}
 												<FileCount count={attachments.filter((file) => file.task === task.task).length} />
 												<WithWhom task={task} taker={taker} />
-												{drafts[task.task] === undefined ? null : (
+												{drafts.all[task.task] === undefined ? null : (
 													<span className={styles.unsaved}>{t("unsaved")}</span>
 												)}
 											</Card>
@@ -354,9 +349,21 @@ function firstLine(markdown: string): string {
 	return line.replace(/^[#>*\-\s]+/, "").trim();
 }
 
+/** Whether a key press is Enter; held down it is one press, so a refusal is read before the next. */
+function isEnter(event: KeyboardEvent): boolean {
+	return event.key === "Enter" && !event.repeat;
+}
+
 /** Whether a key press saves what is written: Enter with Command or Ctrl. */
 function saves(event: KeyboardEvent): boolean {
-	return event.key === "Enter" && (event.metaKey || event.ctrlKey);
+	return isEnter(event) && (event.metaKey || event.ctrlKey);
+}
+
+/** Refuses an empty title. */
+function titled(title: string): string {
+	if (title.trim() === "")
+		throw invalid("args", "kanban: a task needs a title", { message: messages.message("titleNeeded") });
+	return title.trim();
 }
 
 const COLUMN_OPTIONS = (t: (column: Column) => string) => COLUMNS.map((value) => ({ value, label: t(value) }));
@@ -395,29 +402,29 @@ function FieldMic({ field }: { readonly field: RefObject<HTMLTextAreaElement | n
 /** A new task's title, column, description and files. The sheet around it has the head. */
 function NewTask({
 	write,
-	fresh,
-	onChange,
+	writing,
 	onClose,
 	onFiles,
 	onMade,
 }: {
 	readonly write: Write;
-	readonly fresh: Fresh;
-	readonly onChange: (change: (now: Fresh) => Fresh) => void;
+	readonly writing: ReturnType<typeof useFresh>;
 	readonly onClose: () => void;
 	readonly onFiles: ((files: readonly File[]) => void) | undefined;
-	readonly onMade: (task: string, files: readonly File[]) => void;
+	/** The task, and what was sent for it: more may be written by now. */
+	readonly onMade: (task: string, sent: Fresh) => void;
 }) {
 	const { t } = useMessages(messages);
-	const action = useAction();
-	const { title, column, description, files } = fresh;
+	const action = useAction(write);
+	const { fresh, files, setFresh: onChange } = writing;
+	const { title, column, description } = fresh;
 	const descriptionField = useRef<HTMLTextAreaElement>(null);
 	const add = () => {
-		if (title.trim() === "") return;
+		const sent = { title: title.trim(), column, description };
 		void action
-			.run((ctx) => write.add({ title: title.trim(), column, description }, ctx))
+			.run((ctx) => write.add({ ...sent, title: titled(title) }, ctx))
 			.then((result) => {
-				if (result.kind === "done") onMade(result.value.task, files);
+				if (result.kind === "done") onMade(result.value.task, sent);
 			});
 	};
 	return (
@@ -436,7 +443,7 @@ function NewTask({
 					onChange((now) => ({ ...now, title: next }));
 				}}
 				onKeyDown={(event) => {
-					if (event.key === "Enter" && !saves(event)) add();
+					if (isEnter(event) && !saves(event)) add();
 				}}
 				placeholder={t("title")}
 				value={title}
@@ -475,9 +482,7 @@ function NewTask({
 								<IconButton
 									aria-label={t("detach", file.name)}
 									density="default"
-									onClick={() =>
-										onChange((now) => ({ ...now, files: now.files.filter((other) => other !== file) }))
-									}
+									onClick={() => writing.setFiles((now) => now.filter((other) => other !== file))}
 								>
 									<CloseIcon />
 								</IconButton>
@@ -494,7 +499,7 @@ function NewTask({
 				<Button
 					hierarchy="tertiary"
 					onClick={() => {
-						onChange(() => NOTHING);
+						writing.clear();
 						onClose();
 					}}
 				>
@@ -510,8 +515,7 @@ function NewTask({
 
 /**
  * A task's details: its title (saved on Enter or leaving the field), its column, its description (rendered,
- * written once pressed; saved with Save, against the version it was read at: an edit made meanwhile refuses it, the text
- * kept), its attachments, its link, Delete. The sheet around it has the head.
+ * written once pressed; saved with Save), its attachments, its link, Delete. The sheet around it has the head.
  */
 function TaskDetails({
 	task,
@@ -521,9 +525,7 @@ function TaskDetails({
 	write,
 	dispatch,
 	taker,
-	draft,
-	onDraft,
-	onLeave,
+	drafts,
 	onFiles,
 	onClose,
 }: {
@@ -536,18 +538,12 @@ function TaskDetails({
 	readonly dispatch: Dispatch | undefined;
 	/** Who takes the cards here in place of a session of their own; `null`: nobody. */
 	readonly taker: TakerShown | null;
-	/** The description changed and not saved; `undefined`: as the task has it. */
-	readonly draft: Draft | undefined;
-	readonly onDraft: (next: (now: Draft | undefined) => Draft | undefined) => void;
-	/** The details went with a title typed and not saved. */
-	readonly onLeave: (title: string) => void;
+	readonly drafts: Drafts;
 	readonly onFiles: ((files: readonly File[]) => void) | undefined;
 	readonly onClose: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const action = useAction();
-	// The title's own: leaving it by pressing Save saves both.
-	const titling = useAction();
 	const links = useLinks();
 	const publicHref = usePublicHref();
 	const app = useDrawingApp();
@@ -565,49 +561,47 @@ function TaskDetails({
 		const taken = await action.run((ctx) => by.takeIntoWork({ task: task.task }, ctx));
 		if (taken.kind === "done") openSession(taken.value.session);
 	};
-	const [title, setTitle] = useState(task.title);
+	const draft = drafts.of(task.task);
+	const title = draft?.title ?? null;
+	const description = draft?.description ?? null;
 	const descriptionField = useRef<HTMLTextAreaElement>(null);
 	const [editing, setEditing] = useState(false);
-	const writing = write !== undefined && (editing || draft !== undefined || task.description === "");
-	// Another's change of the title shows unless one is being written.
-	useEffect(() => setTitle(task.title), [task.title]);
-	const saveTitle = () => {
-		const next = title.trim();
-		if (write === undefined || next === "" || next === task.title) return;
-		saved.current = next;
-		void titling.run((ctx) => write.update({ task: task.task, title: next }, ctx));
+	const writing = write !== undefined && (editing || description !== null || task.description === "");
+	// Each its own act, beside the task's others: leaving the title by pressing Save saves both.
+	const titling = useSaving(
+		write,
+		{ read: () => drafts.of(task.task)?.title ?? null, put: (title) => drafts.put(task, { title }) },
+		async (write, { text, from }, ctx) => {
+			const next = titled(text);
+			await write.update({ task: task.task, title: next, was: from }, ctx);
+			return next;
+		},
+	);
+	const saving = useSaving(
+		write,
+		{
+			read: () => drafts.of(task.task)?.description ?? null,
+			put: (description) => drafts.put(task, { description }),
+		},
+		async (write, { text, from }, ctx) =>
+			(await write.describe({ task: task.task, markdown: text, version: from }, ctx)).version,
+	);
+	/** Leaving the title saves it, but never over another's: that takes Enter, once it was said. */
+	const leaveTitle = () => {
+		if (title?.told !== true) void titling.save();
 	};
-	// A sheet closed by Escape, a swipe or Back takes the field away without leaving it first: its title is saved all the same.
-	const saved = useRef(task.title);
+	// A sheet closed by Escape, a swipe or Back takes the field away without leaving it first: its title is saved all the
+	// same. An empty one is none to keep.
 	const leave = useRef(() => {});
 	useEffect(() => {
 		leave.current = () => {
-			const next = title.trim();
-			if (write !== undefined && next !== "" && next !== task.title && next !== saved.current) onLeave(next);
+			if (title?.text.trim() === "") drafts.put(task, { title: null });
+			else leaveTitle();
 		};
 	});
 	useEffect(() => () => leave.current(), []);
-	const saveDescription = () => {
-		if (write === undefined) return;
-		if (draft === undefined) {
-			setEditing(false);
-			return;
-		}
-		void action
-			.run((ctx: Context) => write.describe({ task: task.task, markdown: draft.text, version: draft.version }, ctx))
-			.then((result) => {
-				if (result.kind === "done") {
-					const { version } = result.value;
-					// Words typed while it was saved stay, now against the version saved.
-					onDraft((now) =>
-						now === undefined || now.text === draft.text ? undefined : { text: now.text, version },
-					);
-					setEditing(false);
-				}
-				// Refused because it changed meanwhile: the text stays, now against the version shown, so Save replaces it.
-				else if (result.kind === "failed")
-					onDraft((now) => (now === undefined ? now : { text: now.text, version: task.version }));
-			});
+	const saveDescription = async () => {
+		if (await saving.save()) setEditing(false);
 	};
 	return (
 		<aside
@@ -615,19 +609,25 @@ function TaskDetails({
 			className={styles.details}
 			data-kanban-details={task.task}
 			onKeyDown={(event) => {
-				if (saves(event)) saveDescription();
+				if (saves(event)) void saveDescription();
 			}}
 		>
 			<div className={styles.heading}>
 				<Input
 					aria-label={t("title")}
 					disabled={write === undefined}
-					onBlur={saveTitle}
-					onChange={(event) => setTitle(event.currentTarget.value)}
-					onKeyDown={(event) => {
-						if (event.key === "Enter") saveTitle();
+					onBlur={leaveTitle}
+					onChange={(event) => {
+						const text = event.currentTarget.value;
+						const { from = task.title, told = false } = drafts.of(task.task)?.title ?? {};
+						drafts.put(task, {
+							title: text === task.title && !titling.action.pending ? null : { text, from, told },
+						});
 					}}
-					value={title}
+					onKeyDown={(event) => {
+						if (isEnter(event)) void titling.save();
+					}}
+					value={title?.text ?? task.title}
 				/>
 				<WorkSign task={task} taker={taker} />
 			</div>
@@ -683,6 +683,7 @@ function TaskDetails({
 								act={t("remove")}
 								onConfirm={async (ctx) => {
 									await write.remove({ task: task.task }, ctx);
+									drafts.drop(task.task);
 									onClose();
 								}}
 								text={task.title}
@@ -703,13 +704,14 @@ function TaskDetails({
 						className={styles.text}
 						onChange={(event) => {
 							const text = event.currentTarget.value;
-							onDraft((now) =>
-								text === task.description ? undefined : { text, version: now?.version ?? task.version },
-							);
+							const { from = task.version, told = false } = drafts.of(task.task)?.description ?? {};
+							drafts.put(task, {
+								description: text === task.description && !saving.action.pending ? null : { text, from, told },
+							});
 						}}
 						placeholder={t("noDescription")}
 						ref={descriptionField}
-						value={draft?.text ?? task.description}
+						value={description?.text ?? task.description}
 					/>
 				) : (
 					// biome-ignore lint/a11y/noStaticElementInteractions: Edit below does the same from the keyboard.
@@ -736,16 +738,29 @@ function TaskDetails({
 					<Attachments board={board} files={attachments} write={write} />
 				)}
 			</div>
-			<ErrorLine text={titling.error} />
+			<ErrorLine text={titling.action.error} />
+			{title?.told && !titling.action.pending ? (
+				<div className={styles.otherTitle}>
+					<ErrorLine text={t("titleChanged", title.from)} />
+					<Button hierarchy="tertiary" onClick={() => drafts.put(task, { title: null })}>
+						{t("useTheirs")}
+					</Button>
+				</div>
+			) : null}
+			<ErrorLine
+				text={
+					saving.action.error ?? (description?.told && !saving.action.pending ? t("changedMeanwhile") : undefined)
+				}
+			/>
 			<ErrorLine text={action.error} />
 			{write === undefined ? null : (
 				<div className={styles.foot}>
 					{writing ? (
 						<Button
-							disabled={draft === undefined}
+							disabled={description === null}
 							hierarchy="primary"
-							onClick={saveDescription}
-							pending={action.pending}
+							onClick={() => void saveDescription()}
+							pending={saving.action.pending}
 						>
 							{t("save")}
 						</Button>
@@ -754,11 +769,11 @@ function TaskDetails({
 							{t("edit")}
 						</Button>
 					)}
-					{editing || draft !== undefined ? (
+					{editing || description !== null ? (
 						<Button
 							hierarchy="tertiary"
 							onClick={() => {
-								onDraft(() => undefined);
+								drafts.put(task, { description: null });
 								setEditing(false);
 							}}
 						>

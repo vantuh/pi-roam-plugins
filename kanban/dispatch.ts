@@ -1,11 +1,12 @@
 // "Take into work": a task handed to a new session where its board lives. The session is made as the person who asked
 // (their Make there decides, as + New would), so they are its maker; its first message is theirs, naming the board and
 // the task, placed as the server through `SessionControl` (which admits only the server: the plugin took the person
-// from their own signed-in call, never from the request). The task moves to In progress, linked to the session.
+// from their own signed-in call, never from the request). Then the task moves to In progress, linked to the session.
 // Where another plugin has somebody who takes the cards (`takers.ts`), no session is made: theirs gets the message and the
 // link. It holds many cards at once, and one back in To do can be handed to it again.
 
 import {
+	BACKGROUND_CONTEXT,
 	type Ctx,
 	forbidden,
 	type PiRoamPrincipal,
@@ -13,6 +14,7 @@ import {
 	type SessionId,
 	ThingPlace,
 	Workspace,
+	type WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import type { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
@@ -56,7 +58,10 @@ export async function takeIntoWork(
 	const key = `${board}:${task}`;
 	const running = underWay.get(key);
 	if (running !== undefined) return running;
-	const taking = take(parts, board, task, principal, ctx).finally(() => underWay.delete(key));
+	// To its end, also when the page that asked is closed or loaded anew meanwhile.
+	const taking = parts.runtime.value.host
+		.root((own) => take(parts, board, task, principal, own), BACKGROUND_CONTEXT, { principal })
+		.finally(() => underWay.delete(key));
 	underWay.set(key, taking);
 	return taking;
 }
@@ -91,14 +96,22 @@ async function take(
 		await store.link({ board, task, session, movedAt: row.movedAt }, ctx);
 		return { session };
 	}
-	const make = place === "" ? undefined : withTicks(await ctx.get(Workspace, { workspace: place }), "make");
-	if (make === undefined)
-		throw forbidden(`kanban: no Make where board ${board} lives`, { message: messages.message("cantMakeSession") });
-	const { workspace } = await make.makeWorkspace({ kind: SessionWorkspace.name, name: row.title, input: {} }, ctx);
-	const session = workspace as unknown as SessionId;
-	await store.link({ board, task, session }, ctx);
+	const session = ((await store.made({ board, task }, ctx)) ||
+		(await make(place, board, row.title, ctx))) as SessionId;
+	// Kept before it is told, linked after: whatever fails, pressing again makes no second one and sends nothing twice.
+	await store.keep({ board, task, session }, ctx);
 	await send(session, firstMessage(board, task, row.title), `${board}:${task}`);
+	await store.link({ board, task, session, movedAt: row.movedAt }, ctx);
 	return { session };
+}
+
+/** Makes a session where the board lives, as the person calling. */
+async function make(place: string, board: BoardId, name: string, ctx: Ctx<PiRoamPrincipal>): Promise<string> {
+	const here =
+		place === "" ? undefined : withTicks(await ctx.get(Workspace, { workspace: place as WorkspaceId }), "make");
+	if (here === undefined)
+		throw forbidden(`kanban: no Make where board ${board} lives`, { message: messages.message("cantMakeSession") });
+	return (await here.makeWorkspace({ kind: SessionWorkspace.name, name, input: {} }, ctx)).workspace;
 }
 
 /** The first of `takers` that takes `card` for the person calling. */

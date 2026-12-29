@@ -1,5 +1,5 @@
 // The agents' `attach` on a real session with a machine: what of its files gets onto a task and what doesn't, as the
-// server keeps it. And a board from before agents could attach, opened by today's code.
+// server keeps it. And a board from before the tables changed, opened by today's code.
 
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
@@ -37,7 +37,7 @@ import { onStore } from "../../projects/test/store.ts";
 import { type Attachment, type BoardId, BoardKind } from "../contract.ts";
 import { typeOf } from "../picture.ts";
 import { kanbanPlugin } from "../plugin.ts";
-import { AttachmentsV1, KanbanStore, serveStore } from "../store.ts";
+import { AttachmentsV1, KanbanStore, serveStore, TasksV1 } from "../store.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -194,7 +194,7 @@ it("tells a picture by its bytes, whatever it is said to be", () => {
 	assert.equal(typeOf(bytes("a"), "text/plain"), "text/plain");
 });
 
-describe("a board from before agents attached files", () => {
+describe("a board from before its tables changed", () => {
 	const OldStore = kanbanPlugin.local("store", {
 		version: 1,
 		params: {},
@@ -203,18 +203,30 @@ describe("a board from before agents attached files", () => {
 	let folder: string | undefined;
 	after(async () => folder && (await rm(folder, { recursive: true, force: true })));
 
-	it("keeps its files, as people's", async () => {
+	it("keeps its tasks, and its files as people's", async () => {
 		folder = await mkdtemp(join(tmpdir(), "kanban-"));
 		const path = join(folder, "store.db");
 		const board = "0190a0a0-0000-7000-8000-000000000000" as BoardId;
 		const row = { board, attachment: "a", task: "t", name: "old.png", type: "image/png", size: 3, received: 3 };
+		const task = {
+			task: "t",
+			title: "Fix login",
+			column: "doing",
+			description: "500 on submit",
+			version: 2,
+			madeAt: 1,
+			movedAt: 2,
+			session: "s",
+		};
 		const old = defineFacet((host) => {
 			host.serve(OldStore, (_params, self) => {
 				const rows = self.table(AttachmentsV1);
+				const tasks = self.table(TasksV1);
 				return {
 					put: (_args, ctx) =>
 						self.tx(async (tx) => {
 							tx.put(rows, row);
+							tx.put(tasks, { board, ...task });
 							return null;
 						}, ctx),
 				};
@@ -227,7 +239,10 @@ describe("a board from before agents attached files", () => {
 			serveStore(host);
 		});
 		await onStore(path, now, async (host) => {
-			const page = await (await host.get(KanbanStore, {}, context)).attachments.ofBoard.page({ board }, 10, context);
+			const store = await host.get(KanbanStore, {}, context);
+			assert.deepEqual(await store.one({ board, task: "t" }, context), task);
+			assert.equal(await store.made({ board, task: "t" }, context), "");
+			const page = await store.attachments.ofBoard.page({ board }, 10, context);
 			const { board: _, ...file } = row;
 			assert.deepEqual(page.items, [{ ...file, byAgent: false }]);
 		});

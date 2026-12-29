@@ -288,6 +288,14 @@ a.workLine:focus-visible {
 	position: sticky;
 }
 
+/* A title kept beside another's, and the way to give it up. */
+.otherTitle {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--semantic-dimension-space-gap-small);
+}
+
 .files {
 	align-items: center;
 	color: var(--semantic-color-text-secondary);

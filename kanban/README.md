@@ -34,14 +34,20 @@ Also good to know:
 
 - Drag a card to move it, or use its **⋯** on a phone. There the columns are swiped, and a task takes the whole screen.
 - Cmd/Ctrl+Enter saves a description. If an agent changed it while you wrote, the save is refused and your text stays:
-  Save again replaces the agent's.
+  Save again replaces the agent's. A title is saved as you leave it; if somebody renamed the task meanwhile, you are told
+  how: Enter replaces theirs, **Use theirs** gives yours up.
+- **What you haven't saved stays,** also when you close the task (the card says "Not saved"), go to another page or
+  reload, until you save it or press Cancel. If the task is deleted meanwhile, the board says so and lets you copy your
+  text.
+- If handing a task over fails, press the button again: nobody gets the message twice.
 - **Copy link** opens that task over the board.
 - With [dictation](../dictation/) on, the mic is there while you write a description.
 
 ## Limits
 
-- **Unsaved text lives only while you are on the board.** It outlives closing the task (the card says "Not saved"), but
-  not a reload or going to another page.
+- **Unsaved text is only on the device you wrote it on.** Files picked for a new task don't outlive a reload. If you
+  write in two tabs of one browser, a reload finds only what the last of them kept.
+- An agent that renames a task replaces the title it has, also one you gave it a moment ago.
 - **Pi's backup doesn't have the attachments.** The tasks are in it, the files are not. Copy
   `vantuh.kanban/attachments` in Pi's data directory too.
 - A task keeps its session, also an archived one: it can't be taken into work again until that session is deleted.

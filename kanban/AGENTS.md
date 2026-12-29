@@ -9,8 +9,11 @@ What it does for people is in `README.md`.
 - Tasks live in the board, not as things of their own: the rail shows the board alone, and Done is a column, not a
   place. A task is a title, a column (`todo`, `doing`, `review`, `done`), a versioned Markdown description, its
   attachments and the session working on it. They are in Pi's store, not in git.
-- **Take into work** (`dispatch.ts`) makes the session where the board lives as the person who pressed it, links the
-  task to it, moves it to `doing` and sends the first message in their name. Pressing twice makes no second one.
+- **Take into work** (`dispatch.ts`) makes the session where the board lives as the person who pressed it, sends the
+  first message in their name, links the task to it and moves it to `doing`. Pressing twice makes no second one. The
+  session is kept with the task (`made`, which the page never sees) before it is told, and the task linked after: when
+  one of these fails, the button is there still, and pressing it again goes on with the same session. It all goes to its
+  end without the page that asked: a phone often sleeps right after the press.
 - **Who takes the cards instead** is another plugin's to say, by a declaration of its own copy of two small files, so
   nothing here imports from it (`../team` names its Main): `takers.ts`, a registry on the server, answers for the person
   who pressed with a session and what it is told; `takers.web.ts`, a page slot by the board's place, gives the button its
@@ -25,9 +28,15 @@ What it does for people is in `README.md`.
   draws it. While all of it is over and the task still in progress, the card says whom it is with instead: it is theirs to
   say what comes next.
 - **A deleted session** (`SessionRemoved`) leaves its tasks unlinked. An archived one keeps them.
-- **Descriptions are versioned:** a person's save names the version it started from and is refused when it changed
-  meanwhile. Agents edit with exact replacements, which need no version.
-- **What is being written** is in `BoardScreen`'s state (`web.tsx`), so it goes when the board unmounts.
+- **Nobody's words are replaced unseen.** A person's save names what it takes the place of, a description's version or
+  the old title (`was`), and is refused when that changed meanwhile; the refusal carries what is there now (`ChangedTo`).
+  Only such a refusal lets the draft take the place of that newer one, and of no other: after any other failure the draft
+  stays as it was. Agents edit with exact replacements, which need no version; their `update` names no `was`.
+- **What is being written** (`unsaved.tsx`) is in page slots by the board, stored per person and device: a task's
+  description and title, and the new task. A draft goes when it is saved, thrown away, or the person deletes its task. When
+  somebody else does, `LostDrafts` tells of it. That a person was told of another's change is part of the draft (`told`),
+  as the task may be closed before the refusal comes. The files of a new task are the browser's `File`s: a slot that isn't
+  stored holds them, past its type, which knows only plain data.
 - **A task's link** is the board's address with the task's id after it (`task-route.ts`). It opens the task over the
   board, whose own address stays, so a reload shows the board alone.
 - **The phone** (`phone.tsx`) starts below 48rem.
@@ -78,6 +87,6 @@ where it is made.
 
 The server, dispatch and harness tests run a real test server, the last two with a faux model; `test/harness.test.ts`
 covers the agents' tools and prompt section, `test/attach.test.ts` what gets onto a task from an agent's machine, and
-that an older store opens. A board beside a team is tested in `../team/test/cards.test.ts`. The mic is
+that an older store opens. `test/unsaved.test.ts` is a browser test: two writers, refusals, an apply, a reload. A board beside a team is tested in `../team/test/cards.test.ts`. The mic is
 `../dictation`'s component token (`contract.web.ts`) and the amber number `../projects/asking.tsx`, so this plugin
 builds only within the repository.

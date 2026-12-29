@@ -14,6 +14,7 @@ import {
 	type IdOf,
 	int,
 	listOf,
+	type MessageData,
 	method,
 	nul,
 	obj,
@@ -103,6 +104,9 @@ export type Attachment = Static<typeof Attachment>;
 /** The board kind's one view. */
 export const BoardView = kanbanPlugin.view("board");
 
+/** What the refusal of a save over somebody else's carries: what is there now, a description's version or the title. */
+export type ChangedTo = { readonly message: MessageData; readonly now: number | string };
+
 /** The board before agents could attach files, for a page or a worker still running from then. */
 const BoardKindV1 = kanbanPlugin.thing("board", {
 	version: 1,
@@ -167,8 +171,15 @@ const BoardKindV1 = kanbanPlugin.thing("board", {
 	input: obj({}),
 });
 
-/** A board: its tasks and their attachments, oldest first. */
-export const BoardKind = BoardKindV1.evolve((e) => e.state("attachments", listOf(Attachment)));
+const BoardKindV2 = BoardKindV1.evolve((e) => e.state("attachments", listOf(Attachment)));
+
+/**
+ * A board: its tasks and their attachments, oldest first. In version 3 a new title may say which one it takes the place
+ * of (`was`): it is refused when the task has another by now.
+ */
+export const BoardKind = BoardKindV2.evolve((e) =>
+	e.args("update", obj({ task: TaskId, title: opt(Title), was: opt(Title), column: opt(Column) })),
+);
 
 /** A board's id. */
 export type BoardId = IdOf<typeof BoardKind>;
