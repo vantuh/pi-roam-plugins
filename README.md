@@ -31,7 +31,8 @@ like to work.
 ## Plugins
 
 Every plugin has a README with what it is for, how to use it and where its limits are. How it is built is in its
-`AGENTS.md`, for agents and anyone who wants to change it.
+`AGENTS.md`, for agents and anyone who wants to change it. How I build and review all of them, with a checklist, is in the
+[plugin guide](docs/plugin-guide.md).
 
 ### Look
 
@@ -111,7 +112,8 @@ Some of these I brought over from an older project of mine. Other ideas and some
 [Ultimate](https://github.com/HazAT/ultimate), [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi),
 [Pi Pocket](https://github.com/TannerMidd/pi-pocket), [Strata](https://github.com/Niko1221/Strata),
 [pi-web-access](https://github.com/nicobailon/pi-web-access) and
-[pi-roam-voice](https://github.com/badlogic/pi-roam-voice).
+[pi-roam-voice](https://github.com/badlogic/pi-roam-voice). Much of the plugin guide comes from
+[Rui Carmo's plugins](https://github.com/rcarmo/pi-roam-plugins).
 
 ## License
 
