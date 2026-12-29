@@ -1,7 +1,7 @@
 // The amber number at the end of a session's row while its agent waits for the person, in every rail: the only sign there
-// then, but for a failed run's. Used by `../attention` and `../team` too, so it is there with any of them on. Each hands
-// the rail a model whose session rows end in the number (`wrap.tsx`); the outermost does it for all, the others see so
-// by the model and add nothing.
+// then, but for a failed run's. Used by `../team` too, so it is there with either of them on. Each hands the rail a model
+// whose session rows end in the number (`wrap.tsx`); the outer one does it for both, the other sees so by the model and
+// adds nothing.
 
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -30,7 +30,7 @@ export function askingRail(useWaiting: () => readonly Waiting[]): ComponentType<
 }
 
 /** The rail with the number of `waiting` on its session rows. */
-export function AskingRail({ model, BuiltIn, waiting }: Rail & { readonly waiting: readonly Waiting[] }) {
+function AskingRail({ model, BuiltIn, waiting }: Rail & { readonly waiting: readonly Waiting[] }) {
 	const asking = useMemo(() => {
 		const counts = new Map<WorkspaceId, number>();
 		for (const { session } of waiting) if (session !== undefined) counts.set(session, (counts.get(session) ?? 0) + 1);

@@ -60,7 +60,7 @@ What it does for people is in `README.md`.
 - **A subagent opens by its address** (`~side/pi.subagents.pane/<conversation>`), and just before by a write to the
   session's stored area (`../panes-as-tabs/area.ts`) that puts its tab into the chat's group. Without that write Pi Roam
   makes a split, which is what a new name of the slot would leave; a new version must be followed there.
-- `data-vantuh-helper` (`<session>:<conversation>`) and `data-vantuh-role` are read by `../rail-keys` and `../attention`.
+- `data-vantuh-helper` (`<session>:<conversation>`) is read by `../rail-keys`.
 - **Never replace a rail token directly:** `../projects/wrap.tsx` draws every plugin of ours around it, in plugin order.
 - Texts from Ultimate keep its words where the plugin works the same, so that a newer version can be compared.
 
@@ -68,5 +68,5 @@ What it does for people is in `README.md`.
 
 `test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/agents.test.ts` has scripted models go the whole way through the
 real tools and prompts; `test/page.test.ts` presses Merge, reads Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and
-beside projects, attention, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
+beside projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
 `TEAM_WORKTREES` puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of both.

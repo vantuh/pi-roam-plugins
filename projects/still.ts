@@ -1,5 +1,5 @@
-// Whether a person's hand is in a list (the dashboard's, `../attention`'s sidebar): then its rows keep their places, so
-// none moves away under a press. The idea and its times are Ultimate's (`ultimate.shell`, MIT, https://github.com/HazAT/ultimate).
+// Whether a person's hand is in a list (the dashboard's): then its rows keep their places, so none moves away under a
+// press. The idea and its times are Ultimate's (`ultimate.shell`, MIT, https://github.com/HazAT/ultimate).
 
 import { type RefObject, useEffect, useState } from "react";
 

@@ -32,14 +32,14 @@ import {
 	thingsStore,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../attention/test/repository.ts";
+import { repositoryOf } from "../../projects/test/repository.ts";
 import { LandRequest } from "../requests.ts";
 import { standings, thingsIn } from "../sessions.ts";
 import { TeamStore } from "../store.ts";
 import { World } from "./world.ts";
 
-const BESIDE = [["team"], ["team", "projects"], ["team", "attention"], ["team", "projects", "attention"]];
-const ALL = ["projects", "attention", "panes-as-tabs", "rail-keys", "theme"];
+const BESIDE = [["team"], ["team", "projects"]];
+const ALL = ["projects", "panes-as-tabs", "rail-keys", "theme"];
 const repositories = new Map<string, Awaited<ReturnType<typeof repositoryOf>>>();
 after(async () => {
 	for (const repository of repositories.values()) await repository.remove();

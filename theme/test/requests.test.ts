@@ -16,7 +16,7 @@ import {
 	PHONE,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../attention/test/repository.ts";
+import { repositoryOf } from "../../projects/test/repository.ts";
 
 const AMBER = "rgb(251, 185, 26)";
 const GREEN = "rgb(166, 227, 161)";

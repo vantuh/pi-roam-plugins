@@ -16,18 +16,18 @@ What it does for people is in `README.md`.
 
 ## Drawing around Pi Roam's parts
 
-`wrap.tsx` is for every plugin here that draws around a component of Pi Roam's (also `../attention`, `../team`). Pi Roam
-shows one replacement of a token; so the first of ours by name draws all of ours around the built-in part, the first
+`wrap.tsx` is for every plugin here that draws around a component of Pi Roam's (also `../team`). Pi Roam shows one
+replacement of a token; so the first of ours by name draws all of ours around the built-in part, the first
 outermost. A plugin with two layers around one token calls `wrapPart` for the first by name first, else Pi Roam reports a
-conflict. A rail's model therefore goes attention → projects → team → the built-in rail, each changing only its own.
+conflict. A rail's model therefore goes projects → team → the built-in rail, each changing only its own.
 
 ## The amber number
 
-- `asking.tsx` puts it on the session rows, here, in `../attention` and in `../team`, so it is there with any of them on.
+- `asking.tsx` puts it on the session rows, here and in `../team`, so it is there with either of them on.
   Pi Roam's `markOf` can't say it (a run that waits counts as working) and its coding plugin owns the sessions' row look,
   so the number goes around the look's mark, by the rail model's `look`.
-- Several of ours on: the outermost marks its model as numbered (a symbol the others' copies of the model keep), and those
-  further in add nothing and don't read the Inbox. Copy a model with a spread, never member by member.
+- Both on: the outer one marks its model as numbered (a symbol the other's copy of the model keeps), and the inner one
+  adds nothing and doesn't read the Inbox. Copy a model with a spread, never member by member.
 - `lists.ts` reads the Inbox for the page, and gives this plugin's session rows the same requests.
 
 ## A row's end
@@ -64,8 +64,8 @@ an arrow at a row's end onto its menu buttons. It repeats that rail's sizes (`.e
 
 - `overview.ts` says what stands where, pure, from what `lists.ts` holds for the page anyway: a session counts at its
   nearest project alone, and what lies in no project (or in one the reader isn't in) at Global, Pi's own place.
-- While a hand is on the page (`still.ts`, also `../attention`'s) the places stay as drawn (`keptLayout`) and only the
-  signs are live. What has no row then has its sign in its project's link (`restOf`), as a question has that is in a
+- While a hand is on the page (`still.ts`) the places stay as drawn (`keptLayout`) and only the signs
+  are live. What has no row then has its sign in its project's link (`restOf`), as a question has that is in a
   folded row or that no listed session asks.
 - The cards fill the columns by the grid's own placing: each takes the column free first, so the order of the page is the
   order on the screen, and unfolding one never moves it to another column, as CSS columns would. A card spans its height
@@ -78,6 +78,10 @@ an arrow at a row's end onto its menu buttons. It repeats that rail's sizes (`.e
 
 ## Tests
 
-`test/switcher.test.ts`, `test/dashboard.test.ts`, `test/asking.test.ts` (the amber number with each combination of the
-three plugins) and the other browser tests run only when asked:
+`test/switcher.test.ts`, `test/dashboard.test.ts`, `test/asking.test.ts` (the amber number with this plugin,
+`../team` and both) and the other browser tests run only when asked:
 `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+
+`test/repository.ts` copies some of the plugins into a repository of their own for a test server; the other plugins' tests
+use it too. It has no folder of its own at the top, as `package.json` would have to exclude that from the plugins, and any
+edit of `package.json` asks for a new install of them all.

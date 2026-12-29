@@ -2,8 +2,8 @@
 // `BuiltIn`. A replacement hides what it replaces, so that is taken from the page's registry before ours stands there
 // (after `wrapPart` of Ultimate, MIT, https://github.com/HazAT/ultimate). An error in ours leaves the built-in part
 // alone: Pi Roam puts no boundary around a plugin's component, so one bad row would take the whole app along.
-// Used by `../attention` and `../team` too. Pi Roam lets one replacement of a token stand at a time, so each plugin
-// also contributes its `Ours` under a name of its own (a layer), and the first by plugin name replaces the token with all
+// Used by `../team` too. Pi Roam lets one replacement of a token stand at a time, so each plugin also
+// contributes its `Ours` under a name of its own (a layer), and the first by plugin name replaces the token with all
 // of them, one around the other: the first outermost, each one's `BuiltIn` what the rest make of the part.
 
 import { contribute, type FacetHost, type PiRoamPrincipal, reportError } from "@earendil-works/pi-roam/v1";

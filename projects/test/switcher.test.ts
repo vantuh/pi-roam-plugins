@@ -25,8 +25,8 @@ import {
 	thingsStore,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../attention/test/repository.ts";
 import { ProjectsApp } from "../plugin.ts";
+import { repositoryOf } from "./repository.ts";
 
 const repositories = new Map<string, Awaited<ReturnType<typeof repositoryOf>>>();
 after(async () => {
@@ -117,7 +117,7 @@ async function command(): Promise<void> {
 	await p.browser.enter();
 }
 
-for (const on of [["projects"], ["projects", "attention", "team", "theme"]])
+for (const on of [["projects"], ["projects", "team", "theme"]])
 	it(`goes to a project by a few letters with ${on.join(", ")} on`, { skip: BROWSER_SKIP }, async () => {
 		await open(on);
 		await show(fix);

@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { BROWSER_SKIP, DESKTOP, openPage, owner, thingsStore } from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../attention/test/repository.ts";
+import { repositoryOf } from "../../projects/test/repository.ts";
 
 const CHAT = "[data-transcript-scroller]";
 const COMPOSER = '[data-composer-field] [class*="scroll-area-module_viewport"]';

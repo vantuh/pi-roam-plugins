@@ -28,8 +28,8 @@ import {
 	thingsStore,
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../attention/test/repository.ts";
 import { ProjectsApp } from "../plugin.ts";
+import { repositoryOf } from "./repository.ts";
 
 const repositories = new Map<string, Awaited<ReturnType<typeof repositoryOf>>>();
 after(async () => {
@@ -135,7 +135,7 @@ async function shows(...wanted: string[]): Promise<void> {
 const summary = () =>
 	p.browser.evaluate<string>(`document.querySelector("h1").parentElement.innerText.replaceAll(/\\s+/g, " ")`);
 
-for (const on of [["projects"], ["projects", "attention", "team", "theme"]])
+for (const on of [["projects"], ["projects", "team", "theme"]])
 	it(`leads to sessions and projects with ${on.join(", ")} on`, { skip: BROWSER_SKIP }, async () => {
 		await open(on);
 		for (const [index, name] of ["One", "Two", "Three", "Four", "Five"].entries())

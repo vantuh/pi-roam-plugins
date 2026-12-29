@@ -22,7 +22,7 @@ import {
 	testModelProvider,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../attention/test/repository.ts";
+import { repositoryOf } from "../../projects/test/repository.ts";
 
 const FIELD = "[data-composer-field] [data-message]";
 const MIC = "[data-composer-field] [data-vantuh-dictation]";

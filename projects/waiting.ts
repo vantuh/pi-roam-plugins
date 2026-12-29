@@ -1,17 +1,16 @@
 // The Inbox's requests that wait for the person, read again at each of its revisions: the dashboard's cards and the
-// rail's projects and sessions count them (`asking.tsx`), `vantuh.attention` shows each one's words at its session.
+// rail's projects and sessions count them (`asking.tsx`).
 
 import { RequestInbox, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState } from "react";
 
-/** A request waiting for the person: its place, the session whose agent raised it (if one did), and its words. */
+/** A request waiting for the person: its place, and the session whose agent raised it (if one did). */
 export type Waiting = {
 	readonly workspace: WorkspaceId;
 	readonly session: WorkspaceId | undefined;
 	/** That agent's conversation there: the session's main one, or a subagent's. */
 	readonly conversation: string | undefined;
-	readonly description: string;
 };
 
 const REVISION = ["revision"] as const;
@@ -41,11 +40,10 @@ export function useWaiting(): readonly Waiting[] {
 			setRead(
 				reply.value.rows
 					.filter(({ type }) => type !== NOTE)
-					.map(({ workspace, conversation, description }) => ({
+					.map(({ workspace, conversation }) => ({
 						workspace,
 						session: conversation?.session,
 						conversation: conversation?.key,
-						description,
 					})),
 			);
 		});

@@ -27,7 +27,7 @@ import {
 	testModelProvider,
 	testServer,
 } from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../attention/test/repository.ts";
+import { repositoryOf } from "../../projects/test/repository.ts";
 import { type SettingsChange, type TeamId, TeamKind } from "../contract.ts";
 import { type TaskRow, TeamStore } from "../store.ts";
 

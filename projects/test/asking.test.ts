@@ -28,17 +28,9 @@ import {
 	testModelProvider,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../attention/test/repository.ts";
+import { repositoryOf } from "./repository.ts";
 
-const BESIDE = [
-	["projects"],
-	["team"],
-	["attention"],
-	["projects", "team"],
-	["attention", "projects"],
-	["attention", "team"],
-	["attention", "projects", "team"],
-];
+const BESIDE = [["projects"], ["team"], ["projects", "team"]];
 
 let repository: Awaited<ReturnType<typeof repositoryOf>> | undefined;
 let p: OpenedPage;
