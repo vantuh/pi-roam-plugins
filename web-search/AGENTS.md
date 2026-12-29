@@ -6,7 +6,8 @@ What it does for people is in `README.md`.
 
 Offered to the model directly, under the names models know. Scripts may call both too.
 
-- `web_search({ query, maxResults? })` answers `{ query, source, results }`.
+- `web_search({ query, maxResults? })` answers `{ query, source, results, note? }`; `note` is Exa's word on what it
+  changed about the query, such as a `site:` it dropped because nothing matched.
 - `web_fetch({ url, offset?, maxChars? })` answers `{ url, title?, text, offset, total, nextOffset?, note? }`; `note` says
   that the text looks incomplete, that a PDF looks scanned, or that only its first 300 pages were read.
 
@@ -15,22 +16,27 @@ place overrides Pi's or hides it. Its own tools are in `vantuh__web_search__tool
 
 ## Search
 
-DuckDuckGo's plain result page, then Bing's, then Exa's hosted MCP server (`https://mcp.exa.ai/mcp`; `EXA_API_KEY` sent
-as `x-api-key`). After Strata's keyless search, with DuckDuckGo's budget from pi-web-access, whose tests found that
+DuckDuckGo's plain result page, then Exa's hosted MCP server (`https://mcp.exa.ai/mcp`; `EXA_API_KEY` sent as
+`x-api-key`). After Strata's keyless search, with DuckDuckGo's budget from pi-web-access, whose tests found that
 DuckDuckGo blocks the whole IP, browsers included, for 7 to 30 minutes once too many searches come from it (2 s apart:
 after 3 to 34; 10 s apart and at most 10 in 10 minutes: 60 searches from three processes with no block):
 
 - a browser's User-Agent and the page's own request shape (Referer, Origin, Sec-Fetch-*);
-- per source the starts are spaced and counted: DuckDuckGo 10 to 11.5 s apart and 10 in 10 minutes, Bing 5 s and 20 in
-  10 minutes, Exa 1 s and 20 a minute (Bing's and Exa's are guesses). A slow request can still run when the next starts;
-- a source whose next free slot is more than 20 s away is passed over for that search;
+- per source the starts are spaced and counted: DuckDuckGo 10 to 11.5 s apart and 10 in 10 minutes, Exa 1 s and 20 a
+  minute (Exa's are guesses). A slow request can still run when the next starts;
+- a source whose next free slot is more than 20 s away is passed over for that search. A search takes its slot before it
+  waits, so of eight at once two go to DuckDuckGo and six to Exa. A retry has to fit into the same 20 s, but for those
+  of Exa's per-second limit;
 - a source that refuses (a bot check, 403/429, a challenge page, Exa's rate limit) gets no request for a cooldown that
-  doubles each time (DuckDuckGo 30 minutes up to 2 hours, Bing 10 minutes up to 1 hour, Exa 1 minute up to 1 hour;
-  `Retry-After` honoured), kept in `~/.cache/vantuh-web-search/cooldowns.json` so every worker process sees it;
+  doubles each time (DuckDuckGo 30 minutes up to 2 hours, Exa 1 minute up to 1 hour; `Retry-After` honoured), also none
+  from searches that wait for their slot. It is kept in `~/.cache/vantuh-web-search/cooldowns.json`, so every worker
+  process sees it;
 - Exa's per-second limit (a 429 asking to wait 5 s or less) is waited out, twice at most;
 - the same query is answered from a 30-minute cache;
-- a timeout, a network error or a 5xx gets one retry, then the next source; a DuckDuckGo page with no results to read
-  (and no "no results" notice) is the next source's turn;
+- Exa's free rate refuses with HTTP 200 and `_meta["ai.exa/rateLimited"]`, not always marked as an error;
+- a timeout, a network error or a 5xx gets one retry, then the next source;
+- an empty list is an answer only when the source says itself that it found nothing. A DuckDuckGo page with no results to
+  read and without its "no results" notice is Exa's turn, and an answer of Exa's like that is a failure;
 - when every source refuses, the tool's error tells the model not to retry.
 
 The pacing and caches are kept once per worker process, shared by its conversations; the cooldowns across them.
@@ -64,7 +70,7 @@ The pacing and caches are kept once per worker process, shared by its conversati
 | File | Job |
 | --- | --- |
 | `search.ts` | the sources in order, pacing, cooldowns, cache, the messages for the model |
-| `ddg.ts`, `bing.ts`, `exa.ts`, `html.ts` | each source's request shape and parser (pure) |
+| `ddg.ts`, `exa.ts`, `html.ts` | each source's request shape and parser (pure) |
 | `page.ts` | `web_fetch`'s GET, charset, HTML to Markdown, paging within the output limits, cache |
 | `github.ts`, `pdf.ts` | GitHub repositories, folders and files; a PDF's text |
 | `tools.ts` | the two direct tools |

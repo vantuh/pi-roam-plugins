@@ -17,13 +17,10 @@ job](#more-than-one-job) · [Ideas for merging](#ideas-for-merging) · [Per plug
 
 ## What to do first
 
-By use for you against effort. The first seven need no decision.
+By use for you against effort. The first six need no decision.
 
 1. **The microphone can stay on.** Press the mic twice quickly, or leave the chat right after pressing, and it records
    with no button to stop it. Tried. About 8 lines: [dictation](#dictation).
-2. **Take Bing out of the search.** It is asked when DuckDuckGo refuses or is over its budget, and answers most queries
-   with nothing or with nonsense, which agents take for the truth. Exa alone would stand behind DuckDuckGo then, and it
-   answers well. Tried. 75 lines less: [web-search](#web-search).
 3. **One mistake in a small plugin takes the whole app off the screen.** Fourteen plugins stand in Pi's views without
    our own safety net. About 40 lines: [the safety net](#the-safety-net).
 4. **A side-by-side edit can open the wrong line.** Tried. About 5 lines: [side-diff](#side-diff).
@@ -95,7 +92,7 @@ For 6 to 8 our pick is only a guess at what you use.
 | [dictation](#dictation), 1264 | Speech into text on your machine | **keep:** fix the microphone |
 | [read-aloud](#read-aloud), 1351 | Reads an answer to you | **keep:** only its safety net is missing |
 | [branch](#branch), 644 | Shows and switches the git branch | **keep:** Pi can't switch it |
-| [web-search](#web-search), 1952 | Lets agents search the web and read pages | **simplify:** without Bing |
+| [web-search](#web-search), 1896 | Lets agents search the web and read pages | **keep:** Pi has neither tool |
 | [bash-timeout](#bash-timeout), 552 | Stops an agent's command that hangs | **keep:** Pi has no limit of its own |
 | [follow-fix](#follow-fix), 110 | Keeps the chat at its end | **keep for now:** Pi 1.12.0 still needs it, tried |
 
@@ -305,11 +302,6 @@ Pi has neither tool. Its MCP plugin could reach Exa's server, which offers both,
 query and address goes to Exa alone, and DuckDuckGo, the GitHub overview and the switches per place are gone. Not
 advised.
 
-1. `bing.ts`, `search.ts:357-367`, **tried** with nine queries: one good list, five useless, three with nothing.
-   "AbortSignal.any memory leak node" gave Windows Help pages once and nothing the other time. An empty list from Bing
-   counts as an answer (`:366`), so Exa, which answers well, is never asked. Take Bing out: 75 lines less.
-2. `search.ts:158-179`, tried with a made-up clock: a source is meant to be passed over when its turn is over 20 s away,
-   but the queue before it isn't counted. Of eight searches at once the last began after 75 s. About 5 lines.
 3. `tools.ts:21`, read: the budget of ten searches in ten minutes is kept per session, but DuckDuckGo counts by address.
    With a Main and three coordinators that is four times as much, and a block hits your own browser too. Keep the starts
    in the file that shares the cooldowns. About 15 lines.

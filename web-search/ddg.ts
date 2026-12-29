@@ -56,11 +56,11 @@ export function ddgSaysNoResults(html: string): boolean {
 /** DuckDuckGo asks a program to prove it is a person by a refusal status or a challenge page instead of results. */
 export function ddgLooksBlocked(status: number, html: string): boolean {
 	if (status === 202 || status === 403 || status === 418 || status === 429) return true;
-	return (
-		/anomaly-modal|anomaly\.js|unusual traffic|are you a (?:robot|human)|captcha|challenge-form/i.test(
-			html.slice(0, 60_000),
-		) && !/class="[^"]*\bresult__a\b/.test(html)
-	);
+	if (/class="[^"]*\bresult__a\b/.test(html)) return false;
+	const top = html.slice(0, 60_000);
+	if (/anomaly-modal|anomaly\.js|challenge-form/i.test(top)) return true;
+	// The page that found nothing repeats the query, so there these words may be the agent's own.
+	return !ddgSaysNoResults(html) && /unusual traffic|are you a (?:robot|human)|captcha/i.test(top);
 }
 
 function withSnippet(row: { url: string; title: string }, html: string | undefined): SearchResult {

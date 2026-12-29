@@ -1,5 +1,5 @@
-// Web search with no account: DuckDuckGo's plain result page first, Bing's second, Exa's hosted MCP server third (no
-// key needed; `EXA_API_KEY` raises its rate). After Strata's `web-search-ddg.mjs` (MIT, github.com/Niko1221/Strata),
+// Web search with no account: DuckDuckGo's plain result page first, then Exa's hosted MCP server (no key needed;
+// `EXA_API_KEY` raises its rate). After Strata's `web-search-ddg.mjs` (MIT, github.com/Niko1221/Strata),
 // with DuckDuckGo's budget from pi-web-access (MIT, Nico Bailon, `duckduckgo-rate-limit.ts`, measured in its #661).
 //
 // Being polite is the design. DuckDuckGo shows its bot check to the whole IP, browsers included, for 7 to 30 minutes
@@ -8,9 +8,10 @@
 // minutes; 10 s apart with at most 10 in 10 minutes ran 60 searches in 54 minutes from three processes with no check,
 // and a retry soon after a block brought it back. So:
 //   - an ordinary browser User-Agent and the page's own request shape (Referer, Origin, Sec-Fetch-*; nothing hidden);
-//   - per source one request at a time with a spacing and a budget (`POLICIES`): DuckDuckGo 10 s apart and 10 in 10
-//     minutes; Bing and Exa less strictly (no measurements: guesses well under what a person does);
-//   - a source whose next free slot is more than 20 s away is passed over for this search, not waited for;
+//   - per source a spacing and a budget (`POLICIES`): DuckDuckGo 10 s apart and 10 in 10 minutes; Exa less strictly (no
+//     measurements: a guess);
+//   - a source whose next free slot, behind the searches already waiting, is more than 20 s away is passed over for this
+//     search, not waited for;
 //   - a source that refuses (a refusal status, a challenge page, Exa's rate limit) gets no request for a cooldown that
 //     doubles each time it refuses again (DuckDuckGo 30 minutes up to 2 hours); a `Retry-After` is honoured. The
 //     cooldowns are kept in a file (`statePath`), so every worker process on this machine sees them;
@@ -25,7 +26,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { BING_URL, bingLooksBlocked, parseBing } from "./bing.ts";
 import { DDG_HTML_URL, ddgLooksBlocked, ddgSaysNoResults, parseDdgHtml } from "./ddg.ts";
 import { EXA_MCP_URL, exaRequest, parseExa } from "./exa.ts";
 import type { SearchResult, SourceId } from "./results.ts";
@@ -58,14 +58,6 @@ export const POLICIES: Readonly<Record<SourceId, Policy>> = {
 		cooldownMs: 30 * MINUTE,
 		cooldownMaxMs: 120 * MINUTE,
 	},
-	bing: {
-		gapMs: 5000,
-		jitterMs: 1500,
-		maxStarts: 20,
-		windowMs: 10 * MINUTE,
-		cooldownMs: 10 * MINUTE,
-		cooldownMaxMs: 60 * MINUTE,
-	},
 	exa: { gapMs: 1000, jitterMs: 500, maxStarts: 20, windowMs: MINUTE, cooldownMs: MINUTE, cooldownMaxMs: 60 * MINUTE },
 };
 
@@ -73,7 +65,7 @@ const CACHE_MS = 30 * MINUTE;
 const CACHE_SIZE = 120;
 const RETRY_PAUSE_MS = 1500;
 const TIMEOUT_MS = 15_000;
-/** The longest wait for a source's turn: past it the source is passed over for this search. */
+/** The longest wait for a source's turn, a retry's too: past it the source is passed over for this search. */
 const WAIT_MAX_MS = 20_000;
 /** Exa's per-second limit: a 429 asking to wait this long or less is waited out, `EXA_RETRIES` times at most. */
 const EXA_WAIT_MAX_MS = 5000;
@@ -95,17 +87,19 @@ export class SearchUnavailable extends Error {
 
 /** What the tool answers when every source refused: what happened, then what the model should do. */
 export const LIMITED_MESSAGE =
-	"Web search is limited right now (DuckDuckGo, Bing and Exa are pausing: too many searches). Do not retry this " +
+	"Web search is limited right now (DuckDuckGo, Exa or both refuse, or were asked too much). Do not retry this " +
 	"search: go on with what you know, or open a page you already know with web_fetch, and tell the person in one " +
 	"sentence that web search was limited. Setting EXA_API_KEY for Pi raises Exa's limit.";
 export const UNREACHABLE_MESSAGE =
-	"The search could not reach the internet (every source failed or timed out). Do not retry this search now: go on " +
+	"The search got no answer it could use (every source failed or timed out). Do not retry this search now: go on " +
 	"with what you know and say that search was unavailable.";
 const CANCELLED_MESSAGE = "The search was cancelled.";
 
 export type SearchAnswer = {
 	readonly source: SourceId;
 	readonly results: readonly SearchResult[];
+	/** What the source says it changed about the query. */
+	readonly note?: string;
 	readonly cached: boolean;
 };
 
@@ -134,10 +128,10 @@ export type WebSearch = {
 
 type Clock = Required<Pick<SearchDeps, "now" | "sleep" | "random">>;
 
-/** One request at a time, `gapMs` (and a little randomness) apart, at most `maxStarts` in any `windowMs`. */
+/** Starts `gapMs` (and a little randomness) apart, at most `maxStarts` in any `windowMs`. */
 class Pacer {
+	/** When requests started, and when those that wait will: a slot is taken at once, so the next search sees it. */
 	#starts: number[] = [];
-	#chain: Promise<void> = Promise.resolve();
 	readonly #clock: Clock;
 	readonly #policy: Policy;
 	constructor(clock: Clock, policy: Policy) {
@@ -145,37 +139,26 @@ class Pacer {
 		this.#policy = policy;
 	}
 
-	/** When the next request may start, from now. */
-	#wait(spacing: number): number {
-		const { maxStarts, windowMs } = this.#policy;
-		const t = this.#clock.now();
-		const last = this.#starts.at(-1);
-		const spaced = last === undefined ? 0 : spacing - (t - last);
-		const full = this.#starts.length >= maxStarts ? this.#starts[this.#starts.length - maxStarts]! + windowMs - t : 0;
-		return Math.max(spaced, full);
-	}
-
-	/** Waits for the next turn; `false` (and no request counted) when it is more than `WAIT_MAX_MS` away. */
-	turn(signal: AbortSignal | undefined): Promise<boolean> {
+	/** Waits for the next free slot; `false` at once (and no slot taken) when it comes after `latest`. */
+	async turn(latest: number, signal: AbortSignal | undefined): Promise<boolean> {
 		const { sleep, random, now } = this.#clock;
-		const run = this.#chain.then(async () => {
-			const spacing = this.#policy.gapMs + Math.floor(random() * this.#policy.jitterMs);
-			for (;;) {
-				if (signal?.aborted) throw new SearchUnavailable(CANCELLED_MESSAGE, "cancelled");
-				const wait = this.#wait(spacing);
-				if (wait <= 0) break;
-				if (wait > WAIT_MAX_MS) return false;
-				await sleep(wait);
-			}
-			this.#starts.push(now());
-			if (this.#starts.length > this.#policy.maxStarts) this.#starts.shift();
-			return true;
-		});
-		this.#chain = run.then(
-			() => {},
-			() => {},
-		);
-		return run;
+		const { gapMs, jitterMs, maxStarts, windowMs } = this.#policy;
+		if (signal?.aborted) throw new SearchUnavailable(CANCELLED_MESSAGE, "cancelled");
+		const t = now();
+		this.#starts = this.#starts.filter((start) => start > t - windowMs);
+		const starts = this.#starts;
+		const last = starts.at(-1);
+		const spaced = last === undefined ? t : last + gapMs + Math.floor(random() * jitterMs);
+		const full = starts.length < maxStarts ? t : starts[starts.length - maxStarts]! + windowMs;
+		const slot = Math.max(t, spaced, full);
+		if (slot > latest) return false;
+		starts.push(slot);
+		if (slot > t) await sleep(slot - t);
+		if (signal?.aborted) {
+			this.#starts = this.#starts.filter((start) => start !== slot);
+			throw new SearchUnavailable(CANCELLED_MESSAGE, "cancelled");
+		}
+		return true;
 	}
 }
 
@@ -193,7 +176,7 @@ type Source = {
 
 /** What one source came to: results, a refusal, its budget spent for now, or a failure to reach or read it. */
 type Outcome =
-	| { readonly results: SearchResult[] }
+	| { readonly results: SearchResult[]; readonly note?: string }
 	| { readonly refused: true }
 	| { readonly busy: true }
 	| { readonly failure: unknown };
@@ -220,9 +203,9 @@ export function createWebSearch({
 	exaKey = () => process.env.EXA_API_KEY,
 	statePath = STATE_PATH,
 }: SearchDeps = {}): WebSearch {
-	const cache = new Map<string, { at: number; source: SourceId; results: SearchResult[] }>();
+	const cache = new Map<string, { at: number; answer: Omit<SearchAnswer, "cached"> }>();
 	const clock = { now, sleep, random };
-	const sources: Source[] = (["duckduckgo", "bing", "exa"] as const).map((id) => ({
+	const sources: Source[] = (["duckduckgo", "exa"] as const).map((id) => ({
 		id,
 		policy: POLICIES[id],
 		pacer: new Pacer(clock, POLICIES[id]),
@@ -284,17 +267,19 @@ export function createWebSearch({
 		}
 	};
 
-	const headers = (origin: string | undefined, extra: Record<string, string> = {}): Record<string, string> => ({
+	/** The headers a browser sends with the form on `origin`'s own page. */
+	const formHeaders = (origin: string): Record<string, string> => ({
 		"user-agent": USER_AGENT,
 		accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
 		"accept-language": "en-US,en;q=0.9",
 		"upgrade-insecure-requests": "1",
 		"sec-fetch-dest": "document",
 		"sec-fetch-mode": "navigate",
-		"sec-fetch-site": origin === undefined ? "none" : "same-origin",
+		"sec-fetch-site": "same-origin",
 		"sec-fetch-user": "?1",
-		...(origin === undefined ? {} : { referer: `${origin}/`, origin }),
-		...extra,
+		referer: `${origin}/`,
+		origin,
+		"content-type": "application/x-www-form-urlencoded",
 	});
 
 	async function get(url: string, init: RequestInit, signal: AbortSignal | undefined): Promise<Page> {
@@ -314,9 +299,11 @@ export function createWebSearch({
 		init: RequestInit,
 		signal: AbortSignal | undefined,
 	): Promise<Page | { failure: unknown } | { busy: true }> {
+		const latest = now() + WAIT_MAX_MS;
 		let failure: unknown;
 		for (let attempt = 0; attempt < 2; attempt++) {
-			if (!(await s.pacer.turn(signal))) return { busy: true };
+			// A search before this one may have been refused while this one waited.
+			if (!(await s.pacer.turn(latest, signal)) || blocked(s)) return attempt === 0 ? { busy: true } : { failure };
 			try {
 				const page = await get(url, init, signal);
 				if (page.status < 500 || page.status > 599) return page;
@@ -337,7 +324,7 @@ export function createWebSearch({
 			DDG_HTML_URL,
 			{
 				method: "POST",
-				headers: headers("https://html.duckduckgo.com", { "content-type": "application/x-www-form-urlencoded" }),
+				headers: formHeaders("https://html.duckduckgo.com"),
 				body,
 			},
 			signal,
@@ -352,18 +339,6 @@ export function createWebSearch({
 			return { failure: new Error("DuckDuckGo answered a page with no results to read") };
 		accepted(s);
 		return { results };
-	}
-
-	async function bing(s: Source, query: string, signal: AbortSignal | undefined): Promise<Outcome> {
-		const url = `${BING_URL}?${new URLSearchParams({ q: query, setlang: "en" })}`;
-		const page = await ask(s, url, { method: "GET", headers: headers(undefined) }, signal);
-		if (!("res" in page)) return page;
-		if (bingLooksBlocked(page.status, page.body)) {
-			refuse(s, page.res);
-			return { refused: true };
-		}
-		accepted(s);
-		return { results: parseBing(page.body) };
 	}
 
 	async function exa(s: Source, query: string, signal: AbortSignal | undefined): Promise<Outcome> {
@@ -387,7 +362,7 @@ export function createWebSearch({
 			page = await ask(s, EXA_MCP_URL, init, signal);
 		}
 		if (!("res" in page)) return page;
-		if (page.status === 429) {
+		if (page.status === 429 || page.status === 403) {
 			refuse(s, page.res);
 			return { refused: true };
 		}
@@ -399,12 +374,11 @@ export function createWebSearch({
 		}
 		if (answer.kind === "error") return { failure: new Error(`Exa: ${answer.text}`) };
 		accepted(s);
-		return { results: answer.results };
+		return answer;
 	}
 
 	const run: Record<SourceId, (s: Source, query: string, signal: AbortSignal | undefined) => Promise<Outcome>> = {
 		duckduckgo,
-		bing,
 		exa,
 	};
 
@@ -413,8 +387,12 @@ export function createWebSearch({
 			const query = asked.trim().slice(0, QUERY_MAX);
 			const key = queryKey(query);
 			const hit = cache.get(key);
-			if (hit !== undefined && now() - hit.at < CACHE_MS)
-				return { source: hit.source, results: hit.results.slice(0, maxResults), cached: true };
+			const shown = (answer: Omit<SearchAnswer, "cached">, cached: boolean): SearchAnswer => ({
+				...answer,
+				results: answer.results.slice(0, maxResults),
+				cached,
+			});
+			if (hit !== undefined && now() - hit.at < CACHE_MS) return shown(hit.answer, true);
 			let limited = false;
 			for (const s of sources) {
 				// Asked again too soon: that only extends a block.
@@ -428,9 +406,11 @@ export function createWebSearch({
 					continue;
 				}
 				if ("failure" in outcome) continue;
-				cache.set(key, { at: now(), source: s.id, results: outcome.results });
+				const { results, note } = outcome;
+				const answer = { source: s.id, results, ...(note === undefined ? {} : { note }) };
+				cache.set(key, { at: now(), answer });
 				if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!);
-				return { source: s.id, results: outcome.results.slice(0, maxResults), cached: false };
+				return shown(answer, false);
 			}
 			throw limited
 				? new SearchUnavailable(LIMITED_MESSAGE, "limited")
@@ -443,8 +423,8 @@ export function createWebSearch({
 				blockedForMs: Math.max(0, s.cooldown.blockedUntil - now()),
 				nextCooldownMs: s.cooldown.nextMs,
 			});
-			const [d, b, e] = sources as [Source, Source, Source];
-			return { duckduckgo: of(d), bing: of(b), exa: of(e), cached: cache.size };
+			const [d, e] = sources as [Source, Source];
+			return { duckduckgo: of(d), exa: of(e), cached: cache.size };
 		},
 	};
 }

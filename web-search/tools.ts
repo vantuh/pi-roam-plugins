@@ -1,5 +1,5 @@
 // The agents' web tools, offered to the model directly (`direct: true`) under the names models know: `web_search`
-// (`search.ts`: DuckDuckGo, then Bing, then Exa) and `web_fetch` (`page.ts`: a page's text as Markdown, read on with
+// (`search.ts`: DuckDuckGo, then Exa) and `web_fetch` (`page.ts`: a page's text as Markdown, read on with
 // `offset`). Both are reads, so a restart runs them again. The search's pacing, cooldowns and caches live once per
 // worker process (`WEB`), shared by every conversation it runs.
 
@@ -28,7 +28,7 @@ const RESULTS_MAX = 20;
 const CHARS_MIN = 1000;
 
 const SearchRow = obj({ url: str(), title: str(), snippet: opt(str()) });
-const SearchOutput = obj({ query: str(), source: str(), results: arr(SearchRow) });
+const SearchOutput = obj({ query: str(), source: str(), results: arr(SearchRow), note: opt(str()) });
 const FetchOutput = obj({
 	url: str(),
 	title: opt(str()),
@@ -50,10 +50,11 @@ function searchTool(search: WebSearch): DirectTool {
 		direct: true,
 		description:
 			"Searches the web and answers the results: title, address and a short snippet each, in the search site's order " +
-			"(DuckDuckGo; Bing or Exa when it refuses). Snippets are short and may be old: open the pages you need with " +
-			"web_fetch before relying on them, and name the addresses you used. Write a query as you would type it into a " +
-			"search box (a few precise words; site:example.com works). Searches are spaced a few seconds apart and the " +
-			"same query is answered from a cache, so don't repeat one; when the search says it is limited, don't retry.",
+			"(DuckDuckGo; Exa when it refuses or is asked too much). Snippets are short and may be old: open the pages you " +
+			"need with web_fetch before relying on them, and name the addresses you used. Write a query as you would type " +
+			"it into a search box (a few precise words; site:example.com works). Searches are spaced about 10 seconds apart " +
+			"and the same query is answered from a cache, so don't repeat one; when the search says it is limited, don't " +
+			"retry.",
 		parameters: obj({
 			query: described(str({ min: 1, max: QUERY_MAX }), "What to search for."),
 			maxResults: opt(
@@ -71,10 +72,12 @@ function searchTool(search: WebSearch): DirectTool {
 					{ query, maxResults: maxResults ?? RESULTS_DEFAULT },
 					context.abortSignal,
 				);
+				const { source, note } = answer;
 				const results = answer.results.map((row) => ({ ...row }));
+				const noted = note === undefined ? "" : `\n\n${SOURCE_NAMES[source]} notes: ${note}`;
 				return {
-					output: [{ type: "text" as const, text: searchText(query, SOURCE_NAMES[answer.source], results) }],
-					structuredOutput: { query, source: answer.source, results },
+					output: [{ type: "text" as const, text: searchText(query, SOURCE_NAMES[source], results) + noted }],
+					structuredOutput: { query, source, results, ...(note === undefined ? {} : { note }) },
 				};
 			} catch (error) {
 				if (error instanceof SearchUnavailable) return failed(error.message);

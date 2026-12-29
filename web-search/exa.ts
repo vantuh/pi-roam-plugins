@@ -1,15 +1,17 @@
-// Exa's hosted MCP server, the third source: one JSON-RPC `tools/call` of `web_search_exa` on `https://mcp.exa.ai/mcp`,
+// Exa's hosted MCP server, the second source: one JSON-RPC `tools/call` of `web_search_exa` on `https://mcp.exa.ai/mcp`,
 // answered as JSON or as one server-sent event. It works without a key at a small free rate; `EXA_API_KEY` in the
 // environment raises it (sent as `x-api-key`). The request and parsing follow OpenCode's Exa provider
 // (`packages/core/src/plugin/websearch/exa.ts`). Pure parsing here; the request is `search.ts`'s.
 
-import { dedupe } from "./html.ts";
+import { dedupe, plain } from "./html.ts";
 import type { SearchResult } from "./results.ts";
 
 export const EXA_MCP_URL = "https://mcp.exa.ai/mcp";
 
 /** The longest snippet kept from Exa's page text. */
 const SNIPPET_MAX = 600;
+/** The longest note of Exa's passed on. */
+const NOTE_MAX = 600;
 
 /** The request body: one `tools/call`, no session (Exa's server answers it without `initialize`). */
 export function exaRequest(query: string, numResults: number): string {
@@ -21,9 +23,12 @@ export function exaRequest(query: string, numResults: number): string {
 	});
 }
 
-/** What Exa answered: results, a refusal for the rate (free quota spent), or an error with its text. */
+/**
+ * What Exa answered: results (`note`: what it says it changed about the query), a refusal for the rate (free quota
+ * spent), or an error with its text.
+ */
 export type ExaAnswer =
-	| { readonly kind: "results"; readonly results: SearchResult[] }
+	| { readonly kind: "results"; readonly results: SearchResult[]; readonly note?: string }
 	| { readonly kind: "limited"; readonly text: string }
 	| { readonly kind: "error"; readonly text: string };
 
@@ -37,13 +42,23 @@ export function parseExa(body: string): ExaAnswer {
 	const texts = (Array.isArray(result.content) ? result.content : []).flatMap((item) =>
 		isRecord(item) && typeof item.text === "string" ? [item.text] : [],
 	);
-	if (result.isError === true) {
-		const text = texts.join("\n") || "Exa could not search.";
-		const meta = isRecord(result._meta) ? result._meta : {};
-		const limited = meta["ai.exa/rateLimited"] === true || /rate limit/i.test(text);
-		return limited ? { kind: "limited", text } : { kind: "error", text };
-	}
-	return { kind: "results", results: dedupe(texts.flatMap(resultsOf)) };
+	const text = texts.join("\n") || "Exa could not search.";
+	// The free rate's refusal comes as HTTP 200, and not always as an error.
+	const meta = isRecord(result._meta) ? result._meta : {};
+	if (meta["ai.exa/rateLimited"] === true) return { kind: "limited", text };
+	if (result.isError === true) return { kind: /rate limit/i.test(text) ? "limited" : "error", text };
+	const results = dedupe(texts.flatMap(resultsOf));
+	// Only Exa's own word for it is "nothing found"; anything else without a result is an answer we can't read.
+	if (results.length === 0 && !/\bno (?:search )?results found\b/i.test(text))
+		return { kind: "error", text: "Exa sent no results that could be read." };
+	const note = noteOf(text);
+	return note === undefined ? { kind: "results", results } : { kind: "results", results, note };
+}
+
+/** The `Note:` lines Exa puts first when it changed the query, such as a `site:` it dropped as nothing matched. */
+function noteOf(text: string): string | undefined {
+	const lines = /^(?:Note: .+\n?)+/.exec(text)?.[0].replaceAll("Note: ", "");
+	return lines === undefined ? undefined : plain(lines).slice(0, NOTE_MAX);
 }
 
 /** The results in one text item: Exa's blocks (`Title:`, `URL:`, `Text:`) split by `---`, or older JSON. */

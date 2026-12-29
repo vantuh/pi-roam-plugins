@@ -4,7 +4,7 @@
 export type SearchResult = { readonly url: string; readonly title: string; readonly snippet?: string };
 
 /** Where results came from, as the tool names it. */
-export type SourceId = "duckduckgo" | "bing" | "exa";
+export type SourceId = "duckduckgo" | "exa";
 
 /** The sources' names as people know them. */
-export const SOURCE_NAMES: Readonly<Record<SourceId, string>> = { duckduckgo: "DuckDuckGo", bing: "Bing", exa: "Exa" };
+export const SOURCE_NAMES: Readonly<Record<SourceId, string>> = { duckduckgo: "DuckDuckGo", exa: "Exa" };
