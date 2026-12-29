@@ -3,8 +3,7 @@
 // pages follow. A run's end (the worker waited a moment already) sends to every device unless a page on screen and in
 // focus saw that session stop working (`seen`), or the session works again (a subagent's report started the next
 // run). The sends go to the browsers' push services, signed with the Pi's VAPID keys and encrypted for each device
-// (`web-push.ts`); a device that answers 404 or 410 is gone and forgotten, any other failure keeps it. The same end
-// shows a native notification on this Mac (`native.ts`), whose press `Push.open` hands to the desktop app's page.
+// (`web-push.ts`); a device that answers 404 or 410 is gone and forgotten, any other failure keeps it.
 
 import {
 	allow,
@@ -22,7 +21,6 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { admitOwner, Http, ServerRuntime, serveSelections, Things } from "@earendil-works/pi-roam/v1/server";
 import { type Outcome, Push, RunEnds, WORKER_URL, WorkingSessions } from "./contract.ts";
-import { notifyMac } from "./native.ts";
 import { pushPlugin } from "./plugin.ts";
 import { contactOf, deviceOf, endpointOf, PushStore, withDevice, withoutDevices } from "./store.ts";
 import { WORKER_SOURCE } from "./sw.ts";
@@ -41,23 +39,6 @@ const BODIES: Record<Outcome, string> = { finished: "Finished", failed: "Stopped
 
 /** When a page last saw each session stop working; shared by both objects, forgotten at a reload. */
 const seen = new Map<SessionId, number>();
-
-/** The newest press of a native notification, and the `Push` objects' states that show it. */
-type OpenRequest = { session: SessionId; at: number } | null;
-let opening: OpenRequest = null;
-const openStates = new Set<{ set(value: OpenRequest): void }>();
-
-function requestOpen(session: SessionId): void {
-	opening = { session, at: Date.now() };
-	for (const state of openStates) {
-		try {
-			state.set(opening);
-		} catch {
-			// That object ended (a reload): its state went with it.
-			openStates.delete(state);
-		}
-	}
-}
 
 /** One store per data directory: its changes run one at a time across both objects. */
 const stores = new Map<string, PushStore>();
@@ -98,11 +79,7 @@ export default defineFacet((host) => {
 		Push,
 		(_params, _principal, _admitted, self) => {
 			const store = storeOf(self.registry(ServerRuntime).value.dataDir);
-			const open = self.writable<OpenRequest>(opening);
-			openStates.add(open);
 			return {
-				// A JSON watchable of the native one: a state member's shape.
-				open: self.derive([open], ([value]) => value),
 				device: async ({ endpoint }) => {
 					const file = await store.read();
 					return {
@@ -151,9 +128,7 @@ export default defineFacet((host) => {
 					if (at !== undefined && Date.now() - at < SEEN_MS) return null;
 					const { working, name } = await sessionNow(runtime.value.host, session, ctx);
 					if (working) return null;
-					const title = name || "Pi";
-					void notifyMac(title, BODIES[outcome], session, (pressed) => requestOpen(pressed as SessionId));
-					const payload = JSON.stringify({ title, body: BODIES[outcome], session });
+					const payload = JSON.stringify({ title: name || "Pi", body: BODIES[outcome], session });
 					await notifyAll(store, payload).catch((error: unknown) =>
 						reportError(`push: sending for session ${session}`, error, ctx),
 					);

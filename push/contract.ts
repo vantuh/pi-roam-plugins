@@ -7,7 +7,6 @@ import {
 	bool,
 	method,
 	nul,
-	num,
 	obj,
 	oneOf,
 	Server,
@@ -44,10 +43,7 @@ export const Push = pushPlugin.remote("push", {
 	hostAddress: () => Server(),
 	// Owners only (`admitOwner`): the subscriptions are the Pi's.
 	admission: obj({}),
-	state: {
-		/** The session a native notification's press asked the desktop app to show, and when; `null`: none yet. */
-		open: union([obj({ session: SessionId, at: num() }), nul()]),
-	},
+	state: {},
 	methods: {
 		/** The contact saved, and whether the device with `endpoint` is subscribed. */
 		device: method(

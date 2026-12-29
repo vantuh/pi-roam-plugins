@@ -41,6 +41,8 @@ export const WORKER_SOURCE = `"use strict";
 				body: text(payload.body, "Open Pi to see.", BODY_MAX),
 				icon: ICON,
 				tag: session === null ? "pi" : "session-" + session,
+				// The session's next run replaces its notification still lying there: alert again, not silently.
+				renotify: true,
 				data: { session },
 			}),
 		);

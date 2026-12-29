@@ -1,10 +1,9 @@
 // Push on the page, for the Pi's owners. A page hold says "I saw it" when the session on screen, in a visible and
 // focused page, stops working (`Push.seen`), so a session watched to its end sends no push; it shows the session a
-// pressed notification names (the service worker asks over `OPEN_CHANNEL`; in the macOS app, a native notification's
-// press the server saw, `Push.open`). Notifications in the person's settings
-// turns pushes on for this device: the permission (asked first, in the press: Safari drops the gesture after an await),
-// the plugin's own service worker under its folder, the Pi's VAPID key and the browser's subscription, kept on the
-// server; off forgets it on both sides.
+// pressed notification names (the service worker asks over `OPEN_CHANNEL`). Notifications in the person's settings turns
+// pushes on for this device: the permission (asked first, in the press: Safari drops the gesture after an await), the
+// plugin's own service worker under its folder, the Pi's VAPID key and the browser's subscription, kept on the server;
+// off forgets it on both sides.
 
 import { defineFacet, PI_WORKSPACE, type SessionId, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
@@ -43,18 +42,9 @@ const NO_READ = [] as const;
 /** The page's own list: one hold serves it across navigations. */
 const PAGE_SCREEN = { screen: "pi.page" } as const;
 
-/** What the page hold reads: the native notification pressed last. */
-const OPEN_READ = ["open"] as const;
-
-/** How recent a press must be for the desktop app to follow it: a page loaded later never jumps to an old one. */
-const OPEN_FRESH_MS = 30_000;
-
 function PushHold() {
-	const hold = useHeld(Push, {}, OPEN_READ);
+	const hold = useHeld(Push, {}, NO_READ);
 	const push = hold.kind === "ready" ? hold.held.plain : undefined;
-	const request = hold.kind === "ready" ? hold.held.data.open : null;
-	/** The press this page followed last. */
-	const followed = useRef<number | undefined>(undefined);
 	const { overlap } = useAction(push);
 	const links = useLinks();
 	const list = useSelection(WorkingSessions, { workspace: PI_WORKSPACE, ...PAGE_SCREEN });
@@ -79,25 +69,16 @@ function PushHold() {
 		for (const session of before ?? []) if (!now.has(session)) saw(session);
 	}, [rows]);
 
-	const open = useEffectEvent((session: WorkspaceId) => links.open({ kind: "workspace", workspace: session }));
-
-	// A native notification pressed on this Mac (`native.ts`): the desktop app shows its session.
-	useEffect(() => {
-		if (request === null || request.at === followed.current || !inDesktopApp()) return;
-		followed.current = request.at;
-		if (Date.now() - request.at < OPEN_FRESH_MS) open(request.session);
-	}, [request]);
-
-	/** The press of a web push this page followed last (its `at`): the channel and the cache may both bring it. */
+	/** The press this page followed last (its `at`): the channel and the cache may both bring it. */
 	const pressed = useRef<number | undefined>(undefined);
 	const follow = useEffectEvent((press: Press) => {
 		if (press.at === pressed.current) return;
 		pressed.current = press.at;
-		open(press.session);
+		links.open({ kind: "workspace", workspace: press.session });
 	});
 
-	// A web push pressed: over the channel while this page runs, else left in the cache (a cold start, which iOS opens
-	// at the start address; a page that loaded or woke after the worker spoke), taken once.
+	// A notification pressed: over the channel while this page runs, else left in the cache (a cold start, which iOS
+	// opens at the start address; a page that loaded or woke after the worker spoke), taken once.
 	useEffect(() => {
 		const take = () => {
 			void takePress().then((press) => {
@@ -304,17 +285,10 @@ function keyBytes(key: string): Uint8Array<ArrayBuffer> {
 	return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
 
-/** Whether the page is shown by the macOS app: its web view's channel to the app (the host bridge's `piHost`). */
-function inDesktopApp(): boolean {
-	const page = globalThis as { readonly webkit?: { readonly messageHandlers?: Record<string, unknown> } };
-	const channel = page.webkit?.messageHandlers?.piHost;
-	return typeof channel === "object" && channel !== null && typeof Reflect.get(channel, "postMessage") === "function";
-}
-
-/** A pressed web push: its session and when the worker saw the press. */
+/** A pressed notification: its session and when the worker saw the press. */
 type Press = { readonly session: WorkspaceId; readonly at: number };
 
-/** How recent a web push's press must be to follow it: a cold start of the phone's app is slow, an old one never. */
+/** How recent a press must be to follow it: a cold start of the phone's app is slow, an old one never. */
 const PRESS_FRESH_MS = 60_000;
 
 function pressOf(data: unknown): Press | undefined {

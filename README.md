@@ -77,7 +77,7 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | [context](context/) | How full the context window is, and what the system prompt and each tool take |
 | [speed](speed/) | Tokens per second of the last answer |
 | [finished](finished/) | A chime and a toast when a run ends |
-| [push](push/) | A push notification on your phone when a run ends |
+| [push](push/) | A push notification on your phone or computer when a run ends |
 | [pwa-sign-in](pwa-sign-in/) | Sign in to Pi added to an iPhone's Home Screen |
 
 ![The kanban board of a project: To do, In progress, Review and Done](docs/board.png)
