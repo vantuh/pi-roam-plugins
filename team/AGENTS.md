@@ -34,6 +34,8 @@ What it does for people is in `README.md`.
   buttons by `data-team-question`, `data-team-keys` and `data-team-given`. The answer's line reads the request once more
   (`useRequest`) for who and when, and then hides Pi Roam's own "Answered by …" (`data-request-settled`, right before the
   form); if Pi Roam changes that, the name stands there twice.
+- **The memory's list carries lines, never texts:** every agent and page holds it. The page reads a text when it is unfolded
+  or copied, and again when its line's `updated` changes.
 - **Prompts are constant texts** by role and task: a section that changes has the provider read the whole chat anew. What
   changes comes as a note.
 - **An entry kind of the plugin needs a renderer** (`entryRenderer` in `web.tsx`), also one people shouldn't see: without it the
@@ -63,6 +65,6 @@ What it does for people is in `README.md`.
 ## Tests
 
 `test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/agents.test.ts` has scripted models go the whole way through the
-real tools and prompts; `test/page.test.ts` presses Merge and reads Main's chat in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and
+real tools and prompts; `test/page.test.ts` presses Merge, reads Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and
 beside projects, attention, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
 `TEAM_WORKTREES` puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of both.

@@ -6,7 +6,16 @@ import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { BROWSER_SKIP, DESKTOP, type OpenedPage, openPage, owner } from "@earendil-works/pi-roam/v1/testing";
+import {
+	BROWSER_SKIP,
+	DESKTOP,
+	type OpenedPage,
+	openPage,
+	owner,
+	PHONE,
+	person,
+} from "@earendil-works/pi-roam/v1/testing";
+import type { MemoryOp } from "../contract.ts";
 import { commit, git, PLUGINS, World } from "./world.ts";
 
 let p: OpenedPage;
@@ -124,4 +133,121 @@ it("shows nothing of the notes to the model in Main's chat", { skip: BROWSER_SKI
 	await p.browser.wait(`document.querySelector("[data-transcript-scroller]")?.textContent.includes("Second answer.")`);
 	await picture("reloaded");
 	await onlySaid(said, 2);
+});
+
+const LIMITED = { skip: BROWSER_SKIP, timeout: 90_000 };
+const LONG_TEXT = `He reads the page **on a phone** too.
+
+- [the docs](https://example.com/docs)
+- \`${"a".repeat(200)}\`
+
+\`\`\`sh
+npm test -- ${"--only-this-one ".repeat(20)}
+\`\`\`
+
+<img src="x" onerror="window.ran = true"> ![a picture](https://example.com/picture.png) [run](javascript:alert(1))`;
+
+const memory = (slug: string) => `[data-team-memory="${slug}"]`;
+const line = (slug: string) => `${memory(slug)} > button`;
+const acts = (slug: string) => `${memory(slug)} > div > div:last-child > button`;
+const ALL = "[data-team-screen] section:has(li[data-team-memory]) > div > button";
+
+const remember = (...ops: MemoryOp[]) => w.as(w.main, (ref, ctx) => ref.remember!({ ops }, ctx));
+const shows = (selector: string, text: string) =>
+	p.browser.wait(`document.querySelector(${JSON.stringify(selector)})?.textContent.includes(${JSON.stringify(text)})`);
+const is = (expression: string) => p.browser.evaluate<boolean>(expression);
+/** The words on the button `selector` and those that it copies. */
+async function copies(selector: string): Promise<string> {
+	await p.browser.evaluate(`navigator.clipboard.writeText("")`);
+	const label = await p.browser.text(selector);
+	await p.browser.click(selector);
+	await shows(selector, "Copied");
+	await shows(selector, label);
+	return p.browser.evaluate(`navigator.clipboard.readText()`);
+}
+
+/** The Team page on a phone with two memories, for `as`. */
+async function memories(as: "owner" | "guest"): Promise<void> {
+	p = await openPage(
+		{
+			plugins: PLUGINS,
+			viewport: PHONE,
+			as: async (server) => {
+				const me = await owner(server, context);
+				w = await new World().open({}, {}, { server, as: me });
+				return as === "owner" ? me : person(server, { name: "Guest", in: [w.project], role: "viewer" }, context);
+			},
+		},
+		context,
+	);
+	// To look at what a button put there; a person's page needs none of it.
+	await p.browser.call("Browser.grantPermissions", {
+		permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
+		browserContextId: p.browser.context,
+	});
+	await remember(
+		{ op: "add", slug: "phone", kind: "fact", line: "Check the phone too", body: LONG_TEXT },
+		{ op: "add", slug: "tabs", kind: "decision", line: "Tabs, not spaces", body: "The formatter does it." },
+	);
+	await p.open(`/at/w/${w.project}/t/${w.team}`);
+	await p.browser.settled(line("tabs"));
+}
+
+it("unfolds a memory, copies one or all, and follows what Main changes", LIMITED, async () => {
+	await memories("owner");
+	const said = () => p.browser.text(memory("phone"));
+	assert.doesNotMatch(await said(), /reads the page|Forget/);
+	assert.equal(await is(`document.querySelector('${line("phone")}').getBoundingClientRect().height >= 44`), true);
+	await p.browser.click(line("phone"));
+	await shows(memory("phone"), "He reads the page on a phone too.");
+	assert.match(await said(), /Changed .+\d{4}/);
+	const inside = (selector: string) => `document.querySelector('${memory("phone")} ${selector}')`;
+	assert.equal(await is(`${inside('a[href="https://example.com/docs"]')} !== null`), true);
+	// Raw HTML is text, a picture is a link, an address that runs is none.
+	assert.equal(await is(`${inside("img")} === null && ${inside('a[href^="javascript"]')} === null`), true);
+	assert.equal(await is("window.ran === undefined"), true);
+	const wide = `[...document.querySelectorAll('[data-team-screen], ${memory("phone")}, ${memory("phone")} *')]
+		.filter((each) => each.scrollWidth > each.clientWidth + 1 && getComputedStyle(each).display !== "inline")
+		.map((each) => each.outerHTML.slice(0, 80))`;
+	assert.deepEqual(await p.browser.evaluate(wide), []);
+	await picture("memory-phone");
+
+	// By the keyboard, and beside the one that is open.
+	await p.browser.evaluate(`document.querySelector('${line("tabs")}').focus()`);
+	await p.browser.enter();
+	await shows(memory("tabs"), "The formatter does it.");
+	assert.equal(
+		await p.browser.evaluate(`document.querySelectorAll('[data-team-memory] > [aria-expanded="true"]').length === 2`),
+		true,
+	);
+
+	const one = await copies(acts("tabs"));
+	assert.match(one, /^## tabs \[decision\]: Tabs, not spaces \(updated [\d-]{10}\)\n\nThe formatter does it\.\n$/);
+	const all = await copies(ALL);
+	assert.ok(all.startsWith("## phone [fact]: Check the phone too") && all.includes(LONG_TEXT));
+	assert.ok(all.endsWith(`\n\n${one}`));
+
+	await remember({ op: "update", slug: "tabs", body: "Biome does it." });
+	await shows(memory("tabs"), "Biome does it.");
+	await p.browser.click(line("tabs"));
+	await p.browser.wait(`document.querySelector('${memory("tabs")}').children.length === 1`);
+	await remember({ op: "delete", slug: "tabs" });
+	await p.browser.wait(`document.querySelector('${memory("tabs")}') === null`);
+
+	await p.browser.click(`${acts("phone")}:last-of-type`);
+	await p.browser.settled("[data-things-confirm-popover] button:last-of-type");
+	await picture("memory-forget");
+	await p.browser.click("[data-things-confirm-popover] button:last-of-type");
+	await shows("[data-team-screen]", "Nothing yet.");
+	assert.equal(await is(`document.querySelector('${ALL}') === null`), true);
+});
+
+it("lets someone who can only read see and copy the memory, not forget it", LIMITED, async () => {
+	await memories("guest");
+	await p.browser.click(line("tabs"));
+	await shows(memory("tabs"), "The formatter does it.");
+	assert.match(await copies(acts("tabs")), /The formatter does it\.\n$/);
+	assert.match(await copies(ALL), /^## phone[\s\S]*## tabs/);
+	assert.doesNotMatch(await p.browser.text("[data-team-screen]"), /Forget|Open Main/);
+	await picture("memory-guest");
 });

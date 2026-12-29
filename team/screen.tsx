@@ -1,8 +1,9 @@
 // The team's view: the way to Main, its tasks with what each does now, what Main remembers, and how work lands. Changes of
 // how it lands are saved together, as the server checks them against the repository together.
 
-import { Button, TextArea } from "@earendil-works/elanor-react";
-import type { Context, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { imageLinks, Markdown } from "@earendil-works/elanor-markdown/react";
+import { announce, Button, TextArea } from "@earendil-works/elanor-react";
+import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	ConfirmPopover,
 	ErrorLine,
@@ -15,14 +16,16 @@ import {
 	useLinks,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type MemoryLine, OVER, type Settings, type Task, type TeamKind } from "./contract.ts";
-import { indexLine } from "./memory.ts";
+import { asMarkdown } from "./memory.ts";
 import { messages } from "./messages.ts";
 import styles from "./team.module.css";
 
 type Props = ThingViewProps<typeof TeamKind, readonly ["main", "settings", "tasks", "memory"]>;
 type Edit = Props["held"]["can"]["edit"];
+/** Whoever sees the page can read. */
+type Reader = NonNullable<Props["held"]["can"]["read"]>;
 
 /** The most finished tasks shown. */
 const RECENT = 20;
@@ -31,7 +34,7 @@ export function TeamScreen({ held }: Props) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const action = useAction();
-	const { use, edit } = held.can;
+	const { read, use, edit } = held.can;
 	const { settings, tasks, memory } = held.data;
 	const open = async () => {
 		const made = await action.run((ctx) => use!.open({}, ctx));
@@ -57,16 +60,28 @@ export function TeamScreen({ held }: Props) {
 					))}
 				</ul>
 			</Part>
-			<Memories edit={edit} memory={memory} />
+			<Memories edit={edit} memory={memory} read={read!} />
 			<Landing edit={edit} key={JSON.stringify(settings)} settings={settings} />
 		</div>
 	);
 }
 
-function Part({ title, children }: { readonly title: string; readonly children: ReactNode }) {
+function Part({
+	title,
+	end,
+	children,
+}: {
+	readonly title: string;
+	/** What can be done with the whole part, beside its title. */
+	readonly end?: ReactNode;
+	readonly children: ReactNode;
+}) {
 	return (
 		<section className={styles.part}>
-			<RowHeading>{title}</RowHeading>
+			<div className={styles.head}>
+				<RowHeading>{title}</RowHeading>
+				{end}
+			</div>
 			{children}
 		</section>
 	);
@@ -102,30 +117,60 @@ function TaskItem({ task, edit }: { readonly task: Task; readonly edit: Edit }) 
 	);
 }
 
-function Memories({ memory, edit }: { readonly memory: readonly MemoryLine[]; readonly edit: Edit }) {
+function Memories({
+	memory,
+	read,
+	edit,
+}: {
+	readonly memory: readonly MemoryLine[];
+	readonly read: Reader;
+	readonly edit: Edit;
+}) {
 	const { t } = useMessages(messages);
-	const action = useAction();
-	const asMarkdown = async (ctx: Context) => {
-		const read = await edit!.readMemories({ slugs: memory.map(({ slug }) => slug) }, ctx);
-		return read.map((each) => `## ${indexLine(each)}\n\n${each.body}\n`).join("\n");
-	};
-	// Handed over as a promise: a browser forgets the press while the text is on its way.
-	const copy = (ctx: Context) => {
-		const text = asMarkdown(ctx).then((markdown) => new Blob([markdown], { type: "text/plain" }));
-		return navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
-	};
+	const slugs = memory.map(({ slug }) => slug);
 	return (
-		<Part title={t("memory")}>
+		<Part
+			end={memory.length === 0 ? null : <Copy label={t("copyAll")} read={read} slugs={slugs} />}
+			title={t("memory")}
+		>
 			{memory.length === 0 ? <p className={styles.quiet}>{t("noMemory")}</p> : null}
 			<ul className={styles.list}>
-				{memory.map(({ slug, kind, line }) => (
-					<li className={styles.item} key={slug}>
-						<div className={styles.words}>
-							<span>{line}</span>
-							<span className={styles.quiet}>
-								{kind} · {slug}
-							</span>
-						</div>
+				{memory.map((line) => (
+					<MemoryItem edit={edit} key={line.slug} memory={line} read={read} />
+				))}
+			</ul>
+		</Part>
+	);
+}
+
+/** A memory's line; a press unfolds its text below it, and what can be done with it. */
+function MemoryItem({
+	memory: { slug, kind, line, updated },
+	read,
+	edit,
+}: {
+	readonly memory: MemoryLine;
+	readonly read: Reader;
+	readonly edit: Edit;
+}) {
+	const { t } = useMessages(messages);
+	const [open, setOpen] = useState(false);
+	return (
+		<li className={styles.memory} data-team-memory={slug}>
+			<button aria-expanded={open} className={styles.unfold} onClick={() => setOpen(!open)} type="button">
+				<span className={styles.words}>
+					<span>{line}</span>
+					<span className={styles.quiet}>
+						{kind} · {slug}
+					</span>
+				</span>
+			</button>
+			{open ? (
+				<div className={styles.unfolded}>
+					<MemoryText read={read} slug={slug} updated={updated} />
+					<div className={styles.acts}>
+						<span className={styles.quiet}>{t("changedAt", updated)}</span>
+						<Copy label={t("copyMemory")} read={read} slugs={[slug]} />
 						{edit === undefined ? null : (
 							<ConfirmPopover
 								act={t("forget")}
@@ -135,18 +180,76 @@ function Memories({ memory, edit }: { readonly memory: readonly MemoryLine[]; re
 								trigger={<Button hierarchy="tertiary">{t("forget")}</Button>}
 							/>
 						)}
-					</li>
-				))}
-			</ul>
-			<ErrorLine text={action.error} />
-			{memory.length === 0 || edit === undefined ? null : (
-				<div>
-					<Button hierarchy="secondary" onClick={() => void action.run(copy)} pending={action.pending}>
-						{t("copyMemory")}
-					</Button>
+					</div>
 				</div>
-			)}
-		</Part>
+			) : null}
+		</li>
+	);
+}
+
+/** The whole text, read when it shows and again when Main changes it (`updated`); until then the one before stays. */
+function MemoryText({
+	slug,
+	updated,
+	read,
+}: {
+	readonly slug: string;
+	readonly updated: number;
+	readonly read: Reader;
+}) {
+	const { overlap, error } = useAction();
+	const [body, setBody] = useState("");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `updated` says that there is another text to read.
+	useEffect(() => {
+		let old = false;
+		void overlap((ctx) => read.readMemories({ slugs: [slug] }, ctx)).then((result) => {
+			if (!old && result.kind === "done") setBody(result.value[0]?.body ?? "");
+		});
+		return () => {
+			old = true;
+		};
+	}, [overlap, read, slug, updated]);
+	return (
+		<div className={styles.text}>
+			<Markdown components={imageLinks} text={body} />
+			<ErrorLine text={error} />
+		</div>
+	);
+}
+
+/** How long a button says that it copied. */
+const COPIED_MS = 2_000;
+
+/** Copies the memories `slugs` as Markdown, whole. */
+function Copy({ slugs, label, read }: { readonly slugs: string[]; readonly label: string; readonly read: Reader }) {
+	const { t } = useMessages(messages);
+	const action = useAction();
+	const [copied, setCopied] = useState(false);
+	useEffect(() => {
+		if (!copied) return;
+		const timer = setTimeout(() => setCopied(false), COPIED_MS);
+		return () => clearTimeout(timer);
+	}, [copied]);
+	const copy = async (button: Element) => {
+		setCopied(false);
+		const done = await action.run((ctx) => {
+			const text = read
+				.readMemories({ slugs }, ctx)
+				.then((memories) => new Blob([memories.map(asMarkdown).join("\n")], { type: "text/plain" }));
+			// Handed over as a promise: a browser forgets the press while the text is on its way.
+			return navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+		});
+		if (done.kind !== "done") return;
+		setCopied(true);
+		announce(t("copied"), button);
+	};
+	return (
+		<>
+			<Button hierarchy="tertiary" onClick={(event) => void copy(event.currentTarget)} pending={action.pending}>
+				{copied ? t("copied") : label}
+			</Button>
+			<ErrorLine text={action.error} />
+		</>
 	);
 }
 

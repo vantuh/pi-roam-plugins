@@ -43,3 +43,6 @@ export function applied(
 /** A memory's index line. */
 export const indexLine = ({ slug, kind, line, updated }: MemoryLine): string =>
 	`${slug} [${kind}]: ${line} (updated ${new Date(updated).toISOString().slice(0, 10)})`;
+
+/** A memory whole, as a person copies it; several, joined by a line break, are one text. */
+export const asMarkdown = (memory: Memory): string => `## ${indexLine(memory)}\n\n${memory.body}\n`;

@@ -25,6 +25,25 @@
 	padding: 0;
 }
 
+/* A part's title, and at the end of its line what can be done with all of it; an error takes a line of its own. */
+.head {
+	align-items: baseline;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+}
+
+.head > [role="alert"],
+.acts > [role="alert"] {
+	flex-basis: 100%;
+	order: 1;
+}
+
+.head button,
+.acts button {
+	min-block-size: 2.75rem;
+}
+
 .item {
 	align-items: center;
 	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
@@ -49,6 +68,61 @@
 	text-decoration: underline;
 }
 
+.memory {
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+}
+
+/* The whole line is the control. */
+.unfold {
+	align-items: baseline;
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	display: flex;
+	font: inherit;
+	inline-size: 100%;
+	min-block-size: 2.75rem;
+	padding-block: var(--semantic-dimension-space-padding-x-small);
+	padding-inline: 6px 0;
+	text-align: start;
+}
+
+/* Below the line's words, past the arrow. */
+.unfold::before {
+	inline-size: 1ch;
+}
+
+.unfolded {
+	padding-inline-start: calc(12px + 1ch);
+}
+
+.text {
+	overflow-wrap: anywhere;
+	padding-block-start: var(--semantic-dimension-space-padding-x-small);
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+/* A note's own headings don't speak louder than the page's. */
+.text :is(h1, h2, h3, h4, h5, h6) {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+	margin-block-start: var(--semantic-dimension-space-gap-medium);
+}
+
+.text :is(pre, code) {
+	white-space: pre-wrap;
+}
+
+.acts {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--semantic-dimension-space-gap-small);
+	justify-content: flex-end;
+}
+
 .words {
 	display: flex;
 	flex-direction: column;
@@ -61,6 +135,10 @@
 	font: var(--semantic-typography-ui-tertiary);
 	margin: 0;
 	overflow-wrap: anywhere;
+}
+
+.acts > .quiet {
+	flex-basis: 100%;
 }
 
 .quiet [data-state="asking"] {
@@ -116,13 +194,16 @@
 	display: none;
 }
 
-.fold summary::before {
+.fold summary::before,
+.unfold::before {
 	content: "›" / "";
 	display: inline-block;
+	flex: none;
 	margin-inline-end: 6px;
 }
 
-.fold[open] summary::before {
+.fold[open] summary::before,
+.unfold[aria-expanded="true"]::before {
 	transform: rotate(90deg);
 }
 

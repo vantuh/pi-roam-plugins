@@ -74,7 +74,10 @@ all tasks and sets it up once, so where tasks change dependencies, let the first
 ## Memory
 
 Short notes that no file holds: decisions, facts, lessons. Only Main writes them; every coordinator starts with the list.
-You can forget one, or copy all as Markdown, on the Team page. Whoever may read the project's sessions can read them.
+Whoever may read the project's sessions can read and copy them.
+
+The Team page lists them by their one line. Press one to read it whole and see when it last changed; there you can copy it
+as Markdown or forget it. **Copy all as Markdown** beside the title takes every one, whole.
 
 ## Models
 
