@@ -7,6 +7,7 @@
 import {
 	admin,
 	arr,
+	bool,
 	bytes,
 	EpochMs,
 	editor,
@@ -87,25 +88,27 @@ export const AttachmentName = str({ min: 1, max: 255, pattern: "^[^/\\\\\\x00]+$
  * A file attached to a task: the board's own copy, so it stays when the person's file goes. `received` is how much of
  * its `size` arrived: whole once they are equal.
  */
-export const Attachment = obj({
+const ATTACHMENT_V1 = {
 	attachment: AttachmentId,
 	task: TaskId,
 	name: str(),
 	type: str(),
 	size: int({ min: 0 }),
 	received: int({ min: 0 }),
-});
+};
+/** `byAgent`: an agent added it, not a person. */
+export const Attachment = obj({ ...ATTACHMENT_V1, byAgent: bool() });
 export type Attachment = Static<typeof Attachment>;
 
 /** The board kind's one view. */
 export const BoardView = kanbanPlugin.view("board");
 
-/** A board: its tasks and their attachments, oldest first. */
-export const BoardKind = kanbanPlugin.thing("board", {
+/** The board before agents could attach files, for a page or a worker still running from then. */
+const BoardKindV1 = kanbanPlugin.thing("board", {
 	version: 1,
 	make: { atLeast: editor },
 	override: true,
-	state: { tasks: listOf(Task), attachments: listOf(Attachment) },
+	state: { tasks: listOf(Task), attachments: listOf(obj(ATTACHMENT_V1)) },
 	methods: {
 		/** A new task, in `column` (To do when left out). */
 		add: method(obj({ title: Title, column: opt(Column), description: opt(Description) }), obj({ task: TaskId })),
@@ -163,6 +166,9 @@ export const BoardKind = kanbanPlugin.thing("board", {
 	},
 	input: obj({}),
 });
+
+/** A board: its tasks and their attachments, oldest first. */
+export const BoardKind = BoardKindV1.evolve((e) => e.state("attachments", listOf(Attachment)));
 
 /** A board's id. */
 export type BoardId = IdOf<typeof BoardKind>;

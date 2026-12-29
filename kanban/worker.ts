@@ -1,7 +1,7 @@
-// The board kind on a session's worker: the agents' tools (list, read, attachment, add, update, edit, write, remove) and
-// a prompt section with the open tasks of each board the session's agents hold (a project's board reaches every session in it).
-// Where no board reaches the session, neither: the part withholds the kind's tools and gives no section, so a project
-// without a board costs the agent nothing.
+// The board kind on a session's worker: the agents' tools (list, read, attachment, attach, add, update, edit, write,
+// remove) and a prompt section with the open tasks of each board the session's agents hold (a project's board reaches
+// every session in it). Where no board reaches the session, neither: the part withholds the kind's tools and gives no
+// section, so a project without a board costs the agent nothing.
 
 import {
 	agentKind,
@@ -11,6 +11,7 @@ import {
 	type Context,
 	contribute,
 	defineFacet,
+	described,
 	int,
 	type ListOf,
 	obj,
@@ -21,7 +22,13 @@ import {
 	withCancel,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
-import { chord, type ExecutionEnv, type PromptSection, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
+import {
+	chord,
+	type ExecutionEnv,
+	type ImageProcessor,
+	type PromptSection,
+	WorkerRuntime,
+} from "@earendil-works/pi-roam/v1/worker";
 import { MachineUploads } from "@earendil-works/pi-roam/v1/worker/environments";
 import {
 	answered,
@@ -36,6 +43,7 @@ import {
 import {
 	type Attachment,
 	AttachmentId,
+	AttachmentName,
 	BoardId,
 	BoardKind,
 	Column,
@@ -45,9 +53,10 @@ import {
 	TaskId,
 	Title,
 } from "./contract.ts";
+import { localFile, shrunkBy } from "./local-file.ts";
 import { kanbanPlugin } from "./plugin.ts";
 import { saveCopy } from "./saved-copy.ts";
-import { bytesOf } from "./transfer.ts";
+import { attachFile, bytesOf } from "./transfer.ts";
 
 const BOARD_FROM = "`board` from the kanban section of your prompt";
 const TASK_FROM = `\`task\` from the kanban section or ${agentTool(BoardKind.name, "list")}`;
@@ -58,25 +67,40 @@ const DESCRIPTION =
 const INSTRUCTIONS = [
 	"A board belongs to a project and every session in it sees it. A task's column is its status: `todo` not started, " +
 		"`doing` being worked on, `review` finished and waiting for a person to look, `done` accepted.",
-	"When you start on a task move it to `doing`; when you finish, to `review` (a person moves it to `done`). Keep what " +
-		"you learn in its description with edit (exact replacements) so the next session finds it.",
+	"When you start on a task move it to `doing`; when you finish, to `review` (a person moves it to `done`). Leave the " +
+		"column alone where you are told that it moves by itself. Keep what you learn in its description with edit (exact " +
+		"replacements) so the next session finds it.",
 	"A task's attachments (pictures, files) are part of what it asks: read lists them, attachment gives each as a file " +
-		"on your machine; look at it with `tools.read({ path })` before you start.",
+		"on your machine; look at it with `tools.read({ path })` before you start. attach puts a file of yours there: people " +
+		"see pictures on the task, so show with one what you changed on a screen.",
 	"People edit descriptions too: read a task right before writing its whole description.",
 ].join("\n");
 
 export default defineFacet((host, self) => {
-	// Registries are read from an object's `self`, once the environments plugin serves its own: only `attachment` waits.
+	// Registries are read from an object's `self`, once the environments plugin serves its own: only the tools for files
+	// wait.
 	let folder: Folder | undefined;
+	let images: ImageProcessor | undefined;
 	contribute(host, kanbanPlugin.id("uploads"), (self) => {
 		const uploads = self.registry(MachineUploads);
-		const session = self.registry(WorkerRuntime).value.session;
+		const { session, images: own } = self.registry(WorkerRuntime).value;
+		images = own;
 		folder = async (env, context) => `${await uploads.value.folder(env, context)}/${session}`;
 	});
 	thingTools(self, BoardKind, {
 		description: DESCRIPTION,
 		instructions: INSTRUCTIONS,
-		tools: () => [list(), read(), attachment(() => folder), add(), update(), edit(), write(), remove()],
+		tools: () => [
+			list(),
+			read(),
+			attachment(() => folder),
+			attach(() => images),
+			add(),
+			update(),
+			edit(),
+			write(),
+			remove(),
+		],
 	});
 	thingHarness(self, BoardKind, (things, objects) =>
 		things.length === 0 ? WITHHELD : boardsPart(things, sessionOf(objects.here)),
@@ -146,7 +170,7 @@ function boardsSection(
 					.map(({ task, title, column }) => `- ${oneLine(title)} (board ${thing}, task ${task}; ${column})`),
 			);
 			const working =
-				mine.length === 0 ? [] : ["With this session now (each goes to `review` when it is finished):", ...mine];
+				mine.length === 0 ? [] : ["With this session now (each belongs in `review` once it is finished):", ...mine];
 			const blocks = things.map(({ thing, ref }) => {
 				const tasks = latest.get(thing)?.rows;
 				const head = `Board ${oneLine(ref.name.value)} (board ${thing})`;
@@ -246,6 +270,35 @@ function attachment(folderNow: () => Folder | undefined) {
 				return { file, bytes: await bytesOf(ref, file, ctx) };
 			}, context);
 			return answered({ path: await saveCopy(env, await folder(env, context), file, bytes, context) });
+		},
+	});
+}
+
+function attach(imagesNow: () => ImageProcessor | undefined) {
+	return defineTool({
+		name: "attach",
+		description:
+			`Attaches a copy of a file on your machine to a task (${TASK_FROM}; ${BOARD_FROM}): a picture, before and after, or a ` +
+			"report. People see pictures on the task itself. One file of at most 25 MB, no folder and no symbolic link; a PNG, " +
+			"JPEG or WebP with a side over 2000 px is drawn smaller where that saves room, a WebP then becoming a PNG. " +
+			"Answers what is there now, `{ attachment, name, type, size }`; on an error nothing is.",
+		parameters: obj({
+			board: BoardId,
+			task: TaskId,
+			path: described(str({ min: 1, max: 4_096 }), "The file on your machine; relative: to your working folder"),
+			name: opt(described(AttachmentName, "What people call it, with its extension; left out: the file's own name")),
+		}),
+		structuredOutputSchema: Attached,
+		execute: async ({ board, task, path, name }, { env }, context) => {
+			const images = imagesNow();
+			if (env === undefined || images === undefined)
+				throw new Error("kanban: a file to attach needs a machine to be read from; none here");
+			const file = await shrunkBy(images, await localFile(env, path, name, context));
+			const attachment = await chord(
+				async (ctx) => attachFile(await getThingWith(BoardKind, board, "write", ctx), task, file, ctx),
+				context,
+			);
+			return answered({ attachment, name: file.name, type: file.type, size: file.size });
 		},
 	});
 }

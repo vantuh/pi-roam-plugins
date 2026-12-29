@@ -18,6 +18,12 @@ What it does for people is in `README.md`.
   its session is the taker's, and is free for them again in `todo`.
 - **A taker is told first, then the task is linked,** under an id made of the task's `movedAt`: pressing again after a
   failure sends nothing twice, and `link` leaves the column alone when the taker moved the task already.
+- **The taker's work on a task** meets the board in the same two files. `TakenCards` in `takers.ts` lets its server move a
+  task by itself: only from the columns it names, never a task moved after the event it moves it for, and with that
+  event's time as `movedAt`, so a late or repeated call undoes nothing a person did. `WorkSlot` in `takers.web.ts` tells the
+  page, by the task, how each piece of work stands, in the taker's own words. The board stores none of it; `work.tsx`
+  draws it. While all of it is over and the task still in progress, the card says whom it is with instead: it is theirs to
+  say what comes next.
 - **A deleted session** (`SessionRemoved`) leaves its tasks unlinked. An archived one keeps them.
 - **Descriptions are versioned:** a person's save names the version it started from and is refused when it changed
   meanwhile. Agents edit with exact replacements, which need no version.
@@ -35,6 +41,15 @@ What it does for people is in `README.md`.
   its page; an unfinished one is cleared at the next file attached a day later. Agents see only whole ones.
 - A PNG, JPEG or WebP with a side over 2000 px (Pi's default limit for a model's pictures) is redrawn in the browser: a
   JPEG as JPEG, the others as WebP, or PNG where the browser writes no WebP. When that isn't smaller the original goes.
+- **An agent's** (`local-file.ts`) is read by its worker from the machine the conversation works on, opened with
+  `noFollow`: a link somebody laid could lead to a file nobody meant to show. The worker's own picture library shrinks
+  it. That writes no WebP but a PNG, which is seldom smaller, so most large WebPs stay as they are. `byAgent` comes
+  from who calls the server, never from what it says. The page shows such a file only once it is whole, as nobody
+  watches it come.
+- **What a file is** the server tells by its first bytes (`picture.ts`): the four usual pictures alone, so no other file
+  passes for one. All others keep the type they came with.
+- **Nothing in a file runs in Pi's page:** its bytes become a blob URL that only an `<img>` and a download ever load, and a
+  blob opened elsewhere keeps the page's CSP. The browser test in `../team/test/cards.test.ts` attaches an SVG with a script.
 
 ## For agents
 
@@ -44,13 +59,13 @@ What it does for people is in `README.md`.
   line each with id and column, and how many are done. First the tasks linked to this very session, in `doing` or
   `review`: one, or many where it is a taker's.
 - **Tools** (`vantuh__kanban__board`, behind code mode): `list({ board })`, `read({ board, task })`,
-  `attachment({ board, attachment })`, `add({ board, title, column?, description? })`,
+  `attachment({ board, attachment })`, `attach({ board, task, path, name? })`, `add({ board, title, column?, description? })`,
   `update({ board, task, title?, column? })`, `edit({ board, task, edits })`, `write({ board, task, markdown, version })`,
   `remove({ board, task })`.
 - That agents stop at `review` and a person moves a task to `done` is only what the prompt section tells them: `update`
   and `add` take any column.
 - `attachment` writes the board's copy into the session's folder in the uploads folder of the agent's machine and
-  answers its path. It needs a machine.
+  answers its path. It and `attach` need a machine.
 
 ## Who may
 
@@ -62,5 +77,7 @@ where it is made.
 ## Tests
 
 The server, dispatch and harness tests run a real test server, the last two with a faux model; `test/harness.test.ts`
-covers the agents' tools and prompt section. A board beside a team is tested in `../team/test/cards.test.ts`. The mic is
-`../dictation`'s component token (`contract.web.ts`), so this plugin builds only within the repository.
+covers the agents' tools and prompt section, `test/attach.test.ts` what gets onto a task from an agent's machine, and
+that an older store opens. A board beside a team is tested in `../team/test/cards.test.ts`. The mic is
+`../dictation`'s component token (`contract.web.ts`) and the amber number `../projects/asking.tsx`, so this plugin
+builds only within the repository.

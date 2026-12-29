@@ -38,7 +38,13 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 - **A card is given as the person who presses:** `use.open` and their Send in Main's session decide, else the board makes
   a session as without a team. The button knows of `use` alone, so somebody kept out of Main's session reads "Give to
   Main" all the same: the page can't tell that from an archived Main. What Main has to know of cards stands in the
-  message, not in its prompt. Moving the card is Main's; neither the lander nor a coordinator's state does it.
+  message and at `card` of its tool `start`, not in its prompt.
+- **A task may be for a card** (`board` and `card` in its row, never changed later). How the card stands is read off those
+  tasks, here and nowhere else: `sidebar/cards.tsx` tells the open page, `tasks/follow-card.ts` moves the card. That does so
+  once for a task's start and once for its end (`followed` in the row says how far), and the board refuses what a later
+  move has overtaken, so a job that is cut off or late undoes nothing. To Review it goes from In progress alone: put
+  elsewhere while the work went on, it stays. Any other move is Main's or a person's.
+- **While the kanban plugin is off** its cards wait (`cardsNow`): the job tries again every 15 seconds and reports nothing.
 - **Prompts are constant texts** by role and task: a section that changes has the provider read the whole chat anew. What
   changes comes as a note.
 - **An entry kind of the plugin needs a renderer** (`entryRenderer` in `web.tsx`), also one people shouldn't see: without
@@ -54,10 +60,11 @@ What it does for people is in `README.md`; how the code hangs together, with eve
   Whose session it is comes from the team's `main` and `tasks` (`sidebar/teams.ts`); a team that can't be read leaves the
   list as Pi Roam's.
 - **A row that can't be drawn must not hide those below it:** then `ReportBroken` gives the whole rail Pi Roam's own model back.
-- **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `sidebar/mains.tsx` shares that hold and
-  keeps it for the page's life); the Inbox once; and the `subagents` list of Main, of every coordinator at work and of
-  every finished one that isn't archived, folded or not, as a fold says that one inside failed. Never those of "Other
-  sessions": their own status says enough. The server reads these lists, no session wakes.
+- **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `sidebar/mains.tsx` shares that hold
+  and keeps it for the page's life); the Inbox once, and once more while a task is for a card (`sidebar/cards.tsx`);
+  and the `subagents` list of Main, of every coordinator at work and of every finished one that isn't archived, folded
+  or not, as a fold says that one inside failed. Never those of "Other sessions": their own status says enough. The
+  server reads these lists, no session wakes.
 - **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`, and counts its subagents'
   questions too. `sidebar/rail.tsx` and `sidebar/members.tsx` draw only a folded group's and a subagent's.
 - **A row's end** is laid out by `../projects/row-end.module.css`, never by a rule of its own, or it leaves the column of
@@ -71,9 +78,10 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 
 ## Tests
 
-`test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/limits.test.ts` moves the clock on
-for the time limits of commands; `test/agents.test.ts` has scripted models go the whole way through the real tools and
-prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too; `test/page.test.ts` presses Merge,
-reads Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and beside
-projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the
-worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of both.
+`test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/limits.test.ts` moves the clock
+on for the time limits of commands; `test/agents.test.ts` has scripted models go the whole way through the real tools
+and prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too; `test/store.test.ts` opens an
+older store; `test/page.test.ts` presses Merge, reads Main's chat and the memory in a browser, `test/rail.test.ts`
+looks at the sidebar with this plugin alone and beside projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1
+CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures
+of both.

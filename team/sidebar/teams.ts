@@ -9,9 +9,11 @@ import { AllTeams, type Task, TeamKind } from "../contract.ts";
 /** By the project of each team: who its Main is, its tasks, and whether the person may open Main. */
 export type Teams = ReadonlyMap<WorkspaceId, SidebarTeam>;
 
+export type SidebarTask = Pick<Task, "task" | "title" | "session" | "state" | "stopped" | "card">;
+
 type SidebarTeam = {
 	readonly main: string | null;
-	readonly tasks: readonly Pick<Task, "session" | "state">[];
+	readonly tasks: readonly SidebarTask[];
 	readonly canOpenMain: boolean;
 };
 

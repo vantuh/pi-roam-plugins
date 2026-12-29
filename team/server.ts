@@ -76,6 +76,15 @@ export default defineFacet((host, self) => {
 		self.contribute(SessionRemoved, async (session, ctx) => void (await store.sessionGone({ session }, ctx)));
 	});
 	thingServer(host, TeamKind, {
+		// A page or a worker from before a task could be for a card: it is told no more than it knows.
+		accepts: {
+			1: {
+				state: {
+					tasks: ({ rows, moreAfter }) => ({ rows: rows.map(({ card: _, ...task }) => task), moreAfter }),
+				},
+				methods: { start: { args: (args) => args } },
+			},
+		},
 		implement: ({ thing: team, caller, self }) => {
 			const store = self.get(TeamStore, {});
 			const runtime = self.registry(ServerRuntime);

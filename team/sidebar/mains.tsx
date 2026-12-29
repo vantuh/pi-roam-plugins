@@ -5,16 +5,27 @@
 
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { usePageSlot } from "@earendil-works/pi-roam/v1/web";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { TakerSlot } from "../../kanban/takers.web.ts";
 import { MainSession } from "../../projects/mains.ts";
 import { MAIN_NAME } from "../contract.ts";
+import { CardsAnnounced } from "./cards.tsx";
 import { useTeams } from "./teams.ts";
 
 export function MainsAnnounced() {
-	return [...useTeams()].map(([project, { main, canOpenMain }]) => (
-		<MainAnnounced key={project} main={main} project={project} canOpenMain={canOpenMain} />
-	));
+	const teams = useTeams();
+	const forCards = useMemo(
+		() => [...teams.values()].flatMap(({ tasks }) => tasks.filter(({ card }) => card !== "")),
+		[teams],
+	);
+	return (
+		<>
+			{[...teams].map(([project, { main, canOpenMain }]) => (
+				<MainAnnounced key={project} main={main} project={project} canOpenMain={canOpenMain} />
+			))}
+			{forCards.length === 0 ? null : <CardsAnnounced tasks={forCards} />}
+		</>
+	);
 }
 
 function MainAnnounced({

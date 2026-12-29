@@ -99,7 +99,7 @@ describe("attachments", () => {
 			const onDisk = () => readdir(join(t.dataDir, "vantuh.kanban", "attachments", id));
 			const { task } = await ref.add!({ title: "Fix login" }, ctx);
 			const content = Array.from({ length: PIECE_BYTES_MAX / 4 }, (_, at) => `${at},`).join("");
-			const file = new File([content], "знімок екрана.png", { type: "image/png" });
+			const file = new File([content], "журнал входу.txt", { type: "text/plain" });
 			const board = { attach: ref.attach!, append: ref.append!, detach: ref.detach!, piece: ref.piece! };
 			await attachFile(board, task, file, ctx);
 			const listed = await until(
@@ -109,7 +109,7 @@ describe("attachments", () => {
 			);
 			const [kept] = listed.rows;
 			assert.ok(kept !== undefined && file.size > PIECE_BYTES_MAX, "more than one piece");
-			assert.deepEqual([kept.task, kept.name, kept.type, kept.size], [task, file.name, "image/png", file.size]);
+			assert.deepEqual([kept.task, kept.name, kept.type, kept.size], [task, file.name, "text/plain", file.size]);
 			assert.equal(new TextDecoder().decode(await bytesOf(board, kept, ctx)), content);
 
 			const { attachment } = kept;

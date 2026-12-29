@@ -15,10 +15,20 @@ stands: To do, In progress, Review, Done. No second list for the machine and no 
    **In a project with a [team](../team/)** the button says **Give to Main**: the project's Main gets the task as your
    message and hands it on, and no session is made. **Open Main** takes you there. A task moved back to To do can be
    given to it again.
+
+   From then on the task shows how the work stands, beside its title: an amber number when something waits for you, or
+   "stopped", "working", "checking", "landed". Its details list each piece of work; a press opens it. It moves by itself
+   too: to In progress when work starts, to Review once all of it is over and something landed. If you take it out of In
+   progress meanwhile, it stays where you put it until new work starts for it. It never moves into Done or out of it by
+   itself.
 4. **You decide when it is done.** Agents are told to stop at Review and leave Done to a person.
 
 Agents of the project's other sessions see the open tasks as well, so "take the login task" is enough. They can add,
-edit and move tasks, but they never start sessions from the board. In a project without a board they know nothing of it.
+edit and move tasks and attach files, but they never start sessions from the board. In a project without a board they
+know nothing of it.
+
+**Pictures of what changed** can come from an agent: a screen before and after, a report. They stand among the task's
+files, marked "by an agent", and open large on a press.
 
 Also good to know:
 
@@ -38,4 +48,4 @@ Also good to know:
 - The columns are fixed, and cards stay in the order they were made.
 - A file is at most 25 MB. Large pictures are shrunk to 2000 px where that makes them smaller. Closing the page in the
   middle of an upload leaves the file unfinished.
-- Agents read attachments but can't add them.
+- An agent attaches a file from the machine it works on, no folder and no symbolic link. It can't delete one.

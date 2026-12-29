@@ -72,7 +72,7 @@ function AttachmentRow({
 	const { t } = useMessages(messages);
 	const action = useAction();
 	const { overlap } = action;
-	const { attachment, name, size, type } = file;
+	const { attachment, name, size, type, byAgent } = file;
 	const whole = file.received === size;
 	const [thumbnail, setThumbnail] = useState<string | undefined>(undefined);
 	const picture = whole && type.startsWith("image/");
@@ -122,10 +122,14 @@ function AttachmentRow({
 						<img alt="" src={thumbnail} />
 					</button>
 				)}
-				<span className={styles.fileName} title={name}>
-					{name}
+				<span className={styles.fileWords}>
+					<span className={styles.fileName} title={name}>
+						{name}
+					</span>
+					<span className={styles.fileSize}>
+						{whole ? t(byAgent ? "sizeByAgent" : "size", size) : t("uploading", file.received, size)}
+					</span>
 				</span>
-				<span className={styles.fileSize}>{whole ? t("size", size) : t("uploading", file.received, size)}</span>
 				{whole ? (
 					<IconButton aria-label={t("download", name)} disabled={action.pending} onClick={() => void download()}>
 						<DownloadIcon />

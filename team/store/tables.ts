@@ -5,6 +5,7 @@
 import {
 	arr,
 	EpochMs,
+	evolveTable,
 	int,
 	json,
 	obj,
@@ -24,8 +25,8 @@ export const NO_SESSION = "" as SessionId;
 export const TeamRow = obj({ team: TeamId, project: WorkspaceId, main: SessionId, settings: Settings });
 export type TeamRow = Static<typeof TeamRow>;
 
-/** A task's row. What people see of it has its comments at `Task` in `../contract.ts`. */
-export const TASK_COLUMNS = {
+/** A task's columns in the first version of its table. What people see of them has its comments at `Task` in `../contract.ts`. */
+const TASK_COLUMNS_V1 = {
 	task: TaskId,
 	team: TeamId,
 	project: WorkspaceId,
@@ -69,6 +70,15 @@ export const TASK_COLUMNS = {
 	startedAt: EpochMs,
 	changedAt: EpochMs,
 };
+/** A task's row. */
+export const TASK_COLUMNS = {
+	...TASK_COLUMNS_V1,
+	/** The card of the project's kanban board it is for, and that board; both empty when it is for none. */
+	board: str(),
+	card: str(),
+	/** How far its card has followed it: 1 once it was moved for the task's start, 2 once for its end. */
+	followed: int(),
+};
 export const TaskRow = obj(TASK_COLUMNS);
 export type TaskRow = Static<typeof TaskRow>;
 
@@ -92,6 +102,7 @@ export const TaskPatch = obj({
 	waitsFor: opt(TASK_COLUMNS.waitsFor),
 	cleaned: opt(TASK_COLUMNS.cleaned),
 	archived: opt(TASK_COLUMNS.archived),
+	followed: opt(TASK_COLUMNS.followed),
 });
 export type TaskPatch = Static<typeof TaskPatch>;
 
@@ -141,12 +152,19 @@ export const Teams = teamPlugin.table("teams", {
 	key: ["team"],
 	indexes: { by_main: ["main", "team"] },
 });
-export const Tasks = teamPlugin.table("tasks", {
+export const TasksV1 = teamPlugin.table("tasks", {
 	version: 1,
-	columns: { ...TASK_COLUMNS, state: str<TaskState>() },
+	columns: { ...TASK_COLUMNS_V1, state: str<TaskState>() },
 	key: ["task"],
 	indexes: { by_team: ["team", "task"], by_session: ["session", "task"] },
 });
+/** Version 2: a task can be for a card. Those from before are for none. */
+export const Tasks = evolveTable(TasksV1, (t) =>
+	t
+		.add("board", str({ default: "" }))
+		.add("card", str({ default: "" }))
+		.add("followed", int({ default: 0 })),
+);
 export const Reviews = teamPlugin.table("reviews", {
 	version: 1,
 	columns: { ...REVIEW_COLUMNS, findings: json(arr(Finding), { version: 1 }) },

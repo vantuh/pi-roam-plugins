@@ -2,9 +2,9 @@
 // and a task's details in a modal over it once one is picked (its title, column, description and attachments; Delete;
 // task-sheet.tsx) or its link is opened (task-route.ts). On a phone the columns are scrolled one by one (phone.tsx) and
 // the details take the whole screen. A description shows rendered until it is pressed to be written.
-// Files are attached with a button, pasted into the details or dropped anywhere over them. The dictation
-// plugin's mic stands under the description, where that plugin is on. Colours, type and spacing are Elanor's tokens alone,
-// so a theme (ours: Catppuccin) restyles it as the rest of Pi.
+// How the work for a task stands is work.tsx's. Files are attached with a button, pasted into the details or dropped
+// anywhere over them. The dictation plugin's mic stands under the description, where that plugin is on. Colours, type and
+// spacing are Elanor's tokens alone, so a theme (ours: Catppuccin) restyles it as the rest of Pi.
 
 import { Markdown, type MarkdownTasks } from "@earendil-works/elanor-markdown/react";
 import { Button, Card, CopyButton, IconButton, Input, TextArea } from "@earendil-works/elanor-react";
@@ -49,6 +49,7 @@ import { type TakerShown, TakerSlot } from "./takers.web.ts";
 import { TaskRoute } from "./task-route.ts";
 import { TaskSheet } from "./task-sheet.tsx";
 import { attachFile, type Reads, shrunk } from "./transfer.ts";
+import { isFree, isWith, WithWhom, WorkLines, WorkSign } from "./work.tsx";
 
 export default defineFacet((_host, self) => {
 	thingPage(self, BoardKind, {
@@ -106,7 +107,10 @@ function BoardScreen({
 	const tasks = held.data.tasks.rows;
 	const write = held.can.write;
 	const dispatch = held.can.dispatch;
-	const attachments = held.data.attachments.rows;
+	// An agent's file shows once it is there whole: only a person watches it come.
+	const attachments = held.data.attachments.rows.filter(
+		({ byAgent, received, size }) => !byAgent || received === size,
+	);
 	// Who takes the cards is asked of where the board lives, not of where it is opened.
 	const place = useHeld(ThingPlace, { thing }, PLACE_READ);
 	const [taker] = usePageSlot(TakerSlot, place.kind === "ready" ? place.held.data.workspace : "");
@@ -285,16 +289,15 @@ function BoardScreen({
 												role="button"
 												tabIndex={0}
 											>
-												<span className={styles.title}>{task.title}</span>
+												<span className={styles.titled}>
+													<span className={styles.title}>{task.title}</span>
+													<WorkSign task={task} taker={taker} />
+												</span>
 												{task.description === "" ? null : (
 													<span className={styles.preview}>{firstLine(task.description)}</span>
 												)}
 												<FileCount count={attachments.filter((file) => file.task === task.task).length} />
-												{isFree(task, taker) ? null : (
-													<span className={styles.linked}>
-														{isWith(task, taker) ? t("withTaker", taker.name) : t("inSession")}
-													</span>
-												)}
+												<WithWhom task={task} taker={taker} />
 												{drafts[task.task] === undefined ? null : (
 													<span className={styles.unsaved}>{t("unsaved")}</span>
 												)}
@@ -349,16 +352,6 @@ function countsOf(tasks: readonly Task[]): Record<Column, number> {
 function firstLine(markdown: string): string {
 	const line = markdown.split("\n").find((text) => text.trim() !== "") ?? "";
 	return line.replace(/^[#>*\-\s]+/, "").trim();
-}
-
-/** Whether `task` is with the one who takes the cards here. */
-function isWith(task: Task, taker: TakerShown | null): taker is TakerShown {
-	return task.session !== "" && task.session === taker?.session;
-}
-
-/** Whether `task` can be taken into work: nobody has it, or it came back to To do from the one who takes the cards. */
-function isFree(task: Task, taker: TakerShown | null): boolean {
-	return task.session === "" || (task.column === "todo" && isWith(task, taker));
 }
 
 /** Whether a key press saves what is written: Enter with Command or Ctrl. */
@@ -625,16 +618,19 @@ function TaskDetails({
 				if (saves(event)) saveDescription();
 			}}
 		>
-			<Input
-				aria-label={t("title")}
-				disabled={write === undefined}
-				onBlur={saveTitle}
-				onChange={(event) => setTitle(event.currentTarget.value)}
-				onKeyDown={(event) => {
-					if (event.key === "Enter") saveTitle();
-				}}
-				value={title}
-			/>
+			<div className={styles.heading}>
+				<Input
+					aria-label={t("title")}
+					disabled={write === undefined}
+					onBlur={saveTitle}
+					onChange={(event) => setTitle(event.currentTarget.value)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") saveTitle();
+					}}
+					value={title}
+				/>
+				<WorkSign task={task} taker={taker} />
+			</div>
 			<div className={styles.parts}>
 				<div className={styles.facts}>
 					<RowList>
@@ -651,6 +647,7 @@ function TaskDetails({
 							value={task.column}
 						/>
 					</RowList>
+					<WorkLines task={task.task} />
 					<div className={styles.actions}>
 						{!isFree(task, taker) ? (
 							<Button

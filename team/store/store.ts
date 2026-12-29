@@ -71,6 +71,8 @@ const NewTask = obj({
 	base: TASK_COLUMNS.base,
 	gitBranch: TASK_COLUMNS.gitBranch,
 	worktree: TASK_COLUMNS.worktree,
+	board: TASK_COLUMNS.board,
+	card: TASK_COLUMNS.card,
 });
 
 /** What can be asked of the store. First the queries, which `server.ts` can also follow live, then the methods. */
@@ -155,6 +157,7 @@ const SHOWN_COLUMNS = [
 	"stopped",
 	"landed",
 	"waitsFor",
+	"card",
 	"startedAt",
 	"changedAt",
 ] as const satisfies readonly (keyof Task)[];
@@ -261,6 +264,7 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						waitsFor: "",
 						cleaned: 0,
 						archived: 0,
+						followed: 0,
 						startedAt: now,
 						changedAt: now,
 					});
@@ -371,7 +375,11 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 							{
 								session: NO_SESSION,
 								archived: 1,
-								...(!FINAL_STATES.includes(state) && { state: "closed", detail: "its session was deleted" }),
+								...(!FINAL_STATES.includes(state) && {
+									state: "closed",
+									detail: "its session was deleted",
+									changedAt: epochNow(),
+								}),
 							},
 						);
 					tx.updateWhere(teams, (row) => eq(row.main, session), { main: NO_SESSION });

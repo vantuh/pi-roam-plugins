@@ -1,12 +1,14 @@
-// Giving Main a card of the project's kanban board. The board plugin asks here who takes its cards
-// (`../../kanban/takers.ts`). Everything happens as the person who pressed: Main is opened with their rights, and the
-// message goes in their name.
+// The team's side of the project's kanban board, which meets it in `../../kanban/takers.ts`: giving Main a card, finding
+// the card a task is for, moving it as the work goes. A card is given as the person who pressed: Main is opened with
+// their rights, and the message goes in their name.
 
-import { idOf, withTicks } from "@earendil-works/pi-roam/v1";
+import { idOf, isChordError, type WorkspaceId, withTicks } from "@earendil-works/pi-roam/v1";
 import { callerKey, SessionAccess } from "@earendil-works/pi-roam/v1/server";
-import type { Card, CardTaker } from "../../kanban/takers.ts";
-import { TeamKind } from "../contract.ts";
-import { thingsIn } from "./sessions.ts";
+import { type BoardId, BoardKind } from "../../kanban/contract.ts";
+import { type Card, type CardTaker, TakenCards } from "../../kanban/takers.ts";
+import { type CardOfTask, TeamKind } from "../contract.ts";
+import type { TaskRow } from "../store/tables.ts";
+import { type Root, thingsIn } from "./sessions.ts";
 
 /** The message to Main about a card, in the words of the person who gives it. */
 export function cardMessage({ board, task, title }: Card): string {
@@ -14,14 +16,42 @@ export function cardMessage({ board, task, title }: Card): string {
 		`Please take this card from our kanban board: "${title}".`,
 		"",
 		"Its description and files are what I want: read them with the board's tools (`vantuh__kanban__board`). How it gets " +
-			"done is up to you: answer, ask me, or start one or several coordinators. They don't know the card, so put what " +
-			"it says into their brief. Write to me in the card's language.",
+			"done is up to you: answer, ask me, or start one or several coordinators. Put what the card says into their brief, " +
+			`and name the card in \`start\`: \`card: { board: "${board}", task: "${task}" }\`. Write to me in the card's language.`,
 		"",
-		"Keep it in `doing` while work goes on, and move it to `review` once it has landed or its result is there. If it " +
-			"won't be done now, move it back to `todo` and add to its description why. `done` is mine to set.",
+		"The card then shows how they stand and moves by itself: it is in `doing` while they work, and goes to `review` once all " +
+			"are over and one of them landed. Move it only where that doesn't: to `review` when your answer or a report is the " +
+			"result, back to `todo` when it won't be done now, with why in its description. `done` is mine to set.",
 		"",
 		`(board ${board}, task ${task})`,
 	].join("\n");
+}
+
+/** What a coordinator is told, below its brief, of the card its task is for. */
+export const cardBrief = ({ board, card }: Pick<TaskRow, "board" | "card">) =>
+	"\n\n---\n" +
+	`This task is for a card of the project's kanban board (board ${board}, task ${card}). It shows how your task stands and ` +
+	"moves by itself: leave its column alone. If your work changes something people see, attach a picture of it to the card " +
+	"before you submit (`vantuh__kanban__board__attach`), besides showing it in your chat.";
+
+/** How long the board may take to answer, in milliseconds. It never does while its plugin is off. */
+const BOARD_PATIENCE = 5_000;
+
+/** What the board plugin lets the team do with cards; `undefined` while that plugin is off. */
+export const cardsNow = (root: Root) =>
+	root.get(TakenCards, {}, { readyTimeout: BOARD_PATIENCE }).catch((error) => {
+		if (isChordError(error, "unavailable")) return undefined;
+		throw error;
+	});
+
+/** Why no task can be for `card` in this project; an empty text when one can. */
+export async function whyNoCard(project: WorkspaceId, card: CardOfTask, root: Root): Promise<string> {
+	const boards = await thingsIn(project, BoardKind.name, root);
+	if (!boards.some((row) => idOf(BoardKind, row) === card.board)) return `this project has no board ${card.board}`;
+	const cards = await cardsNow(root);
+	if (cards === undefined) return "the project's board doesn't answer: its plugin may be off";
+	const title = await cards.title({ board: card.board as BoardId, task: card.task }, root);
+	return title === null ? `there is no task ${card.task} on the project's board` : "";
 }
 
 /**

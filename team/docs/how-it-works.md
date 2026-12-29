@@ -104,6 +104,7 @@ agent's tool only writes down what is wanted, and the engine does it a moment la
 | `clean-up.ts` | Removes a finished task's worktree and branch, and archives its session | | `cleanUp`, `archiveSession` |
 | `close.ts` | Ends a task that won't land | `conclude` | |
 | `propose-merge-request.ts` | Asks a person about a feature's merge request, and has it made | `propose_mr` → `proposeMergeRequest` | `followMergeRequest` |
+| `follow-card.ts` | Moves the kanban card a task is for: to `doing` at its start, to `review` once all tasks for the card are over and one landed | | `followCard` |
 | `overview.ts` | Tells Main how things stand; its note reads that, no tool | `projectOverview` | |
 | `settings.ts` | Changes how work lands, if the repository can follow | `configure` → `changeSettings` | |
 | `caller.ts` | Says who calls, and whether they may | | |
@@ -127,7 +128,8 @@ The means only. It must not decide when a coordinator is told something: that is
   archiving it.
 - `main-session.ts`: makes Main's session, once.
 - `coordinator-session.ts`: makes a coordinator's session, in its task's worktree.
-- `cards.ts`: gives Main a card of the project's kanban board.
+- `cards.ts`: the project's kanban board: gives Main a card, finds the card a task is for, and says what Main and a
+  coordinator are told of it.
 
 ### `agents/`: what agents read, and their tools
 
@@ -155,6 +157,7 @@ They draw what the server says and call its methods. They must not guard anythin
 - `sidebar/members.tsx`: the rows of Main, coordinators and subagents. `sidebar/rail.module.css`: the sidebar's styles.
 - `sidebar/teams.ts`: reads every team the person may see, for `rail.tsx` and `mains.tsx`.
 - `sidebar/mains.tsx`: draws nothing; tells the projects dashboard and the kanban board who this project's Main is.
+- `sidebar/cards.tsx`: draws nothing; tells the kanban board how the tasks for each of its cards stand.
 
 `rail.tsx` is the hardest file here, as it works in a roundabout way: it changes what Pi Roam's sidebar (the *rail*) is
 told to draw. The rail asks a *model* (its data, no AI) what is on each level of its tree. The one made here answers with
@@ -172,8 +175,8 @@ web.tsx   ─→ page/
 ```
 
 All use the shared files at the top, and no arrow goes back. `server.ts` also uses `sessions/` itself. `store/` serves
-`server.ts`, `tasks/` and `sessions/` (`landing/` takes only its types). The sidebar, `sessions/cards.ts`, `server.ts` and
-`web.tsx` use files of three other plugins: `projects` (the projects dashboard), `kanban` (the board) and `panes-as-tabs`
+`server.ts`, `tasks/` and `sessions/` (`landing/` takes only its types). The sidebar, `sessions/cards.ts`, `tasks/follow-card.ts`, `server.ts`
+and `web.tsx` use files of three other plugins: `projects` (the projects dashboard), `kanban` (the board) and `panes-as-tabs`
 (a session's parts as tabs).
 
 ## The few ideas to know
@@ -197,6 +200,7 @@ All use the shared files at the top, and no arrow goes back. `server.ts` also us
 | … | Look at |
 | --- | --- |
 | a task is stuck | Its state on the Team page, then that step above. `watchStops` in `tasks/watch-stops.ts` notices a coordinator that stopped. A failed job is in the server's log (`pi-roam paths` says where) as `team: …; tried again` |
+| a card on the board doesn't move | `followCard` in `tasks/follow-card.ts`: it leaves a card alone that somebody moved since, and goes to `review` only from `doing` |
 | a check fails | `mergeAndCheck` in `landing/lander.ts` runs it, `runCommand` in `landing/run.ts` has the time limits. The commands are set on the Team page |
 | work can't be handed in | `submit` and `reviewGate` in `tasks/review-and-submit.ts`: each refusal says why |
 | a coordinator should be told something else | `COORDINATOR_PROMPT`, `REVIEW_RULE` and `coordinatorText` in `agents/prompts.ts`. What it hears on the way is in `tasks/`, a tool's description in the `…-tools.ts` files of `agents/` |

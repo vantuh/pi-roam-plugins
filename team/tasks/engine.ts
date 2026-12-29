@@ -12,6 +12,7 @@ import { TeamStore } from "../store/store.ts";
 import { NO_SESSION, type Report, type TeamRow } from "../store/tables.ts";
 import { askToLand } from "./ask-to-land.ts";
 import { archiveSession, cleanUp } from "./clean-up.ts";
+import { followCard, isCardBehind } from "./follow-card.ts";
 import { type JobContext, MAX_ROWS } from "./job.ts";
 import { LANDING_STATES, landTasks } from "./land.ts";
 import { followMergeRequest } from "./propose-merge-request.ts";
@@ -102,6 +103,8 @@ async function lookForWork(context: JobContext, startJob: StartJob, restingSince
 			const startingJob = `starting task ${id}`;
 			if (state === "starting") startJob(startingJob, (job) => startTask(job, team, id));
 			if (state === "asking") startJob(`asking about task ${id}`, (job) => askToLand(job, team, id));
+			// Named after the card: of two tasks for the same one, each moves it in its turn.
+			if (isCardBehind(task)) startJob(`moving card ${task.card}`, (job) => followCard(job, team, id));
 			// A task can be closed while its worktree is still being made. Cleaning up waits for that, or the worktree
 			// would appear after it was removed.
 			if (FINAL_STATES.includes(state) && task.cleaned === 0)

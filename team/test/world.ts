@@ -28,7 +28,7 @@ import {
 	testServer,
 } from "@earendil-works/pi-roam/v1/testing";
 import { repositoryOf } from "../../projects/test/repository.ts";
-import { type SettingsChange, type TeamId, TeamKind } from "../contract.ts";
+import { type CardOfTask, type SettingsChange, type TeamId, TeamKind } from "../contract.ts";
 import { TeamStore } from "../store/store.ts";
 import type { TaskRow } from "../store/tables.ts";
 
@@ -155,10 +155,25 @@ export class World {
 	}
 
 	/** Main starts a task; its coordinator is at work. */
-	async started(title: string, feature?: string): Promise<TaskRow> {
-		const args = { title, prompt: `Do: ${title}`, call: title, ...(feature !== undefined && { feature }) };
+	async started(title: string, feature?: string, card?: CardOfTask): Promise<TaskRow> {
+		const args = {
+			title,
+			prompt: `Do: ${title}`,
+			call: title,
+			...(feature !== undefined && { feature }),
+			...(card && { card }),
+		};
 		await this.as(this.main, (ref, ctx) => ref.start!(args, ctx));
 		return this.task("at work", ({ state }) => state === "working", title);
+	}
+
+	/** Has a task's work land: a file nobody has to review, its landing answered with yes. */
+	async land({ task, title, session, worktree }: TaskRow): Promise<void> {
+		commit(worktree, `${task}.md`, `${title}\n`);
+		await this.submit(session);
+		await this.task("asked about", ({ state }) => state === "asking", title);
+		await this.answer(true);
+		await this.task("landed", ({ state }) => state === "landed", title);
 	}
 
 	submit(session: SessionId, message = "feat: change it"): Promise<{ said: string }> {

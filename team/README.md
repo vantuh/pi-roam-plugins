@@ -19,9 +19,11 @@ give a team.
    ask Main to work both out.
 3. Tell Main what you want done. "Remember: …" keeps a rule for good.
 
-With a [board](../kanban/) in the same project, **Give to Main** in a task does the same: Main reads the task, hands it on
-and moves it to Review once it has landed or its result is there. Several can be with it at once; while it works, the next
-one waits its turn.
+With a [board](../kanban/) in the same project, **Give to Main** in a task does the same: Main reads the card and hands it
+on. The card then shows how far it is: at work, waits for you, stopped, landed. It goes to Review by itself once all work for
+it is over and one part has landed; where a report or an answer is the result, Main moves it. Done is yours. For a change
+that shows, the coordinator puts a picture on the card. Several cards can be with Main at once; while it works, the next one
+waits its turn.
 
 ## In the sidebar
 

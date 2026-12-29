@@ -1,5 +1,5 @@
 // An attachment's bytes between the board and those who hold it, in pieces a link carries: read whole (a page, an
-// agent's worker) and sent from a page, a large picture shrunk first.
+// agent's worker) and sent from either, a large picture shrunk first.
 
 import { type Context, invalid } from "@earendil-works/pi-roam/v1";
 import { ATTACHMENT_BYTES_MAX, type Attachment, PIECE_BYTES_MAX } from "./contract.ts";
@@ -36,8 +36,8 @@ export async function bytesOf(
 	return whole;
 }
 
-/** Attaches a copy of `file` to `task`; one that did not arrive whole is taken off again. */
-export async function attachFile(board: Attaches, task: string, file: File, ctx: Context): Promise<void> {
+/** Attaches a copy of `file` to `task` and answers its id; one that did not arrive whole is taken off again. */
+export async function attachFile(board: Attaches, task: string, file: File, ctx: Context): Promise<string> {
 	const { name, type, size } = file;
 	if (size > ATTACHMENT_BYTES_MAX)
 		throw invalid("args", `kanban: ${name} is ${size} bytes; at most ${ATTACHMENT_BYTES_MAX}`, {
@@ -50,17 +50,23 @@ export async function attachFile(board: Attaches, task: string, file: File, ctx:
 			await board.append({ attachment, offset, bytes }, ctx);
 		}
 	} catch (error) {
-		// The upload's own failure is the one to tell; a rest left behind shows on the task, with its Delete.
+		// The upload's own failure is the one to tell; a rest left behind goes at the next file a day later.
 		await board.detach({ attachment }, ctx).catch(() => undefined);
 		throw error;
 	}
+	return attachment;
+}
+
+/** The name of `file` once it is written as `type`, a picture's: the extension follows a change. */
+export function nameAs(type: string, file: File): string {
+	return type === file.type ? file.name : `${file.name.replace(/\.[^.]*$/, "")}.${type.slice(6)}`;
 }
 
 /** The longest side Pi fits a picture into for a model by default: more pixels would only take room. */
-const SIDE_MAX = 2000;
+export const SIDE_MAX = 2000;
 
 /** The pictures worth shrinking: a GIF would lose its motion, an SVG has no pixels. */
-const SHRINKS = ["image/png", "image/jpeg", "image/webp"];
+export const SHRINKS = ["image/png", "image/jpeg", "image/webp"];
 
 /**
  * `file` as it is attached: a picture with a side over `SIDE_MAX` drawn smaller, upright, as JPEG (a JPEG) or WebP (it
@@ -83,9 +89,8 @@ export async function shrunk(file: File): Promise<File> {
 		const wanted = file.type === "image/jpeg" ? "image/jpeg" : "image/webp";
 		const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, wanted, 0.9));
 		if (blob === null || blob.size >= file.size) return file;
-		// A browser that writes no WebP answers a PNG: the name follows the type it gave.
-		const name = blob.type === file.type ? file.name : `${file.name.replace(/\.[^.]*$/, "")}.${blob.type.slice(6)}`;
-		return new File([blob], name, { type: blob.type });
+		// A browser that writes no WebP answers a PNG.
+		return new File([blob], nameAs(blob.type, file), { type: blob.type });
 	} finally {
 		picture.close();
 	}

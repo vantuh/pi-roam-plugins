@@ -4,9 +4,11 @@
 
 import {
 	and,
+	bool,
 	bytes,
 	type Context,
 	eq,
+	evolveTable,
 	type FacetHost,
 	int,
 	invalid,
@@ -40,7 +42,9 @@ import {
 } from "./contract.ts";
 import { AttachmentFiles } from "./files.ts";
 import { messages } from "./messages.ts";
+import { typeOf } from "./picture.ts";
 import { kanbanPlugin } from "./plugin.ts";
+import { CardMove } from "./takers.ts";
 
 export const KanbanStore = kanbanPlugin.local("store", {
 	version: 1,
@@ -70,6 +74,8 @@ export const KanbanStore = kanbanPlugin.local("store", {
 		),
 		/** Takes the link to a session that is gone from every task. Safe to repeat. */
 		unlink: method(obj({ session: str({ min: 1, max: 64 }) }), nul()),
+		/** Moves a task as the work for it goes. Leaves one alone that was moved since, or is gone. Safe to repeat. */
+		follow: method(CardMove, nul()),
 		attachments: queries(Attachment, { ofBoard: obj({ board: BoardId }) }),
 		attach: method(
 			obj({
@@ -78,6 +84,7 @@ export const KanbanStore = kanbanPlugin.local("store", {
 				name: AttachmentName,
 				type: str({ max: 200 }),
 				size: int({ min: 0, max: ATTACHMENT_BYTES_MAX }),
+				byAgent: bool(),
 			}),
 			obj({ attachment: AttachmentId }),
 		),
@@ -117,7 +124,7 @@ const Tasks = kanbanPlugin.table("tasks", {
 	key: ["board", "task"],
 });
 
-const Attachments = kanbanPlugin.table("attachments", {
+export const AttachmentsV1 = kanbanPlugin.table("attachments", {
 	version: 1,
 	columns: {
 		board: BoardId,
@@ -130,6 +137,8 @@ const Attachments = kanbanPlugin.table("attachments", {
 	},
 	key: ["board", "attachment"],
 });
+/** Version 2: agents attach files too. */
+const Attachments = evolveTable(AttachmentsV1, (t) => t.add("byAgent", bool({ default: false })));
 
 /** How long an upload may take: one still not whole after it was cut short (its page closed). */
 const UPLOAD_MS_MAX = 24 * 60 * 60 * 1000;
@@ -306,6 +315,14 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					);
 					return null;
 				}, ctx),
+			follow: ({ board, task, from, to, at, session = "" }, ctx) =>
+				self.tx(async (tx) => {
+					const row = await tx.get(tasks, { board, task });
+					if (row === undefined || row.movedAt > at || !from.includes(row.column as Column)) return null;
+					// Moved when it happened, not now: whatever a person did since then stays later than this.
+					tx.update(tasks, { board, task }, { column: to, movedAt: at, session: row.session || session });
+					return null;
+				}, ctx),
 			unlink: ({ session }, ctx) =>
 				self.tx(async (tx) => {
 					tx.updateWhere(tasks, (row) => eq(row.session, session), { session: "" });
@@ -314,26 +331,27 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 			attachments: self.queries(
 				attachments,
 				{
-					map: ({ attachment, task, name, type, size, received }) => ({
+					map: ({ attachment, task, name, type, size, received, byAgent }) => ({
 						attachment,
 						task,
 						name,
 						type,
 						size,
 						received,
+						byAgent,
 					}),
-					reads: ["attachment", "task", "name", "type", "size", "received"],
+					reads: ["attachment", "task", "name", "type", "size", "received", "byAgent"],
 				},
 				{ ofBoard },
 			),
-			attach: async ({ board, task, name, type, size }, ctx) => {
+			attach: async ({ board, task, name, type, size, byAgent }, ctx) => {
 				const attachment = uuidv7();
 				await self.tx(async (tx) => {
 					if ((await tx.get(tasks, { board, task })) === undefined) throw gone(task);
 					for await (const old of tx.rows(attachments, ofBoard({ board })))
 						if (old.received < old.size && madeAtOf(old.attachment) < Date.now() - UPLOAD_MS_MAX)
 							tx.delete(attachments, { board, attachment: old.attachment });
-					tx.put(attachments, { board, attachment, task, name, type, size, received: 0 });
+					tx.put(attachments, { board, attachment, task, name, type, size, received: 0, byAgent });
 				}, ctx);
 				await sweep(board, ctx);
 				return { attachment };
@@ -346,7 +364,8 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					if (offset !== row.received || received > row.size)
 						throw invalid("args", `kanban: ${bytes.length} bytes at ${offset} of ${row.received}/${row.size}`);
 					await files().write(board, attachment, offset, bytes);
-					tx.update(attachments, { board, attachment }, { received });
+					const type = offset === 0 ? typeOf(bytes, row.type) : row.type;
+					tx.update(attachments, { board, attachment }, { received, type });
 					return null;
 				}, ctx),
 			piece: async ({ board, attachment, offset }, ctx) => {

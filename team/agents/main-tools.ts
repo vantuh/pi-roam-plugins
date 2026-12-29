@@ -3,7 +3,7 @@
 
 import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { answered, defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { MemoryOp, Settings, SettingsChange, START_ARGS, TaskId, type TeamId } from "../contract.ts";
+import { CardOfTask, MemoryOp, Settings, SettingsChange, START_ARGS, TaskId, type TeamId } from "../contract.ts";
 import { MEMORY_RULES } from "../memory-text.ts";
 import { toolName } from "./prompts.ts";
 import { callTeam, TEXT_ANSWER, textAnswer } from "./shared-tools.ts";
@@ -40,6 +40,14 @@ export function startTool(team: TeamId) {
 				described(
 					str({ min: 1, max: 80 }),
 					"In feature mode: the feature's name, new or one under way; else leave it out",
+				),
+			),
+			card: opt(
+				described(
+					CardOfTask,
+					"The card of the project's kanban board the task is for, where there is one: its board and its task id there. " +
+						"Give it for each task you start for a card: the card then shows how they stand, goes to `doing` now, and to " +
+						"`review` once all of them are over and one landed",
 				),
 			),
 		}),

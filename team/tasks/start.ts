@@ -4,7 +4,7 @@
 
 import { join } from "node:path";
 import { type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
-import type { TaskId } from "../contract.ts";
+import type { CardOfTask, TaskId } from "../contract.ts";
 import {
 	addWorktree,
 	branchRef,
@@ -17,6 +17,7 @@ import {
 } from "../landing/git.ts";
 import { runSetup } from "../landing/lander.ts";
 import { featureBranchName, slugOf, worktreesFolderOf } from "../landing/places.ts";
+import { cardBrief, whyNoCard } from "../sessions/cards.ts";
 import { makeCoordinatorSession } from "../sessions/coordinator-session.ts";
 import { rename, sessionNamed, setArchived } from "../sessions/sessions.ts";
 import { newId, reportId } from "../store/store.ts";
@@ -31,7 +32,19 @@ import { checkSettings } from "./settings.ts";
  */
 export async function createTask(
 	call: AgentCall,
-	{ title, prompt, feature, call: toolCall }: { title: string; prompt: string; feature?: string; call: string },
+	{
+		title,
+		prompt,
+		feature,
+		card,
+		call: toolCall,
+	}: {
+		title: string;
+		prompt: string;
+		feature?: string;
+		card?: CardOfTask;
+		call: string;
+	},
 ): Promise<{ task: TaskId; target: string }> {
 	const { project, settings } = await requireMain(call);
 	await checkSettings(settings);
@@ -42,6 +55,11 @@ export async function createTask(
 		);
 	const target = mode === "main" ? settings.target : featureBranchName(pattern, feature!);
 	if (!(await isBranchName(folder, target))) throw refusedCall(`${target} is no branch name git takes`);
+	const noCard = card === undefined ? "" : await whyNoCard(project, card, call.root);
+	if (noCard !== "")
+		throw refusedCall(
+			`${noCard}. Take both ids from the person's message or the board's tools, or leave \`card\` out`,
+		);
 	const task = newId() as TaskId;
 	const slug = [slugOf(title), task.slice(-6)].filter((part) => part !== "").join("-");
 	const created = await call.store.addTask(
@@ -58,6 +76,8 @@ export async function createTask(
 			base: mode === "main" ? "" : settings.base,
 			gitBranch: `team/${slug}`,
 			worktree: join(worktreesFolderOf(await sharedGitFolderOf(folder)), slug),
+			board: card?.board ?? "",
+			card: card?.task ?? "",
 		},
 		call.root,
 	);
@@ -115,5 +135,6 @@ export async function startTask(job: JobContext, team: TeamRow, id: string): Pro
 		return;
 	}
 	await rename(session, title, root);
-	await patch({ state: "working" }, [{ id: reportId("task", task), session, text: row.prompt }]);
+	const brief = row.card === "" ? row.prompt : row.prompt + cardBrief(row);
+	await patch({ state: "working" }, [{ id: reportId("task", task), session, text: brief }]);
 }

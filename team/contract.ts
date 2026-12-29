@@ -123,8 +123,7 @@ export type TaskState = Static<typeof TaskState>;
 /** The states a task never leaves again. */
 export const FINAL_STATES: readonly TaskState[] = ["landed", "closed", "failed"];
 
-/** A task as people and agents get to see it. The server keeps more of it (`TASK_COLUMNS` in `store/tables.ts`). */
-export const Task = obj({
+const TASK_V1 = {
 	task: TaskId,
 	title: str(),
 	state: TaskState,
@@ -143,6 +142,12 @@ export const Task = obj({
 	waitsFor: str(),
 	startedAt: EpochMs,
 	changedAt: EpochMs,
+};
+/** A task as people and agents get to see it. The server keeps more of it (`TASK_COLUMNS` in `store/tables.ts`). */
+export const Task = obj({
+	...TASK_V1,
+	/** The id of the card on the project's kanban board it is for; else empty. */
+	card: str(),
 });
 export type Task = Static<typeof Task>;
 
@@ -193,11 +198,18 @@ export const SessionRole = union([
 ]);
 export type SessionRole = Static<typeof SessionRole>;
 
-export const START_ARGS = {
+const START_ARGS_V1 = {
 	title: str({ min: 1, max: 60 }),
 	prompt: str({ min: 1, max: 100_000 }),
 	/** The feature it belongs to, where tasks land on feature branches. */
 	feature: opt(str({ min: 1, max: 80 })),
+};
+/** The card on the project's kanban board a task is for: its board, and its id there. */
+export const CardOfTask = obj({ board: str({ min: 1, max: 200 }), task: str({ min: 1, max: 64 }) });
+export type CardOfTask = Static<typeof CardOfTask>;
+export const START_ARGS = {
+	...START_ARGS_V1,
+	card: opt(CardOfTask),
 };
 export const SubmitArgs = obj({
 	/** The message of the commit on the target. */
@@ -229,18 +241,15 @@ export const NoteEntry = teamPlugin.entry<Note>("note");
 
 export const TeamView = teamPlugin.view("team");
 
-/**
- * The team as a kind of thing in Pi Roam: what can be read of it (`state`), what can be called (`methods`), and who may
- * do which (`ticks`, Pi Roam's word for rights that are given one by one). `server.ts` implements it.
- */
-export const TeamKind = teamPlugin.thing("team", {
+/** The team before a task could be for a card, for a page or a worker still running from then. */
+const TeamKindV1 = teamPlugin.thing("team", {
 	version: 1,
 	make: { atLeast: editor, for: "people" },
 	override: true,
 	state: {
 		main: union([SessionId, nul()]),
 		settings: Settings,
-		tasks: listOf(Task),
+		tasks: listOf(obj(TASK_V1)),
 		memory: arr(MemoryLine),
 		/** What the session that asks is in the team. */
 		mine: SessionRole,
@@ -258,7 +267,7 @@ export const TeamKind = teamPlugin.thing("team", {
 		remember: method(obj({ ops: arr(MemoryOp, { min: 1, max: 50 }) }), TextAnswer),
 		configure: method(obj({ change: SettingsChange }), Settings),
 		now: method(obj({}), TextAnswer),
-		start: method(obj({ ...START_ARGS, call: str() }), obj({ task: TaskId, target: str() })),
+		start: method(obj({ ...START_ARGS_V1, call: str() }), obj({ task: TaskId, target: str() })),
 		waitFor: method(obj({ task: opt(TaskId), other: TaskId }), TextAnswer),
 		conclude: method(obj({ task: opt(TaskId), note: str({ min: 1, max: 10_000 }) }), TextAnswer),
 		submit: method(SubmitArgs, TextAnswer),
@@ -298,6 +307,14 @@ export const TeamKind = teamPlugin.thing("team", {
 	},
 	input: obj({}),
 });
+
+/**
+ * The team as a kind of thing in Pi Roam: what can be read of it (`state`), what can be called (`methods`), and who may
+ * do which (`ticks`, Pi Roam's word for rights that are given one by one). `server.ts` implements it.
+ */
+export const TeamKind = TeamKindV1.evolve((e) =>
+	e.state("tasks", listOf(Task)).args("start", obj({ ...START_ARGS, call: str() })),
+);
 export type TeamId = IdOf<typeof TeamKind>;
 export const TeamId = str<TeamId>();
 

@@ -1,11 +1,12 @@
 // A card of the project's board goes to its Main (`../../kanban/takers.ts`): on a real server with both plugins, given by
-// a person who presses, read and moved by Main with the board's own tools. The button in a browser runs only when asked:
+// a person who presses, read and moved by Main with the board's own tools. Then the card follows the tasks started for it.
+// What a browser shows of both runs only when asked:
 // `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
-import { cp } from "node:fs/promises";
+import { cp, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { after, afterEach, it } from "node:test";
+import { after, afterEach, describe, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
 	type Ctx,
@@ -35,13 +36,15 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import { type BoardId, BoardKind, type Task } from "../../kanban/contract.ts";
 import { KanbanStore } from "../../kanban/store.ts";
+import { attachFile } from "../../kanban/transfer.ts";
 import { repositoryOf } from "../../projects/test/repository.ts";
+import { FINAL_STATES } from "../contract.ts";
 import { TeamStore } from "../store/store.ts";
-import { NO_SESSION } from "../store/tables.ts";
-import { World } from "./world.ts";
+import { NO_SESSION, type TaskRow } from "../store/tables.ts";
+import { commit, World } from "./world.ts";
 
-const both = await repositoryOf(["team", "kanban"], ["dictation", "projects", "panes-as-tabs"]);
-const board = await repositoryOf(["kanban"], ["dictation"]);
+const both = await repositoryOf(["team", "kanban", "theme"], ["dictation", "projects", "panes-as-tabs"]);
+const board = await repositoryOf(["kanban"], ["dictation", "projects"]);
 const team = await repositoryOf(["team"], ["kanban", "projects", "panes-as-tabs"]);
 after(() => Promise.all([both, board, team].map((repository) => repository.remove())));
 
@@ -56,10 +59,10 @@ afterEach(async () => {
 	await w?.close();
 });
 
-async function open(main: string[] = ["Noted."], given?: TestServer): Promise<void> {
+async function open(main: string[] = ["Noted."], given?: TestServer, coordinator?: string[]): Promise<void> {
 	const server = given ?? (await testServer({ plugins: [both.root, TEST_MODEL_PROVIDER] }, context));
 	w = new World();
-	await w.open({ main }, {}, { server, as: await owner(server, context) });
+	await w.open({ main, ...(coordinator && { coordinator }) }, {}, { server, as: await owner(server, context) });
 	const by = { kind: "person", person: w.me.person } as const;
 	const made = { workspace: w.project, name: "Board", input: {}, by };
 	cards = (await w.root(async (ctx) => makeThing(await ctx.get(Things, {}), BoardKind, made, ctx))).thing;
@@ -138,7 +141,7 @@ it("goes to Main in the person's name, who reads it and moves it to review; no s
 	assert.equal(told(text, task), 1, text);
 	assert.match(text, /this card from our kanban board: \\"Fix login\\"/);
 	assert.match(text, /It asks: 500 on submit/);
-	assert.match(text, /With this session now \(each goes to `review` when it is finished\):\\n- Fix login \(board /);
+	assert.match(text, /With this session now \(each belongs in `review` once it is finished\):\\n- Fix login \(board /);
 	const { answers } = await w.root(async (ctx) =>
 		(await ctx.get(SessionControl, { session: w.main })).answer({ entries: 1 }, ctx),
 	);
@@ -232,31 +235,170 @@ it("is refused to who may not take cards, and to agents; one kept from Main gets
 	assert.deepEqual((await sessions()).sort(), names);
 });
 
+async function switchTeam(server: TestServer, on: boolean): Promise<void> {
+	const { plugins } = (await server.host.registry(ServerRuntime, context)).value;
+	const request = { plugins: ["vantuh.team" as PluginName], on };
+	const answer = await plugins.change({ kind: "switch", request }, context);
+	assert.equal(answer.kind, "delivered", JSON.stringify(answer));
+}
+
 it("makes a session of its own where the team is off, and keeps it once it is on", async () => {
 	const server = await testServer({ plugins: [board.root, TEST_MODEL_PROVIDER] }, context);
 	// As an owner has it, to be switched off: a plugin under test can't be.
 	await cp(team.root, join(server.userRoot, "team"), { recursive: true });
 	await server.apply(context);
-	const switchTeam = async (on: boolean) => {
-		const { plugins } = (await server.host.registry(ServerRuntime, context)).value;
-		const request = { plugins: ["vantuh.team" as PluginName], on };
-		const answer = await plugins.change({ kind: "switch", request }, context);
-		assert.equal(answer.kind, "delivered", JSON.stringify(answer));
-	};
-	await switchTeam(true);
+	await switchTeam(server, true);
 	await open(["Noted."], server);
 	const given = await card("Given");
 	assert.equal(await press(given), w.main);
-	await switchTeam(false);
+	await switchTeam(server, false);
 	const plain = await card("Plain");
 	const own = await press(plain);
 	assert.notEqual(own, w.main);
 	assert.deepEqual((await sessions()).sort(), ["Main", "Plain"]);
 	assert.equal(await press(given), w.main, "a card given before keeps its session");
-	await switchTeam(true);
+	await switchTeam(server, true);
 	await move(plain, "todo");
 	assert.equal(await press(plain), own);
 	assert.equal(await press(await card("Next")), w.main);
+});
+
+/** The card's tasks have all moved it as far as they will, and it is in `column`. */
+async function stands(task: string, column: Task["column"]): Promise<void> {
+	const isBehind = ({ card, state, followed }: TaskRow) =>
+		card === task && followed < (FINAL_STATES.includes(state) ? 2 : 1);
+	for (let tries = 0; (await w.tasks()).some(isBehind); tries++) {
+		assert.ok(tries < 100, "a task never moved its card");
+		await sleep(100);
+	}
+	assert.equal((await stored(task)).column, column);
+}
+
+it("is named by Main in the task it starts, whose coordinator shows on it what it changed", async () => {
+	const board = `const [{ thing: board }] = await tools.pi__things__workspace__things({ kind: "vantuh__kanban__board" });
+		const [{ task }] = (await ${BOARD}list({ board })).tasks;`;
+	const start =
+		"return await tools.vantuh__team__team__start({ title: 'Fix it', prompt: 'Fix it.', card: { board, task } });";
+	await open([callAnswer("codemode", { code: `${board} ${start}` }), "Started."], undefined, [
+		callAnswer("bash", { command: "echo '# After' > after.md" }),
+		callAnswer("codemode", { code: `${board} return await ${BOARD}attach({ board, task, path: "after.md" });` }),
+		callAnswer("vantuh__team__team__conclude", { note: "Look at the card." }),
+	]);
+	const task = await card("Fix login");
+	await press(task);
+	await w.task("concluded", ({ state }) => state === "closed");
+	await stands(task, "doing");
+	const files = await w.root(
+		async (ctx) => (await (await ctx.get(KanbanStore, {})).attachments.ofBoard.page({ board: cards }, 9, ctx)).items,
+	);
+	assert.deepEqual(
+		files.map(({ task, name, byAgent }) => [task, name, byAgent]),
+		[[task, "after.md", true]],
+	);
+});
+
+describe("a card that tasks are for", () => {
+	const of = (task: string) => ({ board: cards as string, task });
+	const close = (row: { readonly task: string }) => w.asMe((ref, ctx) => ref.close!({ task: row.task as never }, ctx));
+
+	it("is in progress while they are, and goes to review once all are over and one landed", async () => {
+		await open();
+		const task = await card("Fix login");
+		const one = await w.started("One", undefined, of(task));
+		await stands(task, "doing");
+		assert.equal((await stored(task)).session, w.main, "with Main from then on");
+		const brief = await read(one.session, "briefed", (text) => text.includes("Do: One"));
+		assert.match(brief, new RegExp(`for a card of the project's kanban board \\(board ${cards}, task ${task}\\)`));
+		assert.match(brief, /attach a picture of it to the card before you submit/);
+
+		const two = await w.started("Two", undefined, of(task));
+		await w.land(one);
+		await stands(task, "doing");
+		await close(two);
+		await stands(task, "review");
+
+		// New work for it brings it back; ended without a landing, it leaves Main nothing to decide, as One landed.
+		const three = await w.started("Three", undefined, of(task));
+		await stands(task, "doing");
+		await close(three);
+		await stands(task, "review");
+	});
+
+	it("stays where a person put it since, never leaves Done, and stays when nothing landed", async () => {
+		await open();
+		const [back, done, none] = [await card("Back"), await card("Done"), await card("None")];
+		const [one, two, three] = [
+			await w.started("One", undefined, of(back)),
+			await w.started("Two", undefined, of(done)),
+			await w.started("Three", undefined, of(none)),
+		];
+		for (const task of [back, done, none]) await stands(task, "doing");
+		await move(back, "todo");
+		await move(done, "done");
+		await w.land(one);
+		await w.land(two);
+		await close(three);
+		await stands(back, "todo");
+		await stands(done, "done");
+		await stands(none, "doing");
+		const four = await w.started("Four", undefined, of(done));
+		await stands(done, "done");
+		await close(four);
+	});
+
+	it("is followed over a restart, once", async () => {
+		await open();
+		const task = await card("Fix login");
+		const row = await w.started("One", undefined, of(task));
+		await stands(task, "doing");
+		commit(row.worktree, "one.md", "one\n");
+		await w.submit(row.session);
+		await w.task("asked about", ({ state }) => state === "asking");
+		w.server = await w.server.restart(context);
+		await stands(task, "doing");
+		await w.answer(true);
+		await w.task("landed", ({ state }) => state === "landed");
+		await stands(task, "review");
+		await move(task, "doing");
+		w.server = await w.server.restart(context);
+		await stands(task, "doing");
+	});
+
+	it("needs one on the project's own board", async () => {
+		await open();
+		const task = await card("Fix login");
+		const elsewhere = await w.root(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const by = { kind: "person", person: w.me.person } as const;
+			const made = { workspace: await things.pi({}, ctx), name: "Else", input: {}, by };
+			const { thing } = await makeThing(things, BoardKind, made, ctx);
+			const ref = await ctx.get(BoardKind.contract, { workspace: made.workspace, thing });
+			return { board: thing as string, task: (await ref.add!({ title: "Not here" }, ctx)).task };
+		});
+		await assert.rejects(w.started("A", undefined, of("0190a0a0")), /no task 0190a0a0 on the project's board/);
+		await assert.rejects(w.started("B", undefined, elsewhere), /this project has no board/);
+		await assert.rejects(w.started("C", undefined, { board: "nothing", task }), /this project has no board nothing/);
+		assert.equal((await w.tasks()).length, 0);
+	});
+
+	it("stays where it was put while the team was off", async () => {
+		const server = await testServer({ plugins: [board.root, TEST_MODEL_PROVIDER] }, context);
+		await cp(team.root, join(server.userRoot, "team"), { recursive: true });
+		await server.apply(context);
+		await switchTeam(server, true);
+		await open(["Noted."], server);
+		const [left, moved] = [await card("Left"), await card("Moved")];
+		await w.started("One", undefined, of(left));
+		await w.started("Two", undefined, of(moved));
+		await stands(left, "doing");
+		await stands(moved, "doing");
+		await switchTeam(server, false);
+		await move(moved, "todo");
+		await move(left, "review");
+		await switchTeam(server, true);
+		await stands(moved, "todo");
+		await stands(left, "review");
+	});
 });
 
 for (const [name, viewport] of [
@@ -307,4 +449,102 @@ for (const [name, viewport] of [
 		await browser.wait(`location.pathname.includes("${w.main}")`);
 		await browser.wait(`document.body.textContent.includes("I'm on it.")`);
 		await picture("main");
+	});
+
+for (const [name, viewport, colorScheme] of [
+	["desktop-light", DESKTOP, "light"],
+	["desktop-dark", DESKTOP, "dark"],
+	["phone-light", PHONE, "light"],
+	["phone-dark", PHONE, "dark"],
+] as const)
+	it(`shows how its tasks stand, and pictures, on a ${name}`, { skip: BROWSER_SKIP, timeout: 120_000 }, async () => {
+		p = await openPage({ plugins: [both.root, TEST_MODEL_PROVIDER], as: owner, viewport, colorScheme }, context);
+		const { browser } = p;
+		await open(["Noted."], p.server);
+		const picture = async (what: string) => {
+			const folder = process.env.TEAM_PICTURES;
+			if (folder !== undefined) await browser.screenshot(`${folder}/work-${what}-${name}.png`);
+		};
+		const login = await card("Fix login when the password has a space in it", "The form answers 500.");
+		const [front, search, given] = [await card("Say what the site is for"), await card("Search"), await card("Ask")];
+		const of = (task: string) => ({ board: cards as string, task });
+		const spaces = await w.started("Keep spaces in passwords", undefined, of(login));
+		const words = await w.started("Say why a login failed", undefined, of(login));
+		const said = await w.started("Say what the site is for", undefined, of(front));
+		const found = await w.started("Search in titles", undefined, of(search));
+		await press(given);
+		await w.land(said);
+		await stands(front, "review");
+		await w.root(async (ctx) =>
+			(await ctx.get(TeamStore, {})).patch(
+				{ task: found.task, from: ["working"], set: { stopped: "it ended its turn without submitting" } },
+				ctx,
+			),
+		);
+
+		const sign = (task: string) => `[data-kanban-task="${task}"] [data-kanban-sign]`;
+		const signed = (task: string, text: string) =>
+			browser.wait(`document.querySelector('${sign(task)}')?.textContent === "${text}"`);
+		await p.open(`/at/w/${w.project}/t/${cards}`);
+		await signed(login, "working");
+		await signed(front, "landed");
+		await signed(search, "stopped");
+		assert.match(await browser.text(`[data-kanban-task="${given}"]`), /With Main/);
+
+		// Live: a question, its answer, the landing.
+		commit(spaces.worktree, "spaces.md", "kept\n");
+		await w.submit(spaces.session);
+		await signed(login, "1");
+		if (viewport === PHONE) {
+			await browser.click('[data-kanban-tab="doing"]');
+			await browser.settled(sign(login));
+		}
+		await picture("board");
+		await browser.click(`[data-kanban-task="${login}"]`);
+		const line = (row: TaskRow) => `[data-kanban-work="${row.task}"]`;
+		await browser.settled(line(spaces));
+		assert.match(await browser.text(line(spaces)), /Keep spaces in passwords1$/);
+		assert.match(await browser.text(line(words)), /working$/);
+
+		// What an agent attached: the pictures large on a press, and nothing in a file runs here.
+		const harm =
+			"<svg xmlns='http://www.w3.org/2000/svg' width='90' height='60' onload='top.harmed=1'>" +
+			"<script>top.harmed = 1</script><rect width='90' height='60' fill='teal'/></svg>";
+		const shot = await readFile(new URL("../../docs/board.png", import.meta.url));
+		await w.server.host.root(
+			async (ctx) => {
+				const ref = await ctx.get(BoardKind.contract, {
+					workspace: words.session as unknown as WorkspaceId,
+					thing: cards,
+				});
+				const board = { attach: ref.attach!, append: ref.append!, detach: ref.detach! };
+				for (const file of [
+					new File([shot], "after.png", { type: "image/png" }),
+					new File([harm], "drawing.svg", { type: "image/svg+xml" }),
+					new File([`<script>top.harmed = 1</script>`], "report.html", { type: "text/html" }),
+				])
+					await attachFile(board, login, file, ctx);
+			},
+			context,
+			{ principal: { kind: "worker", session: words.session } },
+		);
+		const thumbnails = "[data-kanban-attachment] button img";
+		await browser.wait(`document.querySelectorAll('${thumbnails}').length === 2`);
+		await browser.settled(thumbnails);
+		assert.match(await browser.text("[data-kanban-attachment]"), /after\.png.+ · by an agent/);
+		await browser.evaluate(`document.querySelector('[data-kanban-attachment]').scrollIntoView({ block: "center" })`);
+		await picture("open");
+		await browser.click(thumbnails);
+		// Grown to its place.
+		await browser.wait(`[...document.images].some((image) => image.getBoundingClientRect().width > 300)`);
+		await sleep(500);
+		await picture("large");
+		assert.equal(await browser.evaluate("window.harmed"), undefined);
+		await browser.escape();
+
+		await w.answer(true);
+		await browser.wait(`document.querySelector('${line(spaces)}').textContent.endsWith("landed")`);
+		await signed(login, "working");
+		await browser.click(`${line(words)} a`);
+		await browser.wait(`location.pathname.includes("${words.session}")`);
 	});
