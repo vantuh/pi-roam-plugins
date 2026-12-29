@@ -17,16 +17,19 @@ export function Tile({
 	workspace,
 	name,
 	quiet = false,
+	large = false,
 }: {
 	readonly workspace: WorkspaceId;
 	readonly name: string;
 	readonly quiet?: boolean;
+	readonly large?: boolean;
 }) {
 	const color = useColor(workspace);
 	return (
 		<span
 			aria-hidden
 			className={`${styles.tile} ${color === undefined ? "" : colors[color]}`}
+			data-large={large ? "" : undefined}
 			data-quiet={quiet ? "" : undefined}
 			data-vantuh-project-color={color}
 			data-vantuh-project-tile=""

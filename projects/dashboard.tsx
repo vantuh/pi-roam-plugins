@@ -1,243 +1,275 @@
-// The Projects dashboard: a card for All and one per area (a project right below Pi, Obsidian last), in its colour,
-// saying how many projects and sessions it holds anywhere below it, which of those sessions work, failed, wait for the
-// person (their Inbox) or answered unread, and how many terminals run in them. The projects and sessions are two
-// Selections read whole from Pi (each row names its parent, so every row finds its area); the Inbox's waiting requests
-// and the machines' running terminals are held once for every card.
+// The Projects dashboard: a card for every project something goes on in, with a row per session that waits for the person,
+// failed, works or answered unread, each a link to it; the other projects quietly below. What stands where is
+// `overview.ts`'s, made of the lists the page holds anyway (`lists.ts`).
 
-import {
-	type EpochMs,
-	PI_WORKSPACE,
-	type SelectionRow,
-	type SessionId,
-	type WorkspaceId,
-} from "@earendil-works/pi-roam/v1";
+import { PI_WORKSPACE, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import {
 	type AppProps,
 	AppsIcon,
 	ErrorLine,
-	FolderIcon,
 	type Target,
-	useHeld,
 	useLinks,
 	useMessages,
-	useSelection,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
-import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
-import { markOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
-import colors from "./colors.module.css";
-import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
-import { ALL, usePicked, useVisits } from "./current.tsx";
+import { reasonOf, SessionMark, type SessionStatus, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
+import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
+import { WaitingNumber } from "./asking.tsx";
+import { ALL, usePicked, useStartOf } from "./current.tsx";
 import styles from "./dashboard.module.css";
-import { areasOf, iconOf } from "./dashboard-areas.tsx";
+import { useLists } from "./lists.ts";
 import { messages } from "./messages.ts";
-import { MachineTerminals } from "./terminals-mirror.ts";
-import { useWaiting } from "./waiting.ts";
-import { useWhole } from "./whole.ts";
+import { keptLayout, type Layout, type Overview, overviewOf, type Place, restOf, type Session } from "./overview.ts";
+import { Tile } from "./project-row.tsx";
+import { useHand } from "./still.ts";
 
-/** The dashboard's lists belong to the app, not a history entry. */
-const SCREEN = { screen: "vantuh.projects.dashboard" } as const;
+/** A card shows this many sessions before it is unfolded. */
+const SHOWN = 4;
 
-/** Where something stands for the cards: the workspaces (sessions or places) it names, each counted once. */
-type Pointers = readonly (readonly WorkspaceId[])[];
+const INFO = ["info"] as const;
 
-/** One card: All (`area` undefined) or an area, and what is anywhere below it. */
-type Card = {
-	readonly key: string;
-	readonly name: string;
-	readonly icon: ComponentType;
-	readonly color: Color | undefined;
-	/** The workspace the card opens when the person was on no session there: the area, or Pi for All (once known). */
-	readonly home: WorkspaceId | undefined;
-	readonly projects: number;
-	readonly sessions: number;
-	readonly working: number;
-	readonly failed: number;
-	readonly unread: number;
-	readonly waiting: number;
-	readonly terminals: number;
-	readonly touchedAt: EpochMs | undefined;
-	/** The session the person was last on there, else the newest. */
-	readonly session: WorkspaceId | undefined;
-};
+/** A card's height in the grid's rows (`.cards`): its head, each row in it, and the space below it. */
+const HEAD = 14;
+const ROW = 11;
+const GAP = 4;
 
 export function Dashboard({ path, focus }: AppProps) {
 	const { t } = useMessages(messages);
 	useCodingBelowPi(path[0]?.workspace, focus);
-	const level = useWorkspace(PI_WORKSPACE, CHILDREN);
-	const projects = useWhole(useSelection(AllProjects, { workspace: PI_WORKSPACE, ...SCREEN }));
-	const sessions = useWhole(useSelection(AllSessions, { workspace: PI_WORKSPACE, ...SCREEN }));
-	const requests = useWaiting();
-	const visits = useVisits();
-	const waiting = useMemo<Pointers>(
-		() => requests.map(({ workspace, session }) => (session === undefined ? [workspace] : [workspace, session])),
-		[requests],
-	);
-	const { pointers: terminals, readers } = useRunningTerminals();
 	useEscapeBack();
-	const areas = useMemo(() => (level.kind === "ready" ? areasOf(level.held.data.children.rows) : []), [level]);
-	const cards = useMemo(() => {
-		if (projects.kind !== "ready" || sessions.kind !== "ready") return undefined;
-		const parentOf = new Map<WorkspaceId, WorkspaceId>();
-		for (const row of [...projects.rows, ...sessions.rows]) parentOf.set(row.row as WorkspaceId, row.parent);
-		const ids = new Set(areas.map((area) => area.workspace));
-		// The area a workspace is in (itself, or the nearest of its places), or none (Pi, Global's sessions).
-		const areaOf = (workspace: WorkspaceId): WorkspaceId | undefined => {
-			let at: WorkspaceId | undefined = workspace;
-			for (let hops = 0; at !== undefined && hops < 64; hops += 1) {
-				if (ids.has(at)) return at;
-				at = parentOf.get(at);
-			}
-			return undefined;
-		};
-		const inArea = (area: WorkspaceId | undefined) => (workspace: WorkspaceId) =>
-			area === undefined || areaOf(workspace) === area;
-		const live = new Set<string>(sessions.rows.map(({ row }) => row));
-		// The visits are kept by project; those of an area are the ones anywhere below it.
-		const lastOf = (area: WorkspaceId | undefined) =>
-			Object.entries(visits)
-				.filter(([project, { session }]) =>
-					session === null || !live.has(session)
-						? false
-						: area === undefined
-							? project === ALL
-							: areaOf(project as WorkspaceId) === area,
-				)
-				.sort(([, a], [, b]) => b.seen - a.seen)[0]?.[1].session as WorkspaceId | undefined;
-		const colorOf = colorsOf(projects.rows.map((row) => row.row as WorkspaceId));
-		// Pi's id: the app opens as a global one (no path) from Home's tile, so an area's parent tells it.
-		const pi = path[0]?.workspace ?? (areas[0] === undefined ? undefined : parentOf.get(areas[0].workspace));
-		const tally = (area: WorkspaceId | undefined) => {
-			const here = inArea(area);
-			const counts = { working: 0, failed: 0, unread: 0 };
-			let sessionCount = 0;
-			let latest: SelectionRow | undefined;
-			for (const session of sessions.rows) {
-				if (!here(session.row as WorkspaceId)) continue;
-				sessionCount += 1;
-				const status = markOf(session);
-				if (status !== "idle") counts[status] += 1;
-				// The rows come newest first.
-				latest ??= session;
-			}
-			const inside = (pointers: Pointers) => pointers.filter((names) => names.some(here)).length;
-			return {
-				projects: projects.rows.filter((row) => row.row !== area && here(row.row as WorkspaceId)).length,
-				sessions: sessionCount,
-				...counts,
-				waiting: inside(waiting),
-				terminals: inside(terminals),
-				touchedAt: latest?.touchedAt,
-				session: lastOf(area) ?? (latest?.row as WorkspaceId | undefined),
-			};
-		};
-		const all: Card = { key: ALL, name: t("all"), icon: AppsIcon, color: undefined, home: pi, ...tally(undefined) };
-		return [
-			all,
-			...areas.map(
-				(area): Card => ({
-					key: area.workspace,
-					name: area.name,
-					icon: iconOf(area.name),
-					color: colorOf.get(area.workspace),
-					home: area.workspace,
-					...tally(area.workspace),
-				}),
-			),
-		];
-	}, [path, areas, projects, sessions, waiting, terminals, visits, t]);
-	const failed = [level, projects, sessions].find((hold) => hold.kind === "failed");
+	const { projects, rows, waiting, error: unread } = useLists();
+	const held = useWorkspace(PI_WORKSPACE, INFO);
+	const pi = held.kind === "ready" ? held.held.data.info.workspace : undefined;
+	const error = unread ?? (held.kind === "failed" ? held.error : undefined);
+	const page = useRef<HTMLDivElement>(null);
+	const overview = useMemo(
+		() =>
+			pi === undefined || projects === undefined || rows === undefined
+				? undefined
+				: overviewOf(pi, projects, rows, waiting),
+		[pi, projects, rows, waiting],
+	);
+	const layout = useLayout(overview, page);
 	return (
-		<div className={styles.page}>
-			{readers}
+		<div className={styles.page} ref={page}>
 			<div className={styles.content}>
-				<h1 className={styles.title}>{t("title")}</h1>
-				{failed?.kind === "failed" ? (
-					<ErrorLine text={failed.error} />
-				) : cards === undefined ? (
+				<header className={styles.top}>
+					<h1 className={styles.title}>{t("app")}</h1>
+					{error === undefined && overview !== undefined ? <Summary counts={overview.counts} /> : null}
+				</header>
+				{error !== undefined ? (
+					<ErrorLine text={error} />
+				) : overview === undefined || layout === undefined ? (
 					<p className={styles.note}>{t("loading")}</p>
 				) : (
-					<div className={styles.grid}>
-						{cards.map((card) => (
-							<AreaCard card={card} key={card.key} />
-						))}
-					</div>
+					<Projects layout={layout} overview={overview} />
 				)}
 			</div>
 		</div>
 	);
 }
 
+/** What stands where; as last drawn while a hand is on the page, so nothing moves away from under it. */
+function useLayout(overview: Overview | undefined, page: RefObject<HTMLElement | null>): Layout | undefined {
+	const still = useHand(page);
+	const drawn = useRef<Layout>(undefined);
+	return useMemo(() => {
+		drawn.current =
+			overview !== undefined && still && drawn.current !== undefined
+				? keptLayout(drawn.current, overview)
+				: overview?.layout;
+		return drawn.current;
+	}, [overview, still]);
+}
+
+/** One line over everything: how many of each sign the page shows. */
+function Summary({ counts }: { readonly counts: Overview["counts"] }) {
+	const { t } = useMessages(messages);
+	const marks = (["failed", "working", "unread"] as const).filter((status) => counts[status] > 0);
+	if (counts.waiting === 0 && marks.length === 0) return <p className={styles.note}>{t("quiet")}</p>;
+	return (
+		<ul className={styles.summary} data-vantuh-summary="">
+			{counts.waiting > 0 ? (
+				<li>
+					<WaitingNumber count={counts.waiting} words={`${counts.waiting}`} />
+					{t("waits", counts.waiting)}
+				</li>
+			) : null}
+			{marks.map((status) => (
+				<li key={status}>
+					<span aria-hidden className={styles.sign}>
+						<SessionMark status={status} />
+					</span>
+					{t(status, counts[status])}
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function Projects({ layout: { cards, quiet }, overview }: { readonly layout: Layout; readonly overview: Overview }) {
+	const { t } = useMessages(messages);
+	const heading = useId();
+	if (cards.length + quiet.length === 0) return <p className={styles.note}>{t("noProjects")}</p>;
+	return (
+		<>
+			{cards.length > 0 ? (
+				<ul className={styles.cards}>
+					{cards.map(({ place, sessions }) => (
+						<Card
+							key={place}
+							place={overview.places.get(place)!}
+							sessions={sessions.map((session) => overview.sessions.get(session)!)}
+						/>
+					))}
+				</ul>
+			) : null}
+			{cards.length > 0 && quiet.length > 0 ? (
+				<h2 className={styles.heading} id={heading}>
+					{t("quietProjects")}
+				</h2>
+			) : null}
+			{quiet.length > 0 ? (
+				<ul aria-labelledby={cards.length > 0 ? heading : undefined} className={styles.quiet}>
+					{quiet.map((place) => (
+						<li key={place}>
+							<PlaceLink place={overview.places.get(place)!} shown={NONE} />
+						</li>
+					))}
+				</ul>
+			) : null}
+		</>
+	);
+}
+
+const NONE: readonly WorkspaceId[] = [];
+
+function Card({ place, sessions }: { readonly place: Place; readonly sessions: readonly Session[] }) {
+	const { t } = useMessages(messages);
+	const [unfolded, setUnfolded] = useState(false);
+	const rows = unfolded ? sessions : sessions.slice(0, SHOWN);
+	const folds = sessions.length > SHOWN;
+	// A question in a folded row shows at the project.
+	const said = sessions.filter((session) => rows.includes(session) || session.waiting === 0);
+	return (
+		<li
+			className={styles.card}
+			data-vantuh-card={place.id}
+			style={{ gridRowEnd: `span ${HEAD + ROW * (rows.length + (folds ? 1 : 0)) + GAP}` }}
+		>
+			<h2 className={styles.head}>
+				<PlaceLink large place={place} shown={said.map(({ id }) => id)} />
+			</h2>
+			{rows.length > 0 ? (
+				<ul>
+					{rows.map((session) => (
+						<li key={session.id}>
+							<SessionLink session={session} />
+						</li>
+					))}
+				</ul>
+			) : null}
+			{folds ? (
+				<button
+					aria-expanded={unfolded}
+					className={styles.more}
+					onClick={() => setUnfolded(!unfolded)}
+					type="button"
+				>
+					{unfolded ? t("less") : t("more", sessions.length - SHOWN)}
+				</button>
+			) : null}
+		</li>
+	);
+}
+
 /**
- * A card: a link to the session the person was last on there, else its newest session, else the area itself (Pi for
- * All), in Coding, the rail kept to the project that one is in (the whole tree for All); its colour, what is below it,
- * their statuses, its terminals.
+ * A project, opened as by a pick in the sidebar's list, the sidebar with it. Its sign says what none of its sessions'
+ * rows (`shown`) does.
  */
-function AreaCard({ card }: { readonly card: Card }) {
+function PlaceLink({
+	place,
+	shown,
+	large = false,
+}: {
+	readonly place: Place;
+	readonly shown: readonly WorkspaceId[];
+	readonly large?: boolean;
+}) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
+	const startOf = useStartOf();
 	const [, pick] = usePicked();
-	const Icon = card.icon;
-	const open = card.session ?? card.home;
-	const href = open === undefined ? undefined : links.href({ kind: "workspace", workspace: open }, IN_CODING);
+	const { id, parent, at } = place;
+	const known = place.name !== undefined;
+	const name = place.name ?? t("global");
+	const visited = known ? id : ALL;
 	return (
 		<a
-			className={`${styles.card} ${card.color === undefined ? "" : colors[card.color]}`}
-			data-vantuh-area-card={card.key}
-			href={href}
-			onClick={() => pick(card.key)}
+			className={styles.place}
+			data-vantuh-place={id}
+			href={links.href({ kind: "workspace", workspace: startOf(id, visited) }, IN_CODING)}
+			onClick={() => pick(visited)}
 		>
-			<div className={styles.head}>
-				<span className={styles.icon}>
-					<Icon />
+			{known ? (
+				<Tile large={large} name={name} workspace={id} />
+			) : (
+				<span className={styles.global}>
+					<AppsIcon />
 				</span>
-				<span className={styles.name}>{card.name}</span>
-				<span className={styles.folders} title={t("folders", card.projects)}>
-					<FolderIcon />
-					{card.projects}
-				</span>
-				{card.touchedAt === undefined ? null : <TimeAgo at={card.touchedAt} className={styles.time} />}
-			</div>
-			<p className={styles.counts}>
-				{t("sessions", card.sessions)} · {t("terminals", card.terminals)}
-			</p>
-			<ul className={styles.statuses}>
-				{card.working > 0 ? (
-					<li>
-						<SessionMark status="working" />
-						{t("working", card.working)}
-					</li>
-				) : null}
-				{card.waiting > 0 ? (
-					<li className={styles.waiting}>
-						<span aria-hidden className={styles.dot} />
-						{t("waiting", card.waiting)}
-					</li>
-				) : null}
-				{card.failed > 0 ? (
-					<li>
-						<SessionMark status="failed" />
-						{t("failed", card.failed)}
-					</li>
-				) : null}
-				{card.unread > 0 ? (
-					<li>
-						<SessionMark status="unread" />
-						{t("unread", card.unread)}
-					</li>
-				) : null}
-				{card.working + card.waiting + card.failed + card.unread === 0 ? (
-					<li className={styles.quiet}>{t("quiet")}</li>
-				) : null}
-			</ul>
+			)}
+			<span className={styles.name} title={name}>
+				{name}
+			</span>
+			{parent === undefined ? null : <span className={styles.parent}>{parent}</span>}
+			<span className={styles.end}>
+				<Signs {...restOf(place, shown)} />
+				<TimeAgo at={at} className={styles.time} />
+			</span>
 		</a>
 	);
 }
 
-const CHILDREN = ["children"] as const;
+function SessionLink({ session }: { readonly session: Session }) {
+	const links = useLinks();
+	const { id, row } = session;
+	return (
+		<a
+			className={styles.session}
+			data-vantuh-session={id}
+			href={links.href({ kind: "workspace", workspace: id }, IN_CODING)}
+		>
+			<span className={styles.mark}>
+				<Signs reason={reasonOf(row)} {...session} />
+			</span>
+			<span className={styles.name} title={row.name}>
+				{row.name}
+			</span>
+			<TimeAgo at={row.touchedAt} className={styles.time} />
+		</a>
+	);
+}
+
+/** The sidebar's signs: the amber number in place of the mark, but beside a failed one's. */
+function Signs({
+	status,
+	waiting,
+	reason,
+}: {
+	readonly status: SessionStatus;
+	readonly waiting: number;
+	readonly reason?: string | undefined;
+}) {
+	return (
+		<>
+			{status === "idle" || (waiting > 0 && status !== "failed") ? null : (
+				<SessionMark reason={reason} status={status} />
+			)}
+			{waiting > 0 ? <WaitingNumber count={waiting} /> : null}
+		</>
+	);
+}
 
 /**
  * Where Pi opens with the dashboard, everything below it that opens with nothing of its own (a session in Global, a
@@ -252,53 +284,10 @@ function useCodingBelowPi(pi: WorkspaceId | undefined, focus: Target | null): vo
 }
 
 /**
- * A card opens in the coding app: a link made in an app stays in that app (the dashboard, which draws no session), so
- * it names Coding.
+ * What the dashboard links to opens in the coding app: a link made in an app stays in that app (the dashboard, which
+ * draws no session), so it names Coding.
  */
 const IN_CODING = { kind: "app", app: CodingApp } as const;
-
-const NONE: Pointers = [];
-
-/** The running terminals on every machine the person may use, each as the session it belongs to, and their readers. */
-function useRunningTerminals(): { readonly pointers: Pointers; readonly readers: ReactNode } {
-	const machines = useMachines(PI_WORKSPACE);
-	const used = useMemo(
-		() =>
-			machines.kind === "ready"
-				? machines.rows.filter((machine) => machine.access === "use").map((machine) => machine.machine)
-				: [],
-		[machines],
-	);
-	const [byMachine, setByMachine] = useState<Readonly<Record<string, Pointers>>>({});
-	const pointers = useMemo(() => used.flatMap((machine) => byMachine[machine] ?? NONE), [used, byMachine]);
-	const onRead = useCallback(
-		(machine: MachineId, read: Pointers) => setByMachine((before) => ({ ...before, [machine]: read })),
-		[],
-	);
-	const readers = used.map((machine) => <MachineReader key={machine} machine={machine} onRead={onRead} />);
-	return { pointers, readers };
-}
-
-const TERMINALS = ["terminals"] as const;
-
-/** Holds one machine's kept terminals and tells the running ones (by their session); draws nothing. */
-function MachineReader({
-	machine,
-	onRead,
-}: {
-	readonly machine: MachineId;
-	readonly onRead: (machine: MachineId, read: Pointers) => void;
-}) {
-	const hold = useHeld(MachineTerminals, { workspace: PI_WORKSPACE, machine }, TERMINALS);
-	const rows = hold.kind === "ready" ? hold.held.data.terminals.rows : undefined;
-	useEffect(() => {
-		const running: Pointers = (rows ?? []).flatMap((row) =>
-			row.exitCode === null && row.owner.kind === "session" ? [[row.owner.session as SessionId as WorkspaceId]] : [],
-		);
-		onRead(machine, running);
-	}, [rows, machine, onRead]);
-	return null;
-}
 
 /** Something open above the dashboard that Escape belongs to. */
 const OVERLAY = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';

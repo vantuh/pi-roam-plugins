@@ -5,5 +5,5 @@
 	"title": "Projects",
 	"description": "The project you are in at the top of the sidebar, with a search over all of them; each project's letters in a colour of its own with what goes on below it, and a Projects dashboard (a Home tile).",
 	"icon": "folder",
-	"requires": ["pi.coding", "pi.sessions", "pi.home", "pi.environments", "pi.terminals"]
+	"requires": ["pi.coding", "pi.sessions", "pi.home"]
 }

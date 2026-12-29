@@ -1,5 +1,5 @@
 // The projects and sessions below Pi, and what is made of them: read once for the page (`ProjectsHold`), taken from
-// here by the rail's rows, which are given nothing but the row, and by the switcher.
+// here by the rail's rows, which are given nothing but the row, by the switcher and by the dashboard.
 
 import { PI_WORKSPACE, type SelectionRow, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useSelection } from "@earendil-works/pi-roam/v1/web";
@@ -15,14 +15,25 @@ const SCREEN = { screen: "pi.page" } as const;
 type Lists = {
 	/** By name; none until they are read. */
 	readonly projects: readonly SelectionRow[] | undefined;
+	readonly rows: readonly SelectionRow[] | undefined;
 	/** Each session's place. */
 	readonly sessions: ReadonlyMap<WorkspaceId, WorkspaceId> | undefined;
 	readonly counts: ReadonlyMap<WorkspaceId, Counts>;
 	readonly colors: ReadonlyMap<WorkspaceId, Color>;
 	readonly waiting: readonly Waiting[];
+	/** Why the projects or the sessions can't be read, as long as that is so. */
+	readonly error: string | undefined;
 };
 
-let read: Lists = { projects: undefined, sessions: undefined, counts: new Map(), colors: new Map(), waiting: [] };
+let read: Lists = {
+	projects: undefined,
+	rows: undefined,
+	sessions: undefined,
+	counts: new Map(),
+	colors: new Map(),
+	waiting: [],
+	error: undefined,
+};
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -59,16 +70,20 @@ export function ProjectsHold() {
 	const colors = useMemo(() => places && colorsOf(places.map(({ row }) => row as WorkspaceId)), [places]);
 	const parents = useMemo(() => rows && new Map(rows.map(({ row, parent }) => [row as WorkspaceId, parent])), [rows]);
 	const counts = useMemo(() => places && rows && countsOf(places, rows, waiting), [places, rows, waiting]);
+	const failed = [projects, sessions].find((hold) => hold.kind === "failed");
+	const error = failed?.kind === "failed" ? failed.error : undefined;
 	useEffect(() => {
 		// A list on its way again keeps what was read.
 		read = {
 			projects: places ?? read.projects,
+			rows: rows ?? read.rows,
 			sessions: parents ?? read.sessions,
 			counts: counts ?? read.counts,
 			colors: colors ?? read.colors,
 			waiting,
+			error,
 		};
 		for (const listener of listeners) listener();
-	}, [places, parents, counts, colors, waiting]);
+	}, [places, rows, parents, counts, colors, waiting, error]);
 	return null;
 }

@@ -10,6 +10,6 @@ What it does for people is in `README.md`.
   server code and nothing for the agents.
 - The number at a row's end is `../projects/asking.tsx`; this plugin's rail, the outermost, puts it there for all three.
 - The line's indent goes by the coding rail's own CSS variables.
-- The wrapping (`../projects/wrap.tsx`) and the resting rows (`still.ts`) follow Ultimate (MIT, `../THIRD_PARTY_NOTICES.md`).
+- The wrapping (`../projects/wrap.tsx`) and the resting rows (`../projects/still.ts`) follow Ultimate (MIT, `../THIRD_PARTY_NOTICES.md`).
 - `test/rail.test.ts` runs in a browser, only when asked, on Pi Roam's own Node (26.15.1 or newer):
   `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> node --test attention/test/rail.test.ts`.

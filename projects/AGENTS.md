@@ -56,22 +56,22 @@ conflict. A rail's model therefore goes attention → projects → team → the 
 
 ## Dashboard
 
-- An area is a project right below Pi; only the dashboard knows them (`dashboard-areas.tsx`). The order is
-  `Workspace.children`'s, which is by id and so by making, with Obsidian moved last.
+- `overview.ts` says what stands where, pure, from what `lists.ts` holds for the page anyway: a session counts at its
+  nearest project alone, and what lies in no project (or in one the reader isn't in) at Global, Pi's own place.
+- While a hand is on the page (`still.ts`, also `../attention`'s) the places stay as drawn (`keptLayout`) and only the
+  signs are live. What has no row then has its sign in its project's link (`restOf`), as a question has that is in a
+  folded row or that no listed session asks.
+- The cards fill the columns by the grid's own placing: each takes the column free first, so the order of the page is the
+  order on the screen, and unfolding one never moves it to another column, as CSS columns would. A card spans its height
+  in 0.25rem rows, counted in `dashboard.tsx`: change a row's height there and in the stylesheet together.
+- A project's link opens what a pick in the switcher does (`useStartOf`) and picks the project; a session's only opens it,
+  so All projects stays.
 - Where Pi opens with the dashboard, anything below it but Pi itself (a session in Global, a thing) is handed to Coding
   in place, so it never shows the dashboard.
-- A card opens the last session seen anywhere in its area (`useVisits`) that still exists, else the newest, else the area.
 - The app `vantuh.projects.dashboard`. Home shows its tile beside the other plugins'.
-- Two Selections are read whole from Pi, page after page (`vantuh.projects.all`, `vantuh.projects.sessions`), each row
-  finding its area through its parents. The statuses follow the rail's own rule (`markOf`), the waiting requests are the
-  Inbox's (`waiting.ts`, also used by `../attention`).
-- Terminals: the machines are those Pi itself has (`useMachines(PI_WORKSPACE)`). The terminals plugin keeps
-  `MachineTerminals` in its own `own.ts`, so `terminals-mirror.ts` declares it again word for word. Chord checks a
-  contract's fingerprint: after a Pi Roam update that changes it, the counts stay 0 until the copy is brought in line.
-- No dev servers or git status: both would need server code.
 
 ## Tests
 
-`test/switcher.test.ts`, `test/asking.test.ts` (the amber number with each combination of the three plugins) and the other
-browser tests run only when asked:
+`test/switcher.test.ts`, `test/dashboard.test.ts`, `test/asking.test.ts` (the amber number with each combination of the
+three plugins) and the other browser tests run only when asked:
 `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.

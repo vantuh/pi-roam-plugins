@@ -1,5 +1,5 @@
-// Whether a person's hand is in the sidebar: then its rows keep their places, so none moves away under a press. The
-// idea and its times are Ultimate's (`ultimate.shell`, MIT, https://github.com/HazAT/ultimate).
+// Whether a person's hand is in a list (the dashboard's, `../attention`'s sidebar): then its rows keep their places, so
+// none moves away under a press. The idea and its times are Ultimate's (`ultimate.shell`, MIT, https://github.com/HazAT/ultimate).
 
 import { type RefObject, useEffect, useState } from "react";
 
@@ -23,6 +23,12 @@ export function useHand(area: RefObject<HTMLElement | null>): boolean {
 			rest = setTimeout(release, REST);
 			setHand(true);
 		};
+		const focus = () => {
+			// A press gives the focus too, but for a pointer.
+			if (!focused()) return;
+			clearTimeout(rest);
+			setHand(true);
+		};
 		const left = (event: PointerEvent) => {
 			// A finger leaves with every lift: it rests first.
 			if (event.pointerType === "mouse") release();
@@ -32,14 +38,14 @@ export function useHand(area: RefObject<HTMLElement | null>): boolean {
 		element.addEventListener("pointermove", here);
 		element.addEventListener("pointerdown", here);
 		element.addEventListener("pointerleave", left);
-		element.addEventListener("focusin", release);
+		element.addEventListener("focusin", focus);
 		element.addEventListener("focusout", blurred);
 		return () => {
 			clearTimeout(rest);
 			element.removeEventListener("pointermove", here);
 			element.removeEventListener("pointerdown", here);
 			element.removeEventListener("pointerleave", left);
-			element.removeEventListener("focusin", release);
+			element.removeEventListener("focusin", focus);
 			element.removeEventListener("focusout", blurred);
 		};
 	}, [area]);

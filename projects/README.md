@@ -6,7 +6,7 @@ other by a few letters.
 - **The project's name** stands at the top of the sidebar, and only that project is below it.
 - **A press on it** drops down a search over all your projects.
 - **Colours** tell projects apart before you read their names.
-- **A dashboard** shows what goes on in each area.
+- **A dashboard** shows in which projects something goes on, and opens any of those sessions with one press.
 
 ## Switching
 
@@ -55,9 +55,16 @@ it works on, and beside the red one if its run failed. Once you answered or decl
 
 ## Dashboard
 
-A card for All and one per area, a project at the top level: how many projects, sessions and terminals it has, what works,
-failed, waits for you or is unread. A press opens the session you were last on there, **Escape** goes back. A card's icon
-goes by the area's name: a briefcase for work, a home for personal, a brain for research or Obsidian, else a folder.
+All your projects on one page, those in which something goes on as cards. A card has a row for each session that waits for
+you, failed, works or has an answer you haven't read, in that order, with the sidebar's signs. Four show, **+N more**
+unfolds the rest. The other projects stand below under **Quiet**, the one last active first; beside a name stands the
+project it is in. The line at the top counts the signs on the whole page.
+
+Press a session to open it, or a project's name to go to the project as from the sidebar's list. **Escape** goes back.
+
+The page follows what happens. While your pointer moves on it, for some seconds after, or while you go through it with
+the keyboard, everything keeps its place: the signs change, and a session that has no row yet shows its sign beside its
+project's name.
 
 Open it from its tile on Home or from Switch app. An owner can make it the app Pi starts with (**Preferences → This Pi →
 Start app**).
@@ -65,11 +72,12 @@ Start app**).
 ## Limits
 
 - A press on a session of a project inside the shown one moves the sidebar on to that inner project.
-- On the dashboard areas stand in the order you made them, one named Obsidian last.
+- On the dashboard a project that only holds others is no more than the name beside theirs, and sessions of no project
+  show, under **Global**, only while something goes on there. Subagents don't show.
+- A failed session keeps its project among the cards until it runs again or you archive it.
 - On a touch screen the sidebar has Pi's arrow in the tile's place, so no letters or colour there.
 - With the sidebar collapsed there is no name to press, only the command, and its **+** starts a session in Global.
 - Which project you were in last, and on which session, is kept per device.
-- Terminals are counted on the machines available in all of Pi, not on one added to a single project.
 - With many hundreds of sessions the dashboard takes a moment to show.
 - The first 100 waiting questions are counted.
 

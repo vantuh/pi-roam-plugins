@@ -6,6 +6,7 @@
 	--tile: var(--project-color, var(--semantic-color-text-secondary));
 
 	display: inline-grid;
+	flex: none;
 	place-items: center;
 	inline-size: var(--semantic-dimension-size-icon);
 	block-size: var(--semantic-dimension-size-icon);
@@ -15,6 +16,13 @@
 	font-size: 0.625rem;
 	font-weight: 700;
 	line-height: 1;
+}
+
+/* A card's on the dashboard. */
+.tile[data-large] {
+	inline-size: 1.75rem;
+	block-size: 1.75rem;
+	font-size: 0.75rem;
 }
 
 .tile[data-quiet] {

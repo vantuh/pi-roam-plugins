@@ -46,7 +46,7 @@ Every plugin has a README with what it is for, how to use it and where its limit
 
 | Plugin | What it does |
 | --- | --- |
-| [projects](projects/) | The project you are in at the top of the sidebar, a search over all of them, a colour for each, a dashboard |
+| [projects](projects/) | The project you are in at the top of the sidebar, a search over all of them, a colour for each, a page of all with what goes on in them |
 | [attention](attention/) | Sorts sessions by who needs you and says why; off until you turn it on |
 | [unread](unread/) | Marks a new session's first answer as unread too |
 | [auto-session-name](auto-session-name/) | Names a session by what it was about |

@@ -1,5 +1,5 @@
 // The sidebar's title and its list in a browser: the project the page is in at any depth, a pick that opens the session
-// last seen there, All projects, the command, and the dashboard's cards that lead to a sidebar that fits.
+// last seen there, All projects, and the command.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -275,7 +275,7 @@ it(
 		await p.browser.escape();
 
 		await p.open(`/at/w/${things.pi}?app=${ProjectsApp}`);
-		await p.browser.settled("[data-vantuh-area-card]");
+		await p.browser.settled("[data-vantuh-place]");
 		await command();
 		await listed();
 		await p.browser.call("Input.insertText", { text: "docs" });
@@ -322,35 +322,3 @@ it("shows no title while there is no project", { skip: BROWSER_SKIP }, async () 
 	await p.browser.settled(`[data-coding-row="${loose}"]`);
 	await p.browser.wait(`document.querySelector('${TITLE}') === null`);
 });
-
-it(
-	"leads from a dashboard card to the last session there, and past an archived one",
-	{ skip: BROWSER_SKIP },
-	async () => {
-		await open();
-		await show(cart);
-		await sidebar(shop);
-		await session("Newer", docs);
-		// Being in a project without looking at a session there makes none of its sessions the last.
-		const first = await session("First", docs);
-		await show(first);
-		await sidebar(docs);
-		await show(cart);
-		await sidebar(shop);
-		await show(docs);
-		await sidebar(docs);
-		const card = `[data-vantuh-area-card="${work}"]`;
-		await p.open(`/at/w/${things.pi}?app=${ProjectsApp}`);
-		await p.browser.settled(card);
-		await p.browser.click(card);
-		await at(cart);
-		await sidebar(shop);
-
-		await things.setArchived({ workspace: cart, parent: shop, archived: true }, context);
-		await p.open(`/at/w/${things.pi}?app=${ProjectsApp}`);
-		await p.browser.settled(card);
-		await p.browser.click(card);
-		await sidebar(docs);
-		assert.doesNotMatch(await p.browser.text("body"), /Not available/);
-	},
-);

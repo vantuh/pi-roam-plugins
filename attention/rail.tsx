@@ -9,12 +9,12 @@ import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, reasonOf, useFailureWords } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, useContext, useMemo, useRef } from "react";
 import { AskingRail } from "../projects/asking.tsx";
+import { useHand } from "../projects/still.ts";
 import { useWaiting, type Waiting } from "../projects/waiting.ts";
 import type { Around } from "../projects/wrap.tsx";
 import { firstLine } from "./first-line.ts";
 import { byNeed, inPlace, type Standing, standingOf } from "./order.ts";
 import styles from "./rail.module.css";
-import { useHand } from "./still.ts";
 
 /** What a session's agent asks the person: the newest question's words. */
 type Needs = ReadonlyMap<WorkspaceId, string>;

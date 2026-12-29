@@ -109,22 +109,28 @@ function useFollowPage(): void {
 }
 
 /**
- * Goes to a project: the session the person was last on right in it, while it is still there, else the project's own
- * start; the rail follows. All shows the whole tree and leaves the page where it is.
+ * What going to a project opens: the session the person was last on right in it, while it is still there, else the
+ * project's own start. Pi itself is the place of the sessions of no project, whose visits are under All (`visited`).
  */
+export function useStartOf(): (project: WorkspaceId, visited?: string) => WorkspaceId {
+	const visits = useVisits();
+	const sessions = useLists().sessions;
+	return (project, visited = project) => {
+		const last = visits[visited]?.session as WorkspaceId | null | undefined;
+		// Its place is asked of the list; while that isn't read, the memory is most likely right.
+		return last && (sessions === undefined || sessions.get(last) === project) ? last : project;
+	};
+}
+
+/** Goes to a project (`useStartOf`); the rail follows. All shows the whole tree and leaves the page where it is. */
 export function useGoTo(): (project: WorkspaceId | typeof ALL) => void {
 	const links = useLinks();
 	const [, pick] = usePicked();
-	const visits = useVisits();
+	const startOf = useStartOf();
 	const here = usePageProject()?.at(-1)?.workspace;
-	const sessions = useLists().sessions;
 	return (project) => {
-		if (project !== ALL && project !== here) {
-			const last = visits[project]?.session as WorkspaceId | null | undefined;
-			// Its place is asked of the list; while that isn't read, the memory is most likely right.
-			const open = last && (sessions === undefined || sessions.get(last) === project) ? last : project;
-			links.open({ kind: "workspace", workspace: open }, { kind: "app", app: CodingApp });
-		}
+		if (project !== ALL && project !== here)
+			links.open({ kind: "workspace", workspace: startOf(project) }, { kind: "app", app: CodingApp });
 		// After the move: the page is on its way then, so the rail goes from the old project to the new one at once.
 		pick(project);
 	};

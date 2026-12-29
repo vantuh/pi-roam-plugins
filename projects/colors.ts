@@ -46,7 +46,7 @@ export const AllProjects = projectsPlugin.selection("all", {
 	sort: [{ by: "name", dir: "asc" }],
 });
 
-/** Every session anywhere below a workspace the person is present in, the newest first: the dashboard's area counts. */
+/** Every session anywhere below a workspace the person is present in, the newest first: the dashboard's rows. */
 export const AllSessions = projectsPlugin.selection("sessions", {
 	kinds: [SessionWorkspace],
 	depth: "below",
