@@ -15,6 +15,7 @@ nothing else to set up. Turned off, Pi's own look is back.
 | mauve | what is active: the field you write in, Send, the picked tab, a working agent |
 | blue | an answer you haven't read |
 | green | done, or an added line |
+| amber | a question that waits for you |
 | yellow | a step that changed a file |
 | pink | a thought |
 | red | failed, or a removed line |
@@ -28,6 +29,9 @@ composer meanwhile, but not while you write, and not if your device asks for les
   installed.
 - **The chat.** Everything starts at one edge and uses the full width. Your messages have a mauve stripe, a run's steps
   one quiet framed line.
+- **A question from an agent** is one thin frame with its title set into the top line: amber while it waits for you,
+  green with what was answered, grey if it was declined or expired. Its buttons are big enough for a thumb, the main one
+  filled, and you can press a choice anywhere in its row. The Inbox has the same buttons.
 - **Changes** has a denser look: coloured lines with a bar in place of plus and minus, one list of files.
 - **On a touch screen** fields are 16px, so an iPhone doesn't zoom in as you tap one.
 

@@ -35,9 +35,29 @@ it("merges on a press in the chat, and shows the team", { skip: BROWSER_SKIP }, 
 	await p.browser.settled("[data-team-question] button");
 	assert.match(await p.browser.text("[data-team-question]"), /It works now\.[\s\S]*Checks passed/);
 	await picture("question");
+	// The commands are in a fold of their own.
+	const command = `document.querySelector("[data-team-checks] pre").checkVisibility()`;
+	assert.equal(await p.browser.evaluate(command), false);
+	await p.browser.click("[data-team-checks] summary");
+	assert.equal(await p.browser.evaluate(command), true);
+	assert.equal(await p.browser.text("[data-team-checks] pre"), "test -f README.md");
 	await p.browser.click("[data-team-question] button");
 	await w.task("landed", ({ state }) => state === "landed");
 	assert.equal(git(w.repo, "log", "-1", "--format=%s"), "docs: say what the site is");
+	await answered("yes", /^✓ Merge · .+, \d+:\d\d/);
+	await picture("merged");
+
+	const next = await w.started("Say it better");
+	commit(next.worktree, "README.md", "# The site\n");
+	await w.submit(next.session, "docs: say it better");
+	await w.task("asked", ({ request }) => request !== "", "Say it better");
+	await p.open(`/at/w/${next.session}?app=${CodingApp}`);
+	await p.browser.settled("[data-team-question] button");
+	await p.browser.type("[data-team-question] textarea", "Shorter, please.");
+	await p.browser.click("[data-team-question] button:last-of-type");
+	await answered("no", /^Not yet · .+, \d+:\d\d/);
+	assert.match(await p.browser.text("[data-team-question]"), /Shorter, please\.$/);
+	await picture("not-yet");
 
 	const ops = [{ op: "add" as const, slug: "tabs", kind: "decision" as const, line: "Tabs, not spaces", body: "So." }];
 	await w.as(w.main, (ref, ctx) => ref.remember!({ ops }, ctx));
@@ -52,6 +72,14 @@ it("merges on a press in the chat, and shows the team", { skip: BROWSER_SKIP }, 
 		/Another one[\s\S]*Say what the site is[\s\S]*Tabs, not spaces/,
 	);
 });
+
+/** The answer on the card: `line` with who and when, and Pi Roam's own line about it gone. */
+async function answered(given: "yes" | "no", line: RegExp): Promise<void> {
+	await p.browser.settled(`[data-team-given="${given}"] [data-team-given-by]`);
+	assert.match(await p.browser.text("[data-team-given]"), line);
+	const twice = `document.querySelector("[data-request-settled]").checkVisibility()`;
+	assert.equal(await p.browser.evaluate(twice), false);
+}
 
 /** The chat's rows as they show: each one's words and height, but the top edge's. */
 function rows(): Promise<{ text: string; height: number }[]> {

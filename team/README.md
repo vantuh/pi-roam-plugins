@@ -61,8 +61,8 @@ Other sessions           ›
 - **Code needs a review.** Without a reviewer's verdict on the code as it is, or with something open that blocks, a task
   can't be handed in. A change of Markdown or pictures alone needs none. After three reviews in a row that found something
   blocking, the coordinator stops and asks you.
-- **Checks come before the question,** so you are asked only about what passed. **Not yet** sends your words back to the
-  coordinator.
+- **Checks come before the question,** so you are asked only about what passed. The question folds up what changed and the
+  commands that passed; once answered, it says who said what and when. **Not yet** sends your words back to the coordinator.
 - **What landed meanwhile** is merged in and checked again after your yes, without asking twice.
 - **Merge requests** are opened by `gh` (GitHub) or `glab` (anything else), signed in as you. Without them the branch is
   pushed and you open it on the site. Only the commits you were shown are pushed.

@@ -30,6 +30,10 @@ What it does for people is in `README.md`.
   `verdict` tool in the coordinator's own conversation.
 - **A question is raised as the session's worker** (`ask`), since only that gives a card in the chat and can be withdrawn. Its
   key makes a repeated raise the same request.
+- **The question's look:** the form in `questions.tsx` has to do without `../theme`, which frames the card and styles the
+  buttons by `data-team-question`, `data-team-keys` and `data-team-given`. The answer's line reads the request once more
+  (`useRequest`) for who and when, and then hides Pi Roam's own "Answered by …" (`data-request-settled`, right before the
+  form); if Pi Roam changes that, the name stands there twice.
 - **Prompts are constant texts** by role and task: a section that changes has the provider read the whole chat anew. What
   changes comes as a note.
 - **An entry kind of the plugin needs a renderer** (`entryRenderer` in `web.tsx`), also one people shouldn't see: without it the

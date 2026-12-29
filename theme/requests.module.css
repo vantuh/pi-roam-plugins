@@ -1,0 +1,230 @@
+/*
+ * The card with which an agent asks (`things/request-card.tsx`: a question, an elevation, a request of any plugin): one
+ * thin frame with the card's title set into its top line. Amber while it waits for the reader, green once answered, else
+ * grey. Pi Roam draws the card; what is read of it, and what breaks with a new version, is in `AGENTS.md`.
+ * Selectors start with `html` to outrank Pi's own, as in `theme.module.css`.
+ */
+
+html:root {
+	/* Amber says "waits for you" everywhere (`../projects/asking.module.css`). Latte's words are darker, to be read. */
+	--request-waits: light-dark(#e59a00, #fbb91a);
+	--request-waits-text: light-dark(#8a5a00, #fbb91a);
+	--request-done: light-dark(#2f7d20, #a6e3a1);
+}
+
+html [class*="_request_card_card"] {
+	--frame: var(--ctp-surface1);
+	--frame-text: var(--ctp-subtext1);
+	gap: 12px;
+	/* The label stands half above the frame. */
+	margin-block-start: 10px;
+	margin-inline: calc(-1 * var(--hang, 0px));
+	border-color: var(--frame);
+	padding: 0 16px 16px;
+
+	/* The title and the status in the frame's top line, on the page's background, so the line breaks around them. */
+	& > :first-child {
+		flex-wrap: nowrap;
+		block-size: 20px;
+		margin-block-start: -10px;
+		margin-inline: -4px;
+
+		& > * {
+			min-inline-size: 0;
+			padding-inline: 8px;
+			background: var(--ctp-base);
+			line-height: 20px;
+		}
+
+		& [class*="_request_card_icon"] {
+			display: none;
+		}
+
+		& [class*="_request_card_label"] {
+			overflow: hidden;
+			color: var(--frame-text);
+			font-size: 13px;
+			font-weight: 600;
+			line-height: 20px;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		/* The status: words while it is open, a chip after. */
+		& > :nth-child(2) {
+			--chip-fill: var(--ctp-base);
+			--chip-edge: transparent;
+			overflow: hidden;
+			/* A long title gives way first. */
+			flex-shrink: 0;
+			max-inline-size: 70%;
+			margin: 0;
+			color: var(--ctp-subtext1);
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		& > :nth-child(2),
+		& > :nth-child(2) > * {
+			font-size: 12px;
+		}
+	}
+
+	& h3 {
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.35;
+	}
+
+	& form > [class*="stack-module"] {
+		gap: 12px;
+	}
+}
+
+/* It waits for the reader: no chip yet, and an answer to press (a code block's Copy is none). */
+html
+[class*="_request_card_card"]:not(:has(> :first-child > [data-semantic])):has(
+	button[data-hierarchy]:not([data-icon-button])
+) {
+	--frame: var(--request-waits);
+	--frame-text: var(--request-waits-text);
+
+	/* Amber and the buttons say "waiting for an answer" to the eye; a screen reader still gets the words. */
+	& > :first-child > [class*="_request_card_reason"] {
+		position: absolute;
+		inline-size: 1px;
+		block-size: 1px;
+		padding: 0;
+		clip-path: inset(50%);
+	}
+}
+
+/* Answered. The team's "Not yet" is an answer too, but a no. */
+html [class*="_request_card_card"]:has(> :first-child > [data-semantic="positive"]):not(:has([data-team-given="no"])) {
+	--frame: var(--request-done);
+	--frame-text: var(--request-done);
+
+	/* "Ada answered: Yes", "Ada approved Admin at …". */
+	& :is([data-request-settled], [data-role-request-beneficiary] + p) {
+		color: var(--request-done);
+		font-weight: 600;
+
+		&::before {
+			content: "✓ " / "";
+		}
+	}
+}
+
+html [data-team-question] {
+	/* Latte's green is too light for words. */
+	--semantic-color-text-positive: var(--request-done);
+	gap: 12px;
+}
+
+html :is([class*="_request_card_card"], [data-team-question]) textarea {
+	min-block-size: 44px;
+	background: var(--ctp-crust);
+	padding: 10px 12px;
+
+	&:not([data-invalid], [aria-invalid="true"], :focus) {
+		border-color: var(--ctp-surface1);
+	}
+}
+
+/*
+ * The answers, in the card and in the full sheet alike (there the form follows a header with the request's words): Pi's
+ * row of Decline and the rest (`RequestActions`), and the team's. The main one is filled and takes the free width; the
+ * others are outlined after it, as wide as their words.
+ */
+html :is([class*="_request_card_card"], :has(> header [class*="_request_card_words"])) {
+	& [class*="stack-module_alignEnd"]:has(> [class*="stack-module_row"] > button[data-hierarchy]) {
+		align-items: stretch;
+	}
+
+	& :is([class*="stack-module_alignEnd"] > [class*="stack-module_row"], [data-team-keys]) {
+		gap: 10px;
+		/* biome-ignore lint/correctness/noUnknownProperty: Tab follows the eye, where the browser can (not in Safari). */
+		reading-flow: flex-visual;
+
+		& > button[data-hierarchy] {
+			--button-fill: transparent;
+			--button-fill-hover: var(--ctp-surface0);
+			--button-fill-active: var(--ctp-surface1);
+			flex: 0 1 auto;
+			order: 1;
+			min-inline-size: 0;
+			min-block-size: 44px;
+			box-shadow: inset 0 0 0 1px var(--ctp-surface2);
+			padding: 8px 18px;
+			color: var(--ctp-text);
+			font-weight: 600;
+			overflow-wrap: anywhere;
+			white-space: normal;
+
+			&[data-hierarchy="primary"] {
+				--button-fill: var(--ctp-mauve);
+				--button-fill-hover: color-mix(in srgb, var(--ctp-mauve) 85%, var(--ctp-text));
+				--button-fill-active: color-mix(in srgb, var(--ctp-mauve) 75%, var(--ctp-text));
+				flex-grow: 1;
+				order: 0;
+				box-shadow: none;
+				color: var(--ctp-base);
+			}
+
+			&[data-hierarchy="tertiary"] {
+				order: 2;
+			}
+
+			&:focus-visible {
+				outline: 2px solid var(--ctp-mauve);
+				outline-offset: 2px;
+			}
+
+			/* A finger's press has Pi's own movement. */
+			@media (prefers-reduced-motion: no-preference) {
+				&:not([data-touch-press]) {
+					transition: background-color 0.12s;
+				}
+			}
+		}
+	}
+}
+
+/* A question's choices: rows to press as a whole. */
+html [class*="stack-module"]:has(> label [data-coding-answer]) {
+	gap: 8px;
+}
+
+html label:has([data-coding-answer]) {
+	align-items: center;
+	gap: 8px;
+	min-block-size: 44px;
+	border: 1px solid var(--ctp-surface1);
+	padding: 8px 12px;
+	overflow-wrap: anywhere;
+
+	&:hover:not(:has([data-disabled])) {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+
+	&:has([data-checked]) {
+		border-color: var(--ctp-mauve);
+		background: color-mix(in srgb, var(--ctp-mauve) 10%, transparent);
+	}
+
+	/* Around the row, not the dot in it. */
+	&:has(:focus-visible) {
+		outline: 2px solid var(--ctp-mauve);
+		outline-offset: 2px;
+	}
+
+	& [data-coding-answer]:focus-visible::before {
+		outline: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		transition:
+			background-color 0.12s,
+			border-color 0.12s;
+	}
+}

@@ -1,6 +1,9 @@
 // The plugin's texts people see. What agents read is in `prompts.ts` and beside the tools.
 
+import { formatTime } from "@earendil-works/pi-roam/v1";
 import { teamPlugin } from "./plugin.ts";
+
+const SHORT_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
 
 export const messages = teamPlugin.messages({
 	en: {
@@ -65,6 +68,7 @@ export const messages = teamPlugin.messages({
 		notYetWhy: "What should change? (optional)",
 		files: (count: number) => (count === 1 ? "1 file" : `${count} files`),
 		moreFiles: (count: number) => `… and ${count} more`,
+		givenBy: (name: string, at: number) => `${name}, ${formatTime(at, SHORT_TIME)}`,
 		passed: "Checks passed",
 		untested: "No checks are set, so nothing was tested",
 		commitMessage: "Commit message",

@@ -83,9 +83,47 @@
 	min-block-size: 4.5rem;
 }
 
+/* One line of folds; an open one takes the row to itself. */
+.facts {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--semantic-dimension-space-gap-medium);
+}
+
+.fold {
+	min-inline-size: 0;
+}
+
+.fold[open] {
+	flex-basis: 100%;
+}
+
+.fold > .quiet {
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
 .fold summary {
+	color: var(--semantic-color-text-secondary);
 	cursor: pointer;
 	font: var(--semantic-typography-ui-secondary);
+	inline-size: fit-content;
+	list-style: none;
+	padding-block: 6px;
+}
+
+.fold summary::-webkit-details-marker {
+	display: none;
+}
+
+.fold summary::before {
+	content: "›" / "";
+	display: inline-block;
+	margin-inline-end: 6px;
+}
+
+.fold[open] summary::before {
+	transform: rotate(90deg);
 }
 
 .files li {
@@ -112,9 +150,38 @@
 	min-block-size: 2.75rem;
 }
 
+/* The yes takes the free width; long words go to a line of their own. */
 .keys {
 	display: flex;
+	flex-wrap: wrap;
 	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.keys button {
+	min-block-size: 2.75rem;
+}
+
+.keys button:first-child {
+	flex: 1 1 auto;
+}
+
+.given,
+.said {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.given[data-team-given="yes"] strong {
+	color: var(--semantic-color-text-positive);
+}
+
+.said {
+	white-space: pre-wrap;
+}
+
+/* Pi Roam's card says "Answered by …" right before the form: not twice, once the answer's own line has the name. */
+[data-request-settled]:has(+ .question [data-team-given-by]) {
+	display: none;
 }
 
 /*

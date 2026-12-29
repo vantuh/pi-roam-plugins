@@ -1,7 +1,8 @@
 # Building theme
 
-What it does for people is in `README.md`. The web facet only loads `theme.module.css` and `changes.module.css`: no
-settings, no agent tools. It maps Elanor's design tokens onto Catppuccin; colour names below are Catppuccin's.
+What it does for people is in `README.md`. The web facet only loads `theme.module.css`, `changes.module.css` and
+`requests.module.css`: no settings, no agent tools. It maps Elanor's design tokens onto Catppuccin; colour names below
+are Catppuccin's.
 
 ## Sizes
 
@@ -36,6 +37,24 @@ settings, no agent tools. It maps Elanor's design tokens onto Catppuccin; colour
 - Every segmented control is a grey frame, the picked one filled mauve.
 - Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
 - `../pwa-sign-in` keeps a copy of the composer's colours: change them together.
+
+## The card that asks (`requests.module.css`)
+
+- A 1px frame, its title (13px semibold) and status (12px) set into the top line on base. Three states: amber waits for the
+  reader, green is answered, surface1 is everything else. Amber's text and green's are darker in Latte, for 4.5:1.
+- Pi gives the state no hook, so it is read off the card. **When Pi changes one of these, this is what breaks:**
+  - the class names `request_card_card`, `_label`, `_icon`, `_reason` and `_words`: the whole look, or in the
+    sheet its buttons;
+  - the first child holds the title, then the status, and the status is a chip (`data-semantic`) only once settled:
+    the label's place, and amber against green;
+  - an answer is an Elanor `button[data-hierarchy]` that isn't `data-icon-button`: without one an open card is grey;
+  - Elanor's `stack-module_alignEnd` > `stack-module_row` around the buttons (`RequestActions`): how they look;
+  - `data-coding-answer`, `data-request-settled`, `data-role-request-beneficiary`: the choices, the line of the answer.
+- Of `../team` it reads `data-team-question`, `data-team-keys` and `data-team-given="no"`: a "Not yet" is grey, as a no. Pi drops a settled
+  card's form while it reads the request again, so for that moment it is green.
+- Pi puts Decline first. `order` shows it last; `reading-flow` lets Tab follow, but not in Safari, where Decline comes first.
+- `test/requests.test.ts` reads the frame's three colours in a browser. Run it after each update of Pi Roam
+  (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
 
 ## Changes (`changes.module.css`)
 

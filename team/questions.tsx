@@ -1,9 +1,9 @@
 // The two questions as a person reads them, the same in the chat and in the Inbox, below Pi Roam's line that asks: the
-// agent's words, what changes, and Merge or Not yet with a word on why.
+// agent's words, what changes, and Merge or Not yet with a word on why; then what was answered.
 
 import { Markdown } from "@earendil-works/elanor-markdown/react";
 import { Button, TextArea } from "@earendil-works/elanor-react";
-import { type RequestFormProps, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { type RequestFormProps, useMessages, useRequest } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
 import { messages } from "./messages.ts";
 import type { Answer, LandInput, MrInput } from "./requests.ts";
@@ -17,26 +17,40 @@ export function LandForm(form: Props<LandInput>) {
 	return (
 		<Question form={form} yes={t("merge")}>
 			<Markdown text={summary} />
-			<details className={styles.fold}>
-				<summary>
-					{t("files", count)} <span className={styles.added}>+{added}</span>{" "}
-					<span className={styles.removed}>−{removed}</span>
-				</summary>
-				<ul className={styles.files}>
-					{files.map((file) => (
-						<li key={file.path}>
-							<code>{file.path}</code> <span className={styles.added}>+{file.added}</span>{" "}
-							<span className={styles.removed}>−{file.removed}</span>
-						</li>
-					))}
-					{count > files.length ? <li>{t("moreFiles", count - files.length)}</li> : null}
-				</ul>
-				<p className={styles.quiet}>{t("commitMessage")}</p>
-				<pre className={styles.pre}>{message}</pre>
-				<p className={styles.quiet}>{t("diff")}</p>
-				<pre className={styles.pre}>{diff}</pre>
-			</details>
-			<p className={styles.quiet}>{checks.length === 0 ? t("untested") : `${t("passed")}: ${checks.join("; ")}`}</p>
+			<div className={styles.facts}>
+				<details className={styles.fold}>
+					<summary>
+						{t("files", count)} <span className={styles.added}>+{added}</span>{" "}
+						<span className={styles.removed}>−{removed}</span>
+					</summary>
+					<ul className={styles.files}>
+						{files.map((file) => (
+							<li key={file.path}>
+								<code>{file.path}</code> <span className={styles.added}>+{file.added}</span>{" "}
+								<span className={styles.removed}>−{file.removed}</span>
+							</li>
+						))}
+						{count > files.length ? <li>{t("moreFiles", count - files.length)}</li> : null}
+					</ul>
+					<p className={styles.quiet}>{t("commitMessage")}</p>
+					<pre className={styles.pre}>{message}</pre>
+					<p className={styles.quiet}>{t("diff")}</p>
+					<pre className={styles.pre}>{diff}</pre>
+				</details>
+				{checks.length === 0 ? (
+					<p className={styles.quiet}>{t("untested")}</p>
+				) : (
+					<details className={styles.fold} data-team-checks="">
+						<summary>
+							<span className={styles.added}>
+								<span aria-hidden="true">✓ </span>
+								{t("passed")}
+							</span>
+						</summary>
+						<pre className={styles.pre}>{checks.join("\n")}</pre>
+					</details>
+				)}
+			</div>
 		</Question>
 	);
 }
@@ -69,7 +83,7 @@ function Question<I>({
 	readonly children: ReactNode;
 }) {
 	const { t } = useMessages(messages);
-	const { canAnswer, pending, refreshing, draft, setDraft, answer, status, mine } = form;
+	const { canAnswer, pending, refreshing, draft, setDraft, answer, status } = form;
 	const note = draft?.note ?? "";
 	const give = (yes: boolean) => void answer({ yes, note: note.trim() });
 	return (
@@ -82,9 +96,10 @@ function Question<I>({
 						className={styles.note}
 						onChange={(event) => setDraft({ yes: false, note: event.currentTarget.value })}
 						placeholder={t("notYetWhy")}
+						rows={1}
 						value={note}
 					/>
-					<div className={styles.keys}>
+					<div className={styles.keys} data-team-keys="">
 						<Button disabled={!canAnswer || pending} hierarchy="primary" onClick={() => give(true)}>
 							{yes}
 						</Button>
@@ -93,12 +108,38 @@ function Question<I>({
 						</Button>
 					</div>
 				</>
-			) : mine ? (
-				<p className={styles.quiet}>
-					{mine.yes ? yes : t("notYet")}
-					{mine.note === "" ? "" : `: ${mine.note}`}
-				</p>
+			) : status === "resolved" ? (
+				<Given form={form} yes={yes} />
 			) : null}
 		</div>
+	);
+}
+
+/**
+ * What was answered, by whom and when. The form is given the reader's own answer alone, so the rest is read as Pi Roam's
+ * card reads it; that card's own "Answered by …" is hidden once this line has the name (`team.module.css`).
+ */
+function Given<I>({ form, yes }: { readonly form: Props<I>; readonly yes: string }) {
+	const { t } = useMessages(messages);
+	const { shown, settled } = useRequest(form.request);
+	const outcome = shown?.outcome?.kind === "resolved" ? shown.outcome : undefined;
+	const given = form.mine ?? (outcome?.result as Answer | undefined);
+	if (!given) return null;
+	return (
+		<>
+			<p className={styles.given} data-team-given={given.yes ? "yes" : "no"}>
+				<strong>
+					{given.yes ? <span aria-hidden="true">✓ </span> : null}
+					{given.yes ? yes : t("notYet")}
+				</strong>
+				{outcome && settled?.by ? (
+					<span className={styles.quiet} data-team-given-by="">
+						{" · "}
+						{t("givenBy", settled.by.name, outcome.at)}
+					</span>
+				) : null}
+			</p>
+			{given.note === "" ? null : <p className={styles.said}>{given.note}</p>}
+		</>
 	);
 }
