@@ -16,7 +16,8 @@ What it does for people is in `README.md`.
 | `note.ts`, `compact.ts` | `<now>` and changes of the memory before a run's first input; Main's own compaction |
 | `screen.tsx`, `questions.tsx` | The Team page and the two questions |
 | `rail.tsx`, `tree.ts` | The tree in the sidebar: which row stands where, the groups that fold |
-| `mains.tsx` | Names each Main for the projects dashboard, by `../projects/mains.ts` |
+| `mains.tsx` | Names each Main for the projects dashboard, by `../projects/mains.ts`, and for the board's button, by `../kanban/takers.web.ts` |
+| `cards.ts` | Takes the cards of the project's own board for Main (`../kanban/takers.ts`), and what Main is told of one |
 | `members.tsx` | Its rows: Main's and the coordinators' icon, arrow and marks; the subagents and how one opens |
 
 ## Rules
@@ -37,6 +38,10 @@ What it does for people is in `README.md`.
   form); if Pi Roam changes that, the name stands there twice.
 - **The memory's list carries lines, never texts:** every agent and page holds it. The page reads a text when it is unfolded
   or copied, and again when its line's `updated` changes.
+- **A card is given as the person who presses:** `use.open` and their Send in Main's session decide, else the board makes
+  a session as without a team. The button knows of `use` alone, so somebody kept out of Main's session reads "Give to
+  Main" all the same: the page can't tell that from an archived Main. What Main has to know of cards stands in the message, not in its prompt. Moving the card is
+  Main's; neither the lander nor a coordinator's state does it.
 - **Prompts are constant texts** by role and task: a section that changes has the provider read the whole chat anew. What
   changes comes as a note.
 - **An entry kind of the plugin needs a renderer** (`entryRenderer` in `web.tsx`), also one people shouldn't see: without it the
@@ -68,7 +73,8 @@ What it does for people is in `README.md`.
 
 ## Tests
 
-`test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/agents.test.ts` has scripted models go the whole way through the
-real tools and prompts; `test/page.test.ts` presses Merge, reads Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and
-beside projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
+`test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/agents.test.ts` has scripted models go
+the whole way through the real tools and prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too;
+`test/page.test.ts` presses Merge, reads Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar
+with this plugin alone and beside projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
 `TEAM_WORKTREES` puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of both.

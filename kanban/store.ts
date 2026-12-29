@@ -60,8 +60,16 @@ export const KanbanStore = kanbanPlugin.local("store", {
 		remove: method(obj({ board: BoardId, task: TaskId }), nul()),
 		/** One task of a board; `null`: none. */
 		one: method(obj({ board: BoardId, task: TaskId }), union([Task, nul()])),
-		/** Links a task to the session working on it and moves it to In progress. */
-		link: method(obj({ board: BoardId, task: TaskId, session: str({ min: 1, max: 64 }) }), nul()),
+		/**
+		 * Links a task to the session working on it and moves it to In progress; with `movedAt` only if it wasn't moved
+		 * since then.
+		 */
+		link: method(
+			obj({ board: BoardId, task: TaskId, session: str({ min: 1, max: 64 }), movedAt: opt(int()) }),
+			nul(),
+		),
+		/** Takes the link to a session that is gone from every task. Safe to repeat. */
+		unlink: method(obj({ session: str({ min: 1, max: 64 }) }), nul()),
 		attachments: queries(Attachment, { ofBoard: obj({ board: BoardId }) }),
 		attach: method(
 			obj({
@@ -286,15 +294,21 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 					const row = await tx.get(tasks, { board, task });
 					return row === undefined ? null : taskOf(row);
 				}, ctx),
-			link: ({ board, task, session }, ctx) =>
+			link: ({ board, task, session, movedAt }, ctx) =>
 				self.tx(async (tx) => {
 					const row = await tx.get(tasks, { board, task });
 					if (row === undefined) throw gone(task);
+					const moves = row.column !== "doing" && (movedAt === undefined || movedAt === row.movedAt);
 					tx.update(
 						tasks,
 						{ board, task },
-						{ session, ...(row.column === "doing" ? {} : { column: "doing", movedAt: Date.now() }) },
+						{ session, ...(moves ? { column: "doing", movedAt: Date.now() } : {}) },
 					);
+					return null;
+				}, ctx),
+			unlink: ({ session }, ctx) =>
+				self.tx(async (tx) => {
+					tx.updateWhere(tasks, (row) => eq(row.session, session), { session: "" });
 					return null;
 				}, ctx),
 			attachments: self.queries(

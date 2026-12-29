@@ -31,7 +31,7 @@ import { repositoryOf } from "../../projects/test/repository.ts";
 import { type SettingsChange, type TeamId, TeamKind } from "../contract.ts";
 import { type TaskRow, TeamStore } from "../store.ts";
 
-const repository = await repositoryOf(["team"], ["projects", "panes-as-tabs"]);
+const repository = await repositoryOf(["team"], ["kanban", "projects", "panes-as-tabs"]);
 after(() => repository.remove());
 
 export const PLUGINS = [repository.root, TEST_MODEL_PROVIDER];

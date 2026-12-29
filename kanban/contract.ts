@@ -141,8 +141,9 @@ export const BoardKind = kanbanPlugin.thing("board", {
 		detach: method(obj({ attachment: AttachmentId }), nul()),
 		/**
 		 * Takes a task into work, as the person calling: a new session where the board lives, named as the task, its first
-		 * message from them naming the task; the task moves to In progress, linked to the session. A task linked already
-		 * answers its session, making none.
+		 * message from them naming the task; the task moves to In progress, linked to the session. Where another plugin has
+		 * somebody who takes the cards (`takers.ts`), theirs gets the message and the link, and none is made. A task linked
+		 * already answers its session, unless it is theirs and the task is back in To do: then they are told again.
 		 */
 		takeIntoWork: method(obj({ task: TaskId }), obj({ session: SessionId })),
 	},

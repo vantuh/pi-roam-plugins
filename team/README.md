@@ -19,6 +19,10 @@ give a team.
    ask Main to work both out.
 3. Tell Main what you want done. "Remember: …" keeps a rule for good.
 
+With a [board](../kanban/) in the same project, **Give to Main** in a task does the same: Main reads the task, hands it on
+and moves it to Review once it has landed or its result is there. Several can be with it at once; while it works, the next
+one waits its turn.
+
 ## In the sidebar
 
 A project with a team is a tree: who stands under whom works for them.

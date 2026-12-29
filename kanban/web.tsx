@@ -8,7 +8,7 @@
 
 import { Markdown, type MarkdownTasks } from "@earendil-works/elanor-markdown/react";
 import { Button, Card, CopyButton, IconButton, Input, TextArea } from "@earendil-works/elanor-react";
-import { type Context, defineFacet, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { type Context, defineFacet, ThingPlace, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
 	AddIcon,
@@ -27,9 +27,11 @@ import {
 	type ThingViewProps,
 	thingPage,
 	useAction,
+	useHeld,
 	useLinks,
 	useMessages,
 	useNarrowViewport,
+	usePageSlot,
 	usePublicHref,
 	ViewAgendaIcon,
 } from "@earendil-works/pi-roam/v1/web";
@@ -43,6 +45,7 @@ import { type Attachment, BoardKind, BoardView, COLUMNS, type Column, type Task 
 import { insertAtCaret } from "./insert.ts";
 import { messages } from "./messages.ts";
 import { ColumnTabs, MoveSheet } from "./phone.tsx";
+import { type TakerShown, TakerSlot } from "./takers.web.ts";
 import { TaskRoute } from "./task-route.ts";
 import { TaskSheet } from "./task-sheet.tsx";
 import { attachFile, type Reads, shrunk } from "./transfer.ts";
@@ -70,6 +73,7 @@ export default defineFacet((_host, self) => {
 });
 
 const BOARD_READ = ["tasks", "attachments"] as const;
+const PLACE_READ = ["workspace"] as const;
 
 /** What a picked card shows over the board: a task by id, or a new one being written. */
 type Picked = { readonly kind: "task"; readonly task: string } | { readonly kind: "new" } | undefined;
@@ -103,6 +107,9 @@ function BoardScreen({
 	const write = held.can.write;
 	const dispatch = held.can.dispatch;
 	const attachments = held.data.attachments.rows;
+	// Who takes the cards is asked of where the board lives, not of where it is opened.
+	const place = useHeld(ThingPlace, { thing }, PLACE_READ);
+	const [taker] = usePageSlot(TakerSlot, place.kind === "ready" ? place.held.data.workspace : "");
 	const action = useAction(held);
 	// The uploads are the board's: one goes on when its task's details close.
 	const uploads = useAction(held);
@@ -183,6 +190,7 @@ function BoardScreen({
 				onLeave={(title) => {
 					if (write !== undefined) void action.overlap((ctx) => write.update({ task: shown.task, title }, ctx));
 				}}
+				taker={taker}
 				task={shown}
 				target={{ kind: "thing", workspace, thing }}
 				write={write}
@@ -282,8 +290,10 @@ function BoardScreen({
 													<span className={styles.preview}>{firstLine(task.description)}</span>
 												)}
 												<FileCount count={attachments.filter((file) => file.task === task.task).length} />
-												{task.session === "" ? null : (
-													<span className={styles.linked}>{t("inSession")}</span>
+												{isFree(task, taker) ? null : (
+													<span className={styles.linked}>
+														{isWith(task, taker) ? t("withTaker", taker.name) : t("inSession")}
+													</span>
 												)}
 												{drafts[task.task] === undefined ? null : (
 													<span className={styles.unsaved}>{t("unsaved")}</span>
@@ -339,6 +349,16 @@ function countsOf(tasks: readonly Task[]): Record<Column, number> {
 function firstLine(markdown: string): string {
 	const line = markdown.split("\n").find((text) => text.trim() !== "") ?? "";
 	return line.replace(/^[#>*\-\s]+/, "").trim();
+}
+
+/** Whether `task` is with the one who takes the cards here. */
+function isWith(task: Task, taker: TakerShown | null): taker is TakerShown {
+	return task.session !== "" && task.session === taker?.session;
+}
+
+/** Whether `task` can be taken into work: nobody has it, or it came back to To do from the one who takes the cards. */
+function isFree(task: Task, taker: TakerShown | null): boolean {
+	return task.session === "" || (task.column === "todo" && isWith(task, taker));
 }
 
 /** Whether a key press saves what is written: Enter with Command or Ctrl. */
@@ -507,6 +527,7 @@ function TaskDetails({
 	target,
 	write,
 	dispatch,
+	taker,
 	draft,
 	onDraft,
 	onLeave,
@@ -520,6 +541,8 @@ function TaskDetails({
 	readonly target: Target;
 	readonly write: Write | undefined;
 	readonly dispatch: Dispatch | undefined;
+	/** Who takes the cards here in place of a session of their own; `null`: nobody. */
+	readonly taker: TakerShown | null;
 	/** The description changed and not saved; `undefined`: as the task has it. */
 	readonly draft: Draft | undefined;
 	readonly onDraft: (next: (now: Draft | undefined) => Draft | undefined) => void;
@@ -544,6 +567,11 @@ function TaskDetails({
 		);
 	};
 	const openSession = (session: string) => links.open({ kind: "workspace", workspace: session as WorkspaceId });
+	// Asked for once more, the taker's session comes back from the archive.
+	const openTaker = async (by: Dispatch) => {
+		const taken = await action.run((ctx) => by.takeIntoWork({ task: task.task }, ctx));
+		if (taken.kind === "done") openSession(taken.value.session);
+	};
 	const [title, setTitle] = useState(task.title);
 	const descriptionField = useRef<HTMLTextAreaElement>(null);
 	const [editing, setEditing] = useState(false);
@@ -624,13 +652,16 @@ function TaskDetails({
 						/>
 					</RowList>
 					<div className={styles.actions}>
-						{task.session !== "" ? (
+						{!isFree(task, taker) ? (
 							<Button
 								hierarchy="secondary"
 								iconStart={<OpenInNewIcon />}
-								onClick={() => openSession(task.session)}
+								onClick={() => {
+									if (isWith(task, taker) && dispatch !== undefined) void openTaker(dispatch);
+									else openSession(task.session);
+								}}
 							>
-								{t("openSession")}
+								{isWith(task, taker) ? t("openTaker", taker.name) : t("openSession")}
 							</Button>
 						) : dispatch === undefined ? null : (
 							<Button
@@ -638,7 +669,7 @@ function TaskDetails({
 								onClick={() => void action.run((ctx) => dispatch.takeIntoWork({ task: task.task }, ctx))}
 								pending={action.pending}
 							>
-								{t("takeIntoWork")}
+								{taker === null ? t("takeIntoWork") : t("giveTo", taker.name)}
 							</Button>
 						)}
 						<span className={styles.spacer} />

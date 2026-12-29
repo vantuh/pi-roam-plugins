@@ -136,16 +136,17 @@ function boardsSection(
 	return {
 		key: "kanban",
 		render: () => {
-			// The tasks taken into work in this session (its first message named them): what it is for.
+			// The tasks this session works on: the one it was started for, or those handed to a lasting one.
 			const mine = things.flatMap(({ thing }) =>
 				(latest.get(thing)?.rows ?? [])
-					.filter((task) => session !== undefined && task.session === session)
+					.filter(
+						({ session: at, column }) =>
+							session !== undefined && at === session && (column === "doing" || column === "review"),
+					)
 					.map(({ task, title, column }) => `- ${oneLine(title)} (board ${thing}, task ${task}; ${column})`),
 			);
 			const working =
-				mine.length === 0
-					? []
-					: ["This session was started to work on (move it to `review` when finished):", ...mine];
+				mine.length === 0 ? [] : ["With this session now (each goes to `review` when it is finished):", ...mine];
 			const blocks = things.map(({ thing, ref }) => {
 				const tasks = latest.get(thing)?.rows;
 				const head = `Board ${oneLine(ref.name.value)} (board ${thing})`;

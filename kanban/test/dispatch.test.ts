@@ -1,6 +1,6 @@
 // "Take into work" on a real server with a faux model: a session made where the board lives, the task linked to it and
 // in progress, its first message placed and answered; one session however often it is pressed; people only. Its agent
-// reads the task's attachments as files of its machine.
+// reads the task's attachments as files of its machine. Where another plugin has a taker, that one is told once.
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -18,11 +18,12 @@ import {
 	until,
 	Workspace,
 	type WorkspaceId,
+	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import type { ModelId } from "@earendil-works/pi-roam/v1/providers";
-import { makeThing, makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
-import { SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { makeThing, makeWorkspace, ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
+import { AgentConversation, ROOT_MAIN, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	callAnswer,
 	owner,
@@ -33,6 +34,9 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { type BoardId, BoardKind } from "../contract.ts";
+import { takeIntoWork } from "../dispatch.ts";
+import { KanbanStore } from "../store.ts";
+import type { CardTaker } from "../takers.ts";
 import { attachFile } from "../transfer.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -140,4 +144,42 @@ it("gives the task's agent its attachments as files", async () => {
 	const [path, ...text] = (await readFile(join(t.home, "seen.txt"), "utf8")).split("\n");
 	assert.match(path!, new RegExp(`/${session}/[0-9a-f]{8}-лог входу\\.txt$`));
 	assert.match(text.join("\n"), /500 on submit/);
+});
+
+it("tells a taker once, whatever fails, and leaves the card where it is until they are told", async () => {
+	const { task, session } = await asMe(async (ref, ctx) => {
+		const { task: other } = await ref.add!({ title: "Another" }, ctx);
+		return { ...(await ref.add!({ title: "Fix login" }, ctx)), ...(await ref.takeIntoWork!({ task: other }, ctx)) };
+	});
+	await firstAnswer(session);
+	const runtime = await t.host.registry(ServerRuntime, context);
+	const press = (to: SessionId, linked = true) =>
+		t.host.root(
+			async (ctx) => {
+				const store = await ctx.get(KanbanStore, {});
+				const link: typeof store.link = async (args, ctx) => {
+					if (!linked) throw new Error("no link");
+					return store.link(args, ctx);
+				};
+				const taker: CardTaker = async ({ title }) => ({ session: to, text: `Take ${title}.` });
+				const parts = { runtime, takers: { value: [taker] }, store: { one: store.one, link } as typeof store };
+				return takeIntoWork(parts, board, task, ctx);
+			},
+			context,
+			{ principal: me },
+		);
+	const now = () =>
+		t.host.root(async (ctx) => (await (await ctx.get(KanbanStore, {})).one({ board, task }, ctx))!, context);
+
+	await assert.rejects(press("0190a0a0-0000-7000-8000-000000000000" as SessionId));
+	assert.equal((await now()).column, "todo");
+	await assert.rejects(press(session, false), /no link/);
+	assert.equal((await now()).column, "todo");
+	assert.deepEqual(await press(session), { session });
+	assert.deepEqual([(await now()).column, (await now()).session], ["doing", session]);
+	const told = await t.host.root(async (ctx) => {
+		const feed = withTicks(await ctx.get(AgentConversation, { session, conversation: ROOT_MAIN }), "read")!;
+		return JSON.stringify((await feed.entries({ limit: 100, order: "ascending" }, ctx)).items);
+	}, context);
+	assert.equal(told.split("Take Fix login.").length, 2, "said once");
 });

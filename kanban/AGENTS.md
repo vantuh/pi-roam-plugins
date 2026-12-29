@@ -11,6 +11,14 @@ What it does for people is in `README.md`.
   attachments and the session working on it. They are in Pi's store, not in git.
 - **Take into work** (`dispatch.ts`) makes the session where the board lives as the person who pressed it, links the
   task to it, moves it to `doing` and sends the first message in their name. Pressing twice makes no second one.
+- **Who takes the cards instead** is another plugin's to say, by a declaration of its own copy of two small files, so
+  nothing here imports from it (`../team` names its Main): `takers.ts`, a registry on the server, answers for the person
+  who pressed with a session and what it is told; `takers.web.ts`, a page slot by the board's place, gives the button its
+  name. The server alone decides: the slot only says what it will do. Nothing is stored: a task is with the taker while
+  its session is the taker's, and is free for them again in `todo`.
+- **A taker is told first, then the task is linked,** under an id made of the task's `movedAt`: pressing again after a
+  failure sends nothing twice, and `link` leaves the column alone when the taker moved the task already.
+- **A deleted session** (`SessionRemoved`) leaves its tasks unlinked. An archived one keeps them.
 - **Descriptions are versioned:** a person's save names the version it started from and is refused when it changed
   meanwhile. Agents edit with exact replacements, which need no version.
 - **What is being written** is in `BoardScreen`'s state (`web.tsx`), so it goes when the board unmounts.
@@ -33,7 +41,8 @@ What it does for people is in `README.md`.
 - The kind's harness part withholds its tools (`kindTools: "withheld"`) and gives no prompt section while the session's
   agents hold no board: a project without one costs the agent nothing.
 - **Prompt section** `kanban`: each board held (name and id), its open tasks (not Done; at most 30, then a count), one
-  line each with id and column, and how many are done. A session started from a task is told so first.
+  line each with id and column, and how many are done. First the tasks linked to this very session, in `doing` or
+  `review`: one, or many where it is a taker's.
 - **Tools** (`vantuh__kanban__board`, behind code mode): `list({ board })`, `read({ board, task })`,
   `attachment({ board, attachment })`, `add({ board, title, column?, description? })`,
   `update({ board, task, title?, column? })`, `edit({ board, task, edits })`, `write({ board, task, markdown, version })`,
@@ -47,10 +56,11 @@ What it does for people is in `README.md`.
 
 Read (Viewer) sees tasks and attachments. Write (Participant) adds, moves, describes and deletes them: a session's
 agents reach their project's board at Participant through their session. Take into work needs Participant and Make where
-the board lives, and is refused to agents at any role. Making a board needs Editor where it is made.
+the board lives (with a taker, what that one asks for), and is refused to agents at any role. Making a board needs Editor
+where it is made.
 
 ## Tests
 
 The server, dispatch and harness tests run a real test server, the last two with a faux model; `test/harness.test.ts`
-covers the agents' tools and prompt section. The mic is `../dictation`'s
-component token (`contract.web.ts`), so this plugin builds only within the repository.
+covers the agents' tools and prompt section. A board beside a team is tested in `../team/test/cards.test.ts`. The mic is
+`../dictation`'s component token (`contract.web.ts`), so this plugin builds only within the repository.

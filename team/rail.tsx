@@ -60,10 +60,14 @@ type Place =
 /** Each of these rows by its path, which the rail hands on to the level below the row. */
 const places = new WeakMap<readonly WorkspaceId[], Place>();
 
-/** Whose sessions are a team's own, by the team's project. */
+/** Whose sessions are a team's own, by the team's project, and whether the person may open its Main. */
 type Teams = ReadonlyMap<
 	WorkspaceId,
-	{ readonly main: string | null; readonly tasks: readonly Pick<Task, "session" | "state">[] }
+	{
+		readonly main: string | null;
+		readonly tasks: readonly Pick<Task, "session" | "state">[];
+		readonly use: boolean;
+	}
 >;
 
 /** Tells the rail that a row of this file's can't be drawn. */
@@ -109,7 +113,7 @@ export function useTeams(): Teams {
 			const hold = holds[at];
 			if (hold?.kind !== "ready") continue;
 			const { main, tasks } = hold.held.data;
-			teams.set(workspace, { main, tasks: tasks.rows });
+			teams.set(workspace, { main, tasks: tasks.rows, use: hold.held.can.use !== undefined });
 		}
 		return teams;
 	}, [asked, holds]);

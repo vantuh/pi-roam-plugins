@@ -4,12 +4,10 @@
 import { type PersonId, reportError, type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, processLock, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import type { TeamId } from "./contract.ts";
+import { MAIN_NAME, type TeamId } from "./contract.ts";
 import { teamPlugin } from "./plugin.ts";
 import { type Root, rename, sessionNamed, setArchived } from "./sessions.ts";
 import { NO_SESSION, TeamStore } from "./store.ts";
-
-const NAME = "Main";
 
 /** The session of `team`'s Main, made for `person` where there is none. */
 export async function ensureMain(team: TeamId, person: PersonId, root: Root): Promise<SessionId> {
@@ -39,7 +37,7 @@ export async function ensureMain(team: TeamId, person: PersonId, root: Root): Pr
 			).workspace;
 		const main = sessionOf(made);
 		await store.setMain({ team, main }, root);
-		await rename(main, NAME, root);
+		await rename(main, MAIN_NAME, root);
 		return main;
 	} finally {
 		await lock.release();

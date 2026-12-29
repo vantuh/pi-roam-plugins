@@ -11,6 +11,10 @@ stands: To do, In progress, Review, Done. No second list for the machine and no 
 2. **Write a task**: a title, a Markdown description, files. Paste a picture or drop a file anywhere over the task.
 3. **Take into work** in a task's details starts a session on it. The agent reads the task, works and moves it to
    Review. **Open session** takes you there.
+
+   **In a project with a [team](../team/)** the button says **Give to Main**: the project's Main gets the task as your
+   message and hands it on, and no session is made. **Open Main** takes you there. A task moved back to To do can be
+   given to it again.
 4. **You decide when it is done.** Agents are told to stop at Review and leave Done to a person.
 
 Agents of the project's other sessions see the open tasks as well, so "take the login task" is enough. They can add,
@@ -30,7 +34,7 @@ Also good to know:
   not a reload or going to another page.
 - **Pi's backup doesn't have the attachments.** The tasks are in it, the files are not. Copy
   `vantuh.kanban/attachments` in Pi's data directory too.
-- A task keeps its session: once that is archived or deleted, the task can't be taken into work again.
+- A task keeps its session, also an archived one: it can't be taken into work again until that session is deleted.
 - The columns are fixed, and cards stay in the order they were made.
 - A file is at most 25 MB. Large pictures are shrunk to 2000 px where that makes them smaller. Closing the page in the
   middle of an upload leaves the file unfinished.

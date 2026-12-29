@@ -25,6 +25,9 @@ import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { messages } from "./messages.ts";
 import { teamPlugin } from "./plugin.ts";
 
+/** What Main's session is called. */
+export const MAIN_NAME = "Main";
+
 export type TaskId = Brand<string, "vantuh.team.task">;
 export const TaskId = str<TaskId>();
 

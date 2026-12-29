@@ -36,7 +36,7 @@ import { ProjectsApp } from "../plugin.ts";
 import { repositoryOf } from "./repository.ts";
 
 /** `team` imports from it, and without it doesn't start. */
-const BESIDE = ["panes-as-tabs"];
+const BESIDE = ["kanban", "panes-as-tabs"];
 
 const repositories = new Map<string, Awaited<ReturnType<typeof repositoryOf>>>();
 after(async () => {
@@ -240,7 +240,7 @@ const leads = (name: string, session: string) =>
 it("opens a project's Main where it has a team", { skip: BROWSER_SKIP, timeout: 90_000 }, async () => {
 	// As an owner has it, to be switched off: a plugin under test can't be.
 	await open();
-	const repository = await repositoryOf(["team"], ["projects", "panes-as-tabs"]);
+	const repository = await repositoryOf(["team"], ["kanban", "projects", "panes-as-tabs"]);
 	repositories.set("team alone", repository);
 	await cp(repository.root, join(p.server.userRoot, "team"), { recursive: true });
 	await p.server.apply(context);

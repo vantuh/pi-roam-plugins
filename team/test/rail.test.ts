@@ -79,7 +79,7 @@ const LONG = "Teach the lander to wait for a branch";
 /** A project with a team: Main and three tasks, one of them landed, each with subagents; other sessions, a project below. */
 async function open(plugins: readonly string[], look: Look = {}, as?: "guest"): Promise<void> {
 	const key = plugins.join();
-	const beside = ["projects", "panes-as-tabs"].filter((name) => !plugins.includes(name));
+	const beside = ["kanban", "projects", "panes-as-tabs"].filter((name) => !plugins.includes(name));
 	const repository = repositories.get(key) ?? (await repositoryOf(plugins, beside));
 	repositories.set(key, repository);
 	p = await openPage(

@@ -26,6 +26,7 @@ import {
 } from "@earendil-works/pi-roam/v1/server";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
+import { CardTakers } from "../kanban/takers.ts";
 import {
 	asMain,
 	type Call,
@@ -39,6 +40,7 @@ import {
 	verdict,
 	waitFor,
 } from "./calls.ts";
+import { giveToMain } from "./cards.ts";
 import { close } from "./close.ts";
 import { AllTeams, DEFAULTS, type Mine, TeamKind } from "./contract.ts";
 import { serveEngine } from "./engine.ts";
@@ -70,6 +72,7 @@ export default defineFacet((host, self) => {
 	serveEngine(host);
 	serveRequestTypes(self, [LandRequest, MrRequest]);
 	serveSelections(host, [AllTeams]);
+	self.contribute(CardTakers, giveToMain);
 	contribute(host, teamPlugin.id("forget"), (self) => {
 		const store = self.get(TeamStore, {});
 		self.contribute(SessionRemoved, async (session, ctx) => void (await store.sessionGone({ session }, ctx)));
