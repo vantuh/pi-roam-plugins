@@ -22,6 +22,7 @@ import { useLists } from "./lists.ts";
 import { messages } from "./messages.ts";
 import { projectsPlugin } from "./plugin.ts";
 import { ProjectCounts, Tile } from "./project-row.tsx";
+import rowEnd from "./row-end.module.css";
 import { found, type Listed, listOf, projectPath, type Visits, waitingElsewhere } from "./search.ts";
 import styles from "./switcher.module.css";
 
@@ -105,7 +106,7 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 			value={chosen}
 		>
 			<SearchableDropdown.Trigger
-				className={styles.title}
+				className={`${rowEnd.row} ${styles.title}`}
 				data-vantuh-project={chosen.workspace}
 				ref={trigger}
 				title={name}
@@ -114,7 +115,7 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 				<span className={styles.lead}>{all ? <AppsIcon /> : <Tile name={name} workspace={root} />}</span>
 				<span className={styles.name}>{name}</span>
 				{elsewhere > 0 ? <WaitingNumber count={elsewhere} words={t("waitingElsewhere", elsewhere)} /> : null}
-				<SearchableDropdown.Icon />
+				<SearchableDropdown.Icon className={rowEnd.arrow} />
 			</SearchableDropdown.Trigger>
 			<SearchableDropdown.Portal>
 				<SearchableDropdown.Positioner>

@@ -20,6 +20,7 @@ import type { HeldLevel, LevelAnswer, LevelSource, RailModel, RailRow } from "@e
 import { markOf, SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { WaitingNumber } from "../projects/asking.tsx";
+import rowEnd from "../projects/row-end.module.css";
 import { useWhole } from "../projects/whole.ts";
 import { type Around, Guard } from "../projects/wrap.tsx";
 import { AllTeams, type Task, TeamKind } from "./contract.ts";
@@ -256,14 +257,14 @@ function PlaceRow({
 function FoldRow({ group, name }: { readonly group: Fold; readonly name: string }) {
 	const [open, setOpen] = usePageSlot(Folds[group.fold], group.project);
 	const chevron = (
-		<span aria-hidden className={`${styles.icon} ${styles.chevron}`}>
+		<span aria-hidden className={`${styles.icon} ${styles.chevron} ${group.fold === "others" ? rowEnd.arrow : ""}`}>
 			<KeyboardArrowDownIcon />
 		</span>
 	);
 	return (
 		<Button
 			aria-expanded={open}
-			className={`${styles.fold} ${group.fold === "finished" ? styles.finished : ""}`}
+			className={`${rowEnd.row} ${styles.fold} ${group.fold === "finished" ? styles.finished : ""}`}
 			data-vantuh-sessions={group.fold}
 			hierarchy="tertiary"
 			onClick={() => setOpen(!open)}
@@ -293,11 +294,12 @@ function HiddenMark({ group }: { readonly group: Fold }) {
 		...hidden.map(({ presence }) => (presence.kind === "present" ? markOf(presence) : "idle")),
 		failed ? "failed" : "idle",
 	]);
+	if (status === "idle" && asks === 0) return null;
 	return (
-		<>
+		<span className={rowEnd.signs}>
 			{status === "idle" || (asks > 0 && status !== "failed") ? null : <SessionMark status={status} />}
 			{asks > 0 ? <WaitingNumber count={asks} /> : null}
-		</>
+		</span>
 	);
 }
 

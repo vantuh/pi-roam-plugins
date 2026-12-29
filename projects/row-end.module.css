@@ -1,0 +1,38 @@
+/* The end of the sidebar's rows that these plugins draw, in the columns of the coding rail's own (rail.module.css there):
+ * a sign is centred in a box as wide as an icon, the last box ending where the rail's times do. On a phone each of its rows
+ * has a menu button after them, 48 px wide, on whose centre an arrow at a row's end stands. */
+
+/* Doubled: it outranks Elanor's button and trigger. */
+.row.row {
+	position: relative;
+	padding-inline-end: var(--rail-row-end, 0px);
+}
+
+.signs {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+/* As wide also around a wider number, which sticks out on both sides alike. */
+.sign,
+.signs [data-session-mark] {
+	display: inline-flex;
+	flex: none;
+	justify-content: center;
+	inline-size: var(--semantic-dimension-size-icon);
+	/* Elanor's trigger cuts off what stands out of its children. */
+	overflow: visible;
+}
+
+@media (width < 48rem) {
+	.row.row {
+		padding-inline-end: calc(var(--semantic-dimension-size-x-large) + var(--semantic-dimension-space-gap-x-small));
+	}
+
+	.row > .arrow {
+		position: absolute;
+		inset-inline-end: calc((var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-icon)) / 2);
+	}
+}

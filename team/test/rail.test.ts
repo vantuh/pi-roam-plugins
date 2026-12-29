@@ -9,6 +9,7 @@ import {
 	BACKGROUND_CONTEXT as context,
 	type EpochMs,
 	idOf,
+	MyMarks,
 	type SessionId,
 	SessionRequestWrites,
 	sessionOf,
@@ -17,7 +18,7 @@ import {
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { setRowFacts, Things } from "@earendil-works/pi-roam/v1/server";
-import { AgentKind, ROOT_MAIN, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentKind, ReadAt, ROOT_MAIN, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	BROWSER_SKIP,
 	callAnswer,
@@ -193,12 +194,27 @@ async function over(title: string, state: "landed" | "closed"): Promise<void> {
 }
 
 /** Shows a session's row as its plugin would. */
-async function facts(name: string, attention: Attention, touchedAt = Date.now()): Promise<void> {
+async function facts(name: string, attention: Attention, touchedAt = Date.now(), answeredAt = 0): Promise<void> {
 	const things = await p.server.host.get(Things, {}, context);
 	const run = attention === "working" ? "busy" : "idle";
-	const summary = { run, busy: 0, answeredAt: 0 as EpochMs, main: "1" as ConversationKey } as const;
+	const summary = {
+		run,
+		busy: run === "busy" ? 1 : 0,
+		answeredAt: answeredAt as EpochMs,
+		main: "1" as ConversationKey,
+	} as const;
 	const row = sessions.get(name)!;
 	await setRowFacts(things, SessionWorkspace, { row, touchedAt: touchedAt as EpochMs, attention, summary }, context);
+}
+
+/** Marks a session's row for the person of the page. */
+async function marks(name: string, mark: string, value: number | boolean): Promise<void> {
+	const row = sessions.get(name)!;
+	await w.server.host.root(
+		async (ctx) => (await ctx.get(MyMarks, {})).set({ workspace: row, row, mark, value }, ctx),
+		context,
+		{ principal: p.as },
+	);
 }
 
 const show = (name: string) => p.open(`/at/w/${sessions.get(name)}?app=${CodingApp}`);
@@ -409,6 +425,84 @@ for (const plugins of BESIDE)
 		await p.browser.click(OTHERS);
 		await ambers("Main", "Old fix", "Old chat");
 	});
+
+type Ends = Readonly<Record<"signs" | "times" | "arrows", Record<string, number>>>;
+
+/**
+ * How each row of the sidebar ends, by its name: the middle of its last sign, or the end of its time; and the middle of
+ * the arrows at a row's end.
+ */
+const ENDS = `(() => {
+	const rail = document.querySelector("[data-coding-rail]");
+	const found = { signs: {}, times: {}, arrows: {} };
+	const shown = (within, selector) => [...within.querySelectorAll(selector)].filter((each) => each.checkVisibility());
+	const middle = (each) => (each.getBoundingClientRect().left + each.getBoundingClientRect().right) / 2;
+	for (const row of shown(rail, "[data-coding-row], [data-vantuh-sessions], [data-vantuh-helper], [data-vantuh-project]")) {
+		const line = row.matches("[data-coding-row]") ? row.parentElement : row;
+		const name = row.querySelector("[data-coding-row-name], [class*=_name]").textContent;
+		const sign = shown(line, '[data-session-mark], [title*="waiting for you"], [data-vantuh-project-counts] > [title]').at(-1);
+		const time = shown(line, "[data-coding-session-time], [data-vantuh-helper] > [class*=_time]").at(-1);
+		if (sign !== undefined) found.signs[name] = middle(sign);
+		else if (time !== undefined) found.times[name] = time.getBoundingClientRect().right;
+		if (row.matches("[data-vantuh-project], [data-vantuh-sessions=others]"))
+			found.arrows[name] = middle(shown(line, "svg").at(-1));
+	}
+	found.arrows.menu = middle(rail.querySelector("li [data-coding-more]"));
+	return found;
+})()`;
+
+for (const [name, viewport] of [
+	["desktop", DESKTOP],
+	["phone", PHONE],
+] as const)
+	for (const theme of [[], ["theme"]])
+		it(`ends all rows in one column: ${[name, ...theme].join(", ")}`, LIMITED, async () => {
+			await open(["team", "projects", ...theme], { viewport });
+			const places: WorkspaceId[] = [];
+			const things = await thingsStore(p.server.host, context);
+			const by = { kind: "person", person: w.me.person } as const;
+			const input = { folder: p.server.home };
+			for (const place of ["Works", "Unread", "Asks"]) {
+				const made = { kind: Project.name, name: place, workspace: w.project, input, by };
+				const workspace = await things.makeWorkspace(made, context);
+				places.push(workspace);
+				const inside = { kind: SessionWorkspace.name, name: `${place} inside`, workspace, input: {}, by };
+				sessions.set(inside.name, await things.makeWorkspace(inside, context));
+			}
+			await facts("Works inside", "working");
+			await facts("Unread inside", "none", Date.now(), Date.now());
+			await marks("Unread inside", ReadAt.name, 1);
+			// Pi's own row with Pi's own mark, which the others go by.
+			await facts("New chat", "working");
+			await marks("New chat", "pi.coding.pinned", true);
+			for (const session of ["Asks inside", "Fix it", "Old chat", "Old fix", "No team"]) await asks(session);
+			await show("Main");
+			if (viewport === PHONE) await p.browser.click("[data-coding-rail-open]");
+			await p.browser.settled(OTHERS);
+
+			const check = async (state: string, ...rows: string[]) => {
+				await p.browser.wait(`${JSON.stringify(rows)}.every((row) => row in ${ENDS}.signs)`);
+				await picture(`column-${[name, ...theme, state].join("-")}`);
+				const { signs, times, arrows } = await p.browser.evaluate<Ends>(ENDS);
+				const off = (ends: Record<string, number>, column: number) =>
+					Object.entries(ends).filter(([, end]) => Math.abs(end - column) > 0.5);
+				// On a desktop an arrow takes the column, and the sign stands before it.
+				const last = Object.entries(signs).filter(([row]) => viewport === PHONE || !(row in arrows));
+				const wrong = {
+					signs: off(Object.fromEntries(last), signs["New chat"]!),
+					times: off(times, times.Main!),
+					arrows: off(arrows, arrows.menu!),
+				};
+				assert.deepEqual(wrong, { signs: [], times: [], arrows: [] }, `off the column of ${signs["New chat"]}`);
+			};
+			await check("folded", "Site", "New chat", "Fix it", "Landed 1", "Other sessions", "Asks", "Works", "Unread");
+			// From the bottom up: what one opens moves none that is pressed after it.
+			for (const place of places) await p.browser.click(`[data-coding-fold="${place}"]`);
+			for (const each of [OTHERS, FINISHED, arrow("Old fix"), arrow("Fix it"), arrow("Main")])
+				await p.browser.click(each);
+			await p.browser.settled(`[data-coding-row="${sessions.get("Old chat")}"]`);
+			await check("open", "busy worker", "Old fix", "broken helper", "Old chat", "Asks inside", "Unread inside");
+		});
 
 it("calls them finished when one did not land", LIMITED, async () => {
 	await open(["team"]);

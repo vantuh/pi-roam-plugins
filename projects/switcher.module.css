@@ -4,7 +4,8 @@
 .title.title {
 	inline-size: 100%;
 	min-block-size: var(--semantic-dimension-size-large);
-	padding-inline: var(--rail-row-start) var(--rail-row-end);
+	padding-inline-start: var(--rail-row-start);
+	border-inline-width: 0;
 	gap: var(--semantic-dimension-space-control-gap-large);
 	font: var(--semantic-typography-ui-primary);
 	font-weight: 600;
@@ -55,13 +56,13 @@
 	white-space: nowrap;
 }
 
-:is(.choice [data-vantuh-project-counts], .title [role="img"]) {
+:is(.choice [data-vantuh-project-counts], .title > :has([role="img"])) {
 	flex: none;
 	margin-inline-start: auto;
 }
 
 /* The check and the arrow stand right after them, not halfway. */
-:is(.choice [data-vantuh-project-counts], .title [role="img"]) + * {
+:is(.choice [data-vantuh-project-counts], .title > :has([role="img"])) + * {
 	margin-inline-start: 0;
 }
 

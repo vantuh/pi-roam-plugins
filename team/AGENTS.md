@@ -55,6 +55,8 @@ What it does for people is in `README.md`.
   failed. Never those of "Other sessions": their own status says enough. The server reads these lists, no session wakes.
 - **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`, and counts its subagents'
   questions too. `rail.tsx` and `members.tsx` draw only a folded group's and a subagent's.
+- **A row's end** is laid out by `../projects/row-end.module.css`, never by a rule of its own, or it leaves the column of
+  Pi Roam's rows.
 - **A subagent opens by its address** (`~side/pi.subagents.pane/<conversation>`), and just before by a write to the
   session's stored area (`../panes-as-tabs/area.ts`) that puts its tab into the chat's group. Without that write Pi Roam
   makes a split, which is what a new name of the slot would leave; a new version must be followed there.

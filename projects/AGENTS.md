@@ -30,6 +30,12 @@ conflict. A rail's model therefore goes attention → projects → team → the 
   further in add nothing and don't read the Inbox. Copy a model with a spread, never member by member.
 - `lists.ts` reads the Inbox for the page, and gives this plugin's session rows the same requests.
 
+## A row's end
+
+`row-end.module.css` puts the signs of every row drawn here and in `../team` into the column of the coding rail's own, and
+an arrow at a row's end onto its menu buttons. It repeats that rail's sizes (`.end`, `.status`, `.touch` in its
+`rail.module.css`), so after an update of Pi Roam that moves them it has to follow: `../team/test/rail.test.ts` measures it.
+
 ## The sidebar's project
 
 - `current.tsx`: the project is the nearest one above the page that the person is in (`projectPath`), else the last one

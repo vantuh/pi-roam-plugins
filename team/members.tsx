@@ -26,6 +26,7 @@ import { SubagentPane } from "@earendil-works/pi-roam/v1/web/subagents";
 import { type ComponentType, createContext, type ReactNode, useContext, useMemo } from "react";
 import { type Area, Areas, TRANSCRIPT } from "../panes-as-tabs/area.ts";
 import { WaitingNumber } from "../projects/asking.tsx";
+import rowEnd from "../projects/row-end.module.css";
 import { useWaiting, type Waiting } from "../projects/waiting.ts";
 import type { Around } from "../projects/wrap.tsx";
 import { messages } from "./messages.ts";
@@ -179,7 +180,7 @@ function marked(Mark: MarkView): MarkView {
 		// Nothing, where the rail's own mark is nothing, leaves the row its time.
 		if (!failed || own === "failed") return <Mark row={row} />;
 		return (
-			<span className={styles.marks}>
+			<span className={rowEnd.signs}>
 				<SessionMark status="failed" />
 				<Mark row={row} />
 			</span>
@@ -246,7 +247,7 @@ function Helper({ session, row, selected }: HelperProps) {
 		<li>
 			<a
 				aria-current={selected ? "page" : undefined}
-				className={styles.helper}
+				className={`${rowEnd.row} ${styles.helper}`}
 				data-vantuh-helper={`${session}:${conversation}`}
 				href={links.href({ kind: "workspace", workspace: session }, { kind: "piece", piece })}
 				// Before the link opens the tab, which stays where it is once it is there.
@@ -261,11 +262,16 @@ function Helper({ session, row, selected }: HelperProps) {
 					</RoleIcon>
 				</span>
 				<span className={styles.name}>{name}</span>
-				{status === "failed" || (status === "working" && asks === 0) ? (
-					<SessionMark reason={run.kind === "failed" ? run.reason : undefined} status={status} />
-				) : null}
-				{asks > 0 ? <WaitingNumber count={asks} /> : null}
-				{asks > 0 || status !== "idle" ? null : <TimeAgo at={lastActivityAt} className={styles.time} />}
+				{asks > 0 || status !== "idle" ? (
+					<span className={rowEnd.signs}>
+						{status === "failed" || (status === "working" && asks === 0) ? (
+							<SessionMark reason={run.kind === "failed" ? run.reason : undefined} status={status} />
+						) : null}
+						{asks > 0 ? <WaitingNumber count={asks} /> : null}
+					</span>
+				) : (
+					<TimeAgo at={lastActivityAt} className={styles.time} />
+				)}
 			</a>
 		</li>
 	);

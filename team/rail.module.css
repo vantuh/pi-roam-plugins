@@ -12,7 +12,7 @@
 	inline-size: 100%;
 	min-block-size: var(--semantic-dimension-size-medium);
 	padding-block: 0;
-	padding-inline: calc(var(--rail-row-start, 0px) + var(--level) * var(--rail-step, 0px)) var(--rail-row-end, 0px);
+	padding-inline-start: calc(var(--rail-row-start, 0px) + var(--level) * var(--rail-step, 0px));
 	border-radius: var(--semantic-dimension-radius-small);
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-secondary);
@@ -149,12 +149,6 @@ li:has(> .nothing) {
 	rotate: -90deg;
 }
 
-.marks {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.375rem;
-}
-
 @media (width < 48rem) {
 	.fold,
 	.helper {
@@ -176,14 +170,5 @@ li:has(> .nothing) {
 
 	.time {
 		font: var(--semantic-typography-ui-secondary);
-	}
-
-	/* On the centre of the rows' menu buttons, as the Archive's. */
-	.fold > .chevron:last-child {
-		margin-inline-end: calc(
-			(var(--semantic-dimension-size-x-large) - var(--semantic-dimension-size-icon)) /
-			2 -
-			var(--rail-row-end, 0px)
-		);
 	}
 }

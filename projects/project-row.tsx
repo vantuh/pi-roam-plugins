@@ -11,6 +11,7 @@ import { lettersOf } from "./letters.ts";
 import { useColor, useCounts } from "./lists.ts";
 import { messages } from "./messages.ts";
 import styles from "./project-row.module.css";
+import rowEnd from "./row-end.module.css";
 
 /** A project's letters on its colour (grey until the projects are read). */
 export function Tile({
@@ -55,7 +56,7 @@ export function ProjectCounts({ row }: { readonly row: Pick<RailRow, "workspace"
 	const here = useCounts(row.workspace);
 	if (here === undefined) return null;
 	return (
-		<span className={styles.counts} data-vantuh-project-counts="">
+		<span className={`${rowEnd.signs} ${styles.counts}`} data-vantuh-project-counts="">
 			{here.working > 0 ? (
 				<span className={styles.working} title={t("working", here.working)}>
 					{here.working}

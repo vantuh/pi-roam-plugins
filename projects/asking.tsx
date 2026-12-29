@@ -11,6 +11,7 @@ import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComponentType, createContext, useContext, useMemo } from "react";
 import styles from "./asking.module.css";
 import { messages } from "./messages.ts";
+import rowEnd from "./row-end.module.css";
 import type { Waiting } from "./waiting.ts";
 import type { Around } from "./wrap.tsx";
 
@@ -67,7 +68,7 @@ function numberedMark(Mark: MarkView): MarkView {
 		if (count === undefined) return <Mark row={row} />;
 		const failed = row.kind === "workspace" && row.presence.kind === "present" && markOf(row.presence) === "failed";
 		return (
-			<span className={styles.marks}>
+			<span className={rowEnd.signs}>
 				{failed ? <Mark row={row} /> : null}
 				<WaitingNumber count={count} />
 			</span>
@@ -82,8 +83,10 @@ export function WaitingNumber({ count, words: where }: { readonly count: number;
 	const { t } = useMessages(messages);
 	const words = where ?? t("waiting", count);
 	return (
-		<span aria-label={words} className={styles.number} role="img" title={words}>
-			{count}
+		<span className={rowEnd.sign}>
+			<span aria-label={words} className={styles.number} role="img" title={words}>
+				{count}
+			</span>
 		</span>
 	);
 }
