@@ -35,6 +35,8 @@ What it does for people is in `README.md`; how the code hangs together, with eve
   the form); if Pi Roam changes that, the name stands there twice.
 - **The memory's list carries lines, never texts:** every agent and page holds it. The page reads a text when it is unfolded
   or copied, and again when its line's `updated` changes.
+- **A model on the Team page is saved at once,** apart from the landing settings, whose form keeps what is typed: it starts
+  anew only when a saved landing setting changes. A change names its role alone; `null` takes the choice away.
 - **A card is given as the person who presses:** `use.open` and their Send in Main's session decide, else the board makes
   a session as without a team. The button knows of `use` alone, so somebody kept out of Main's session reads "Give to
   Main" all the same: the page can't tell that from an archived Main. What Main has to know of cards stands in the
@@ -82,7 +84,7 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 `test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/limits.test.ts` moves the clock
 on for the time limits of commands; `test/agents.test.ts` has scripted models go the whole way through the real tools
 and prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too; `test/store.test.ts` opens an
-older store; `test/page.test.ts` presses Merge, reads Main's chat and the memory in a browser, `test/rail.test.ts`
-looks at the sidebar with this plugin alone and beside projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1
-CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures
-of both.
+older store; `test/models.test.ts` chooses the roles' models, in a browser too; `test/page.test.ts` presses Merge, reads
+Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and beside
+projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the
+worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of the last three.

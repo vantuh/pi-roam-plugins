@@ -76,14 +76,20 @@ export default defineFacet((host, self) => {
 		self.contribute(SessionRemoved, async (session, ctx) => void (await store.sessionGone({ session }, ctx)));
 	});
 	thingServer(host, TeamKind, {
-		// A page or a worker from before a task could be for a card: it is told no more than it knows.
+		// A page or a worker of a version before is told no more than it knows: 1 is from before a task could be for a
+		// card, 2 from before a role's model could be taken away. What they send still fits.
 		accepts: {
 			1: {
 				state: {
 					tasks: ({ rows, moreAfter }) => ({ rows: rows.map(({ card: _, ...task }) => task), moreAfter }),
 				},
-				methods: { start: { args: (args) => args } },
+				methods: {
+					start: { args: (args) => args },
+					change: { args: (args) => args },
+					configure: { args: (args) => args },
+				},
 			},
+			2: { methods: { change: { args: (args) => args }, configure: { args: (args) => args } } },
 		},
 		implement: ({ thing: team, caller, self }) => {
 			const store = self.get(TeamStore, {});

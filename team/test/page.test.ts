@@ -267,7 +267,7 @@ for (const [name, viewport] of [
 	it(`scrolls as the whole pane, its column still in the middle, at a ${name}`, LIMITED, async () => {
 		await memories("owner");
 		// Room for the whole page, and a bar that takes some of it: the tests' browser hides its own.
-		await p.browser.size({ ...viewport, height: 1600 });
+		await p.browser.size({ ...viewport, height: 2400 });
 		await p.browser.evaluate(`(() => {
 			const bars = new CSSStyleSheet();
 			bars.replaceSync("::-webkit-scrollbar { width: 15px }");

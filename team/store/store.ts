@@ -136,12 +136,14 @@ export type Store = Reference<typeof TeamStore>;
 
 /**
  * The settings after a change: a field that is left out stays as it was. Of the models only those of the roles named
- * change.
+ * change, and `null` takes one away.
  */
 const withChange = (settings: Settings, { models, ...change }: SettingsChange): Settings => ({
 	...settings,
 	...change,
-	models: { ...settings.models, ...models },
+	models: Object.fromEntries(
+		Object.entries({ ...settings.models, ...models }).filter(([, model]) => model !== null),
+	) as Settings["models"],
 });
 
 const TASK_COLUMN_NAMES = Object.keys(TASK_COLUMNS) as (keyof TaskRow)[];

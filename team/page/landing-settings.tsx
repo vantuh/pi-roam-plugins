@@ -16,7 +16,13 @@ const linesOf = (text: string) =>
 		.map((line) => line.trim())
 		.filter((line) => line !== "");
 
-export function LandingSettings({ settings, edit }: { readonly settings: Settings; readonly edit: EditRights }) {
+export function LandingSettings({
+	settings,
+	edit,
+}: {
+	readonly settings: Omit<Settings, "models">;
+	readonly edit: EditRights;
+}) {
 	const { t } = useMessages(messages);
 	const action = useAction();
 	const [form, setForm] = useState({
@@ -27,8 +33,7 @@ export function LandingSettings({ settings, edit }: { readonly settings: Setting
 	const updateForm = (change: Partial<typeof form>) => setForm((before) => ({ ...before, ...change }));
 	const { folder, mode, target, base, pattern, remote, setup, checks } = form;
 	const newSettings = { folder, mode, target, base, pattern, remote, setup: linesOf(setup), checks: linesOf(checks) };
-	const { models: _, ...savedSettings } = settings;
-	const changed = JSON.stringify(newSettings) !== JSON.stringify({ ...newSettings, ...savedSettings });
+	const changed = JSON.stringify(newSettings) !== JSON.stringify({ ...newSettings, ...settings });
 	return (
 		<Part title={t("landing")}>
 			<RowList>

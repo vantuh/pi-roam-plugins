@@ -1,5 +1,5 @@
-// What the three parts of the Team page (`tasks.tsx`, `memories.tsx`, `landing-settings.tsx`) have in common: the frame
-// with a title, and what the page is given of the team.
+// What the parts of the Team page (`tasks.tsx`, `memories.tsx`, `landing-settings.tsx`, `models.tsx`) have in common:
+// the frame with a title, and what the page is given of the team.
 
 import { RowHeading, type ThingViewProps } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";

@@ -106,7 +106,7 @@ agent's tool only writes down what is wanted, and the engine does it a moment la
 | `propose-merge-request.ts` | Asks a person about a feature's merge request, and has it made | `propose_mr` → `proposeMergeRequest` | `followMergeRequest` |
 | `follow-card.ts` | Moves the kanban card a task is for: to `doing` at its start, to `review` once all tasks for the card are over and one landed | | `followCard` |
 | `overview.ts` | Tells Main how things stand; its note reads that, no tool | `projectOverview` | |
-| `settings.ts` | Changes how work lands, if the repository can follow | `configure` → `changeSettings` | |
+| `settings.ts` | Changes how work lands, if the repository can follow, and the models | `configure` → `changeSettings` | |
 | `caller.ts` | Says who calls, and whether they may | | |
 | `job.ts` | What the engine's jobs share | | |
 
@@ -149,8 +149,8 @@ in Main's session).
 
 They draw what the server says and call its methods. They must not guard anything: a hidden button protects nothing.
 
-- `page/screen.tsx`: the Team page, made of three parts: `page/tasks.tsx`, `page/memories.tsx` and
-  `page/landing-settings.tsx` (how work lands). `page/part.tsx`: the frame around each.
+- `page/screen.tsx`: the Team page, made of four parts: `page/tasks.tsx`, `page/memories.tsx`,
+  `page/landing-settings.tsx` (how work lands) and `page/models.tsx` (the model of each role). `page/part.tsx`: the frame around each.
 - `page/questions.tsx`: how a person sees the two questions. `page/team.module.css`: the styles of the page and the
   questions.
 - `sidebar/tree.ts`: which session stands in which group. `sidebar/rail.tsx`: makes the tree of it, and draws the groups.
@@ -207,6 +207,7 @@ and `web.tsx` use files of three other plugins: `projects` (the projects dashboa
 | a coordinator should be told something else | `COORDINATOR_PROMPT`, `REVIEW_RULE` and `coordinatorText` in `agents/prompts.ts`. What it hears on the way is in `tasks/`, a tool's description in the `…-tools.ts` files of `agents/` |
 | the sidebar shows something wrong | A session in the wrong group: `sidebar/tree.ts`. A group: `sidebar/rail.tsx`. An icon, a mark or a subagent: `sidebar/members.tsx` |
 | the question should show something else | Its fields in `questions.ts`, filled in by `askToLand` in `tasks/ask-to-land.ts`, drawn in `page/questions.tsx` |
+| an agent runs on another model than expected | `models` in the settings, on the Team page. `role` in `agents/shared-tools.ts` hands it to a helper, `sessions/` to a new coordinator or Main; it never changes one that is there |
 | a word on the page should change | `messages.ts`; the line that asks a question is in `questions.ts` |
 
 ## The words

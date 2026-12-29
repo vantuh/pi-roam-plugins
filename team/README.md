@@ -91,7 +91,18 @@ as Markdown or forget it. **Copy all as Markdown** beside the title takes every 
 
 ## Models
 
-Every role can have its own. Tell Main, "reviewers on Opus, high". Until then all take the project's.
+Each part of the team can run on a model of its own, so a cheaper one can do what doesn't need the best. On the Team page,
+**Models** has a row for Main, coordinators and each helper: choose a model and how much it thinks, or **No model** to take
+the choice back. It is saved at once. Or tell Main: "reviewers on Opus, high".
+
+| | Without a choice | When a choice counts |
+| --- | --- | --- |
+| Coordinators | the model in the project's Session defaults | for tasks started from then on |
+| Helpers | the model of the agent that starts them: Main or a coordinator | for helpers started from then on |
+| Main | the model in the project's Session defaults, when Main is made | only when Main is made anew. The one you have changes its model in its own chat, as any session does |
+
+If a chosen model is no longer offered here, its row says so. Until you choose another or none, a task whose coordinator
+should run on it fails at its start with the reason, and such a helper isn't started; the agent that wanted it is told why.
 
 ## Turning it off
 

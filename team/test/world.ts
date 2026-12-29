@@ -90,7 +90,7 @@ export class World {
 		});
 		await this.asMe(async (ref, ctx) => {
 			this.main = (await ref.open!({}, ctx)).session;
-			await ref.change!({ change: { ...change, models: { coordinator, reviewer } } }, ctx);
+			await ref.change!({ change: { ...change, models: { coordinator, reviewer, ...change.models } } }, ctx);
 		});
 		return this;
 	}

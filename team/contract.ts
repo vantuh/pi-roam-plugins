@@ -49,6 +49,8 @@ const ModelsByRole = obj({
 	worker: opt(ModelChoice),
 	designer: opt(ModelChoice),
 });
+/** A role's new model; `null` takes away the one it had. */
+const ModelOrNone = opt(union([ModelChoice, nul()]));
 
 const Command = str({ min: 1, max: 4_000 });
 const SETTINGS_FIELDS = {
@@ -76,7 +78,7 @@ const SETTINGS_FIELDS = {
 };
 export const Settings = obj(SETTINGS_FIELDS);
 export type Settings = Static<typeof Settings>;
-export const SettingsChange = obj({
+const LANDING_CHANGE = {
 	folder: opt(SETTINGS_FIELDS.folder),
 	mode: opt(SETTINGS_FIELDS.mode),
 	target: opt(SETTINGS_FIELDS.target),
@@ -85,8 +87,22 @@ export const SettingsChange = obj({
 	remote: opt(SETTINGS_FIELDS.remote),
 	setup: opt(SETTINGS_FIELDS.setup),
 	checks: opt(SETTINGS_FIELDS.checks),
+};
+const SettingsChangeV2 = obj({ ...LANDING_CHANGE, models: opt(ModelsByRole) });
+export const SettingsChange = obj({
+	...LANDING_CHANGE,
 	/** Only the models of the roles named change. */
-	models: opt(ModelsByRole),
+	models: opt(
+		obj({
+			main: ModelOrNone,
+			coordinator: ModelOrNone,
+			reviewer: ModelOrNone,
+			tester: ModelOrNone,
+			scout: ModelOrNone,
+			worker: ModelOrNone,
+			designer: ModelOrNone,
+		}),
+	),
 });
 export type SettingsChange = Static<typeof SettingsChange>;
 
@@ -257,7 +273,7 @@ const TeamKindV1 = teamPlugin.thing("team", {
 	methods: {
 		/** Answers Main's session, and makes it first when there is none. */
 		open: method(obj({}), obj({ session: SessionId })),
-		change: method(obj({ change: SettingsChange }), Settings),
+		change: method(obj({ change: SettingsChangeV2 }), Settings),
 		readMemories: method(obj({ slugs: arr(str(), { max: 150 }) }), arr(Memory)),
 		forget: method(obj({ slug: str() }), nul()),
 		/** Ends a task that won't land. Work that isn't on the target stays, in its worktree or on its git branch. */
@@ -265,7 +281,7 @@ const TeamKindV1 = teamPlugin.thing("team", {
 		// From here on for the team's own agents. The server knows which of them calls, and refuses what isn't theirs to
 		// do (`tasks/caller.ts`).
 		remember: method(obj({ ops: arr(MemoryOp, { min: 1, max: 50 }) }), TextAnswer),
-		configure: method(obj({ change: SettingsChange }), Settings),
+		configure: method(obj({ change: SettingsChangeV2 }), Settings),
 		now: method(obj({}), TextAnswer),
 		start: method(obj({ ...START_ARGS_V1, call: str() }), obj({ task: TaskId, target: str() })),
 		waitFor: method(obj({ task: opt(TaskId), other: TaskId }), TextAnswer),
@@ -308,12 +324,15 @@ const TeamKindV1 = teamPlugin.thing("team", {
 	input: obj({}),
 });
 
+const TeamKindV2 = TeamKindV1.evolve((e) =>
+	e.state("tasks", listOf(Task)).args("start", obj({ ...START_ARGS, call: str() })),
+);
 /**
  * The team as a kind of thing in Pi Roam: what can be read of it (`state`), what can be called (`methods`), and who may
  * do which (`ticks`, Pi Roam's word for rights that are given one by one). `server.ts` implements it.
  */
-export const TeamKind = TeamKindV1.evolve((e) =>
-	e.state("tasks", listOf(Task)).args("start", obj({ ...START_ARGS, call: str() })),
+export const TeamKind = TeamKindV2.evolve((e) =>
+	e.args("change", obj({ change: SettingsChange })).args("configure", obj({ change: SettingsChange })),
 );
 export type TeamId = IdOf<typeof TeamKind>;
 export const TeamId = str<TeamId>();

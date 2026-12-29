@@ -71,7 +71,7 @@ export function configureTool(team: TeamId) {
 			"rest stays. `mode` main: tasks land on `target`; feature: on branches named by `pattern`, made from `base` of " +
 			"`remote`. `setup` and `checks` are whole lists of commands for bash on this machine ($TEAM_REPO is the project's " +
 			"folder); try one before you set it. `models` only when a person asks: ids from `pi__providers__model_provider__models({})`; " +
-			"the roles you name change from their next start on. Tell the people here what changed.",
+			"the roles you name change from their next start on, `null` takes a role's model away. Tell the people here what changed.",
 		parameters: obj({ change: opt(SettingsChange) }),
 		structuredOutputSchema: Settings,
 		execute: async ({ change }, _api, context) =>

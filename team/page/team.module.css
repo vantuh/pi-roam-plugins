@@ -85,6 +85,25 @@
 	text-decoration: underline;
 }
 
+/* A role and its model: beside each other, and below each other where there is no room for both. */
+.model {
+	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--semantic-dimension-space-gap-x-small) var(--semantic-dimension-space-gap-medium);
+	padding-block: var(--semantic-dimension-space-padding-small);
+	padding-inline-start: 6px;
+}
+
+.choice {
+	align-items: flex-start;
+	display: flex;
+	flex: 1 1 18rem;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-inline-size: 0;
+}
+
 .memory {
 	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 }
@@ -145,6 +164,10 @@
 	flex-direction: column;
 	min-inline-size: 0;
 	overflow-wrap: anywhere;
+}
+
+.model > .words {
+	flex: 1 1 16rem;
 }
 
 .quiet {
