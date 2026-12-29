@@ -1,0 +1,10 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.team",
+	"version": "0.1.0",
+	"title": "Team",
+	"description": "One lasting session per project, Main, which hands work to coordinators in worktrees of their own; code is reviewed, checked and merged once you say yes.",
+	"icon": "group",
+	"requires": ["pi.sessions", "pi.coding", "pi.subagents"],
+	"default": "off"
+}

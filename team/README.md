@@ -1,0 +1,75 @@
+# One session per project
+
+You talk to one lasting session, **Main**. It keeps the whole picture, remembers what you decide and hands the work to
+others; you look in on them when you like. **Off until you turn it on**, on the Plugins page, and then only in projects you
+give a team.
+
+- **Main** answers, plans and hands out work. It changes no files itself.
+- **A coordinator** does one task from start to finish: a session of its own, in a git worktree of its own. Open it, read
+  along, write to it. Several work at once.
+- **Helpers** are its subagents: reviewer, tester, scout, worker, designer.
+- **The lander** is code, no agent. It merges a finished task with its target, runs your checks on the result and asks you.
+  Nothing lands without your yes.
+
+## Start
+
+1. **+ New → Team** in a project whose folder is a git repository. Main appears beside your other sessions.
+2. Open **Team** and set how work lands: the checks that must pass, and the commands that set up a new worktree
+   (`$TEAM_REPO` is your repository's folder, so `cp -cR "$TEAM_REPO/node_modules" .` copies packages at once on a Mac). Or
+   ask Main to work both out.
+3. Tell Main what you want done. "Remember: …" keeps a rule for good.
+
+## How work lands
+
+| | One branch | Feature branches |
+| --- | --- | --- |
+| Tasks land on | `main`, or the branch you name | a branch per feature, such as `feature/T-12-login` |
+| Who makes it | it is there | the plugin, from the newest base branch (`develop`) of the remote |
+| Several tasks | all on that branch | tasks of one feature share its branch |
+| Pushed | never | after a second yes, with its merge request |
+
+- **Each task becomes one commit** on its target, with the message its coordinator wrote. `git revert` takes it back.
+- **Code needs a review.** Without a reviewer's verdict on the code as it is, or with something open that blocks, a task
+  can't be handed in. A change of Markdown or pictures alone needs none. After three reviews in a row that found something
+  blocking, the coordinator stops and asks you.
+- **Checks come before the question,** so you are asked only about what passed. **Not yet** sends your words back to the
+  coordinator.
+- **What landed meanwhile** is merged in and checked again after your yes, without asking twice.
+- **Merge requests** are opened by `gh` (GitHub) or `glab` (anything else), signed in as you. Without them the branch is
+  pushed and you open it on the site. Only the commits you were shown are pushed.
+
+Checks run with the environment Pi was started with: a tool of another version than your terminal's may answer. Put the
+right one first in the command, such as `PATH="$HOME/.nvm/current/bin:$PATH" npm test`. The lander has one worktree for
+all tasks and sets it up once, so where tasks change dependencies, let the first check install them.
+
+## Memory
+
+Short notes that no file holds: decisions, facts, lessons. Only Main writes them; every coordinator starts with the list.
+You can forget one, or copy all as Markdown, on the Team page. Whoever may read the project's sessions can read them.
+
+## Models
+
+Every role can have its own. Tell Main, "reviewers on Opus, high". Until then all take the project's.
+
+## Turning it off
+
+- **Nothing is lost.** Main and the coordinators become ordinary sessions. Tasks, memory and settings stay and go on once it
+  is on again. Worktrees stay in `~/.local/share/pi-team/`.
+- **To clear up first,** press **Close** at each open task: its coordinator stops and its worktree goes. Commits that didn't
+  land stay on their `team/…` branch, and a worktree with changes that aren't committed is kept.
+- **Deleting the Team** deletes its memory and settings; Main's session stays.
+
+## Limits
+
+- **An agreement, not a wall.** `write` and `edit` are refused to Main, but `bash` can do anything you can, past the lander
+  too. Commands run as you, without a sandbox.
+- **Your own uncommitted files:** if one is in the way of a landing, git refuses, your file stays, and the task goes back.
+- A finished task's chat can be read for two days, then it is archived. Archiving a coordinator's session yourself ends its
+  task; what it committed stays.
+- Hooks of the repository run for the coordinators' own commits, not for the lander's.
+- Sessions on this device only. Coordinators show in the sidebar as ordinary sessions, and [finished](../finished/) and
+  [push](../push/) tell you of each of their runs.
+
+The way of working, and most of the agents' words, are [Ultimate](https://github.com/HazAT/ultimate/tree/roam)'s, cut to one
+plugin. New here: the review a landing depends on, one commit per task, the feature branches and the question before each
+landing.

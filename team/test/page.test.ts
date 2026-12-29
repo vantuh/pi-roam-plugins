@@ -1,0 +1,53 @@
+// A person's side in a browser: the question in the coordinator's chat merges on a press, and the team's view shows it.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+
+import assert from "node:assert/strict";
+import { afterEach, it } from "node:test";
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { BROWSER_SKIP, DESKTOP, type OpenedPage, openPage, owner } from "@earendil-works/pi-roam/v1/testing";
+import { commit, git, PLUGINS, World } from "./world.ts";
+
+let p: OpenedPage;
+let w: World;
+if (!BROWSER_SKIP)
+	afterEach(async () => {
+		await p?.close(context);
+		await w?.close();
+	});
+
+/** A picture to look at, when `TEAM_PICTURES` names a folder. */
+async function picture(name: string): Promise<void> {
+	const folder = process.env.TEAM_PICTURES;
+	if (folder !== undefined) await p.browser.screenshot(`${folder}/${name}.png`);
+}
+
+it("merges on a press in the chat, and shows the team", { skip: BROWSER_SKIP }, async () => {
+	p = await openPage({ plugins: PLUGINS, as: owner, viewport: DESKTOP }, context);
+	w = await new World().open({}, { checks: ["test -f README.md"] }, p);
+	const row = await w.started("Say what the site is");
+	commit(row.worktree, "README.md", "# Site\n");
+	await w.submit(row.session, "docs: say what the site is");
+	await w.task("asked", ({ request }) => request !== "");
+
+	await p.open(`/at/w/${row.session}?app=${CodingApp}`);
+	await p.browser.settled("[data-team-question] button");
+	assert.match(await p.browser.text("[data-team-question]"), /It works now\.[\s\S]*Checks passed/);
+	await picture("question");
+	await p.browser.click("[data-team-question] button");
+	await w.task("landed", ({ state }) => state === "landed");
+	assert.equal(git(w.repo, "log", "-1", "--format=%s"), "docs: say what the site is");
+
+	const ops = [{ op: "add" as const, slug: "tabs", kind: "decision" as const, line: "Tabs, not spaces", body: "So." }];
+	await w.as(w.main, (ref, ctx) => ref.remember!({ ops }, ctx));
+	await w.started("Another one");
+	const link = `a[href*="${w.team}"]`;
+	await p.browser.settled(link);
+	await p.browser.click(link);
+	await p.browser.settled("[data-team-screen]");
+	await picture("team");
+	assert.match(
+		await p.browser.text("[data-team-screen]"),
+		/Another one[\s\S]*Say what the site is[\s\S]*Tabs, not spaces/,
+	);
+});
