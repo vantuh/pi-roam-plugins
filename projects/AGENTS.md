@@ -17,7 +17,17 @@ What it does for people is in `README.md`.
 
 `wrap.tsx` is for every plugin here that draws around a component of Pi Roam's (also `../attention`, `../team`). Pi Roam
 shows one replacement of a token; so the first of ours by name draws all of ours around the built-in part, the first
-outermost. A rail's model therefore goes attention → projects → team → the built-in rail, each changing only its own.
+outermost. A plugin with two layers around one token calls `wrapPart` for the first by name first, else Pi Roam reports a
+conflict. A rail's model therefore goes attention → projects → team → the built-in rail, each changing only its own.
+
+## The amber number
+
+- `asking.tsx` puts it on the session rows, here, in `../attention` and in `../team`, so it is there with any of them on.
+  Pi Roam's `markOf` can't say it (a run that waits counts as working) and its coding plugin owns the sessions' row look,
+  so the number goes around the look's mark, by the rail model's `look`.
+- Several of ours on: the outermost marks its model as numbered (a symbol the others' copies of the model keep), and those
+  further in add nothing and don't read the Inbox. Copy a model with a spread, never member by member.
+- `project-row.tsx` reads the Inbox for the page, and gives this plugin's session rows the same requests.
 
 ## Areas
 
@@ -48,5 +58,6 @@ outermost. A rail's model therefore goes attention → projects → team → the
 
 ## Tests
 
-`test/areas.test.ts` and the other browser tests run only when asked:
+`test/areas.test.ts`, `test/asking.test.ts` (the amber number with each combination of the three plugins) and the other
+browser tests run only when asked:
 `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.

@@ -8,6 +8,8 @@ import {
 	type Attention,
 	BACKGROUND_CONTEXT as context,
 	type EpochMs,
+	Question,
+	sessionOf,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
@@ -15,6 +17,7 @@ import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { setRowFacts, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
+	agentAsks,
 	BROWSER_SKIP,
 	DESKTOP,
 	type OpenedPage,
@@ -165,6 +168,24 @@ for (const plugins of BESIDE)
 		await show("No team");
 		await p.browser.wait(`document.querySelector('[data-coding-row="${sessions.get("No team")}"]') !== null`);
 		assert.equal(await p.browser.evaluate(`document.querySelector('${GROUP}')`), null);
+	});
+
+for (const plugins of BESIDE)
+	it(`says once where a question waits with ${plugins.join(", ")} on`, { skip: BROWSER_SKIP }, async () => {
+		await open(plugins);
+		await show("Main");
+		const asked = { input: { question: "Merge it?" }, why: "" };
+		for (const name of ["Main", "Old chat"])
+			await agentAsks(p.server.host, sessionOf(sessions.get(name)!), Question, asked, context);
+		const ambers = (...wanted: string[]) =>
+			p.browser.wait(`[...document.querySelectorAll('[data-coding-level="${w.project}"] > ul > li *')]
+				.filter((each) => getComputedStyle(each).backgroundColor === "rgb(251, 185, 26)")
+				.map((each) => each.closest("li").querySelector("[data-coding-row-name], ${GROUP} > span:nth-of-type(2)"))
+				.map((name) => name.textContent).join() === "${wanted.join()}"`);
+		await ambers("Main", "Other sessions");
+		// Unfolded, the session's own row says it in the group's stead.
+		await p.browser.click(GROUP);
+		await ambers("Main", "Old chat");
 	});
 
 it("steps with the arrow keys through the sessions that show", { skip: BROWSER_SKIP }, async () => {

@@ -1,0 +1,20 @@
+/* The number of requests that wait for the person, at the end of a session's row and a project's. */
+
+.marks {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+}
+
+.number {
+	min-inline-size: 1.125rem;
+	padding: 0.1875rem 0.25rem;
+	background: #fbb91a;
+	color: #33200a;
+	font-family: var(--semantic-font-family-code);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	line-height: 1;
+	text-align: center;
+}

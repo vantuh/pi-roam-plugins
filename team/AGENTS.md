@@ -41,6 +41,8 @@ What it does for people is in `README.md`.
   the rail reads nothing of it; the rows below are the rail's own objects. What the group holds is found by the identity of
   its row's `path`, which the rail hands on to its level. Whose session it is comes from the team's `main` and `tasks`; a
   team that can't be read leaves the list as Pi Roam's.
+- **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`; `rail.tsx` draws only the
+  group's own.
 - **Never replace a rail token directly:** `../projects/wrap.tsx` draws every plugin of ours around it, in plugin order.
 - Texts from Ultimate keep its words where the plugin works the same, so that a newer version can be compared.
 

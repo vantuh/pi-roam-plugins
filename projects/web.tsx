@@ -10,10 +10,11 @@ import { CodingRailRows, CodingRailSections, RailView } from "@earendil-works/pi
 import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
 import { useLayoutEffect } from "react";
 import { AreaRail, AreaSwitch } from "./areas.tsx";
+import { askingRail } from "./asking.tsx";
 import { Dashboard } from "./dashboard.tsx";
 import { messages } from "./messages.ts";
 import { ProjectsApp, projectsPlugin } from "./plugin.ts";
-import { ProjectCounts, ProjectsHold, ProjectTile } from "./project-row.tsx";
+import { ProjectCounts, ProjectsHold, ProjectTile, useHeldWaiting } from "./project-row.tsx";
 import { wrapPart } from "./wrap.tsx";
 
 export default defineFacet((host, self) => {
@@ -28,6 +29,9 @@ export default defineFacet((host, self) => {
 	self.contribute(CodingRailSections, [
 		{ slot: "header", part: projectsPlugin.id("areas"), order: 3, component: AreaSwitch },
 	]);
+	// The number on a session's row while it waits for the person. Before the rail's: it replaces the view for both, as the
+	// first by name, and the other way round both would for a moment, which Pi Roam reports as a conflict.
+	wrapPart(host, projectsPlugin.id("asking"), RailView, askingRail(useHeldWaiting));
 	// The rail around it, drawn from the picked area.
 	wrapPart(host, projectsPlugin.id("rail"), RailView, AreaRail);
 	pageHold(self, ProjectsHold);

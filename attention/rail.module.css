@@ -1,4 +1,4 @@
-/* A session's row with its line below, drawn as one row, and the number of questions at its end. */
+/* A session's row with its line below, drawn as one row. */
 
 .around {
 	display: contents;
@@ -47,23 +47,4 @@
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	line-clamp: 2;
-}
-
-.marks {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.375rem;
-}
-
-/* Amber is what waits for you: the same on a project's row (`vantuh.projects`). */
-.number {
-	min-inline-size: 1.125rem;
-	padding: 0.1875rem 0.25rem;
-	background: #fbb91a;
-	color: #33200a;
-	font-family: var(--semantic-font-family-code);
-	font-size: 0.75rem;
-	font-weight: 700;
-	line-height: 1;
-	text-align: center;
 }

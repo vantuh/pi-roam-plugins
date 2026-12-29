@@ -1,5 +1,5 @@
 // The Inbox's requests that wait for the person, read again at each of its revisions: the dashboard's cards and the
-// rail's projects count them, `vantuh.attention` shows each at its session.
+// rail's projects and sessions count them (`asking.tsx`), `vantuh.attention` shows each one's words at its session.
 
 import { RequestInbox, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld } from "@earendil-works/pi-roam/v1/web";

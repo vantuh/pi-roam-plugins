@@ -1,36 +1,31 @@
 // The rail with each level's sessions in the order they need the person, and under a session's row one line saying why:
 // the question it asks or the reason its run failed. Both draw around the coding app's own views (`wrap.tsx`): the rail
-// gets a model whose levels are ordered and whose session rows end in the number of questions, so its folds, menus, pins
-// and links stay the coding app's.
+// gets a model whose levels are ordered, so its folds, menus, pins and links stay the coding app's. The number of questions
+// at a row's end is `../projects/asking.tsx`'s.
 
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, reasonOf, useFailureWords } from "@earendil-works/pi-roam/v1/web/sessions";
-import { type ComponentType, createContext, useContext, useMemo, useRef } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
+import { AskingRail } from "../projects/asking.tsx";
 import { useWaiting, type Waiting } from "../projects/waiting.ts";
 import type { Around } from "../projects/wrap.tsx";
 import { firstLine } from "./first-line.ts";
-import { messages } from "./messages.ts";
 import { byNeed, inPlace, type Standing, standingOf } from "./order.ts";
 import styles from "./rail.module.css";
 import { useHand } from "./still.ts";
 
-/** What a session's agent asks the person: the newest question's words and how many there are. */
-type Need = { readonly text: string; readonly count: number };
-type Needs = ReadonlyMap<WorkspaceId, Need>;
+/** What a session's agent asks the person: the newest question's words. */
+type Needs = ReadonlyMap<WorkspaceId, string>;
 
 const NeedsNow = createContext<Needs>(new Map());
 
 /** The requests by the session that raised them, given the newest first. */
 function needsOf(waiting: readonly Waiting[]): Needs {
-	const needs = new Map<WorkspaceId, Need>();
-	for (const { session, description } of waiting) {
-		if (session === undefined) continue;
-		const newest = needs.get(session);
-		needs.set(session, { text: newest?.text ?? firstLine(description), count: (newest?.count ?? 0) + 1 });
-	}
+	const needs = new Map<WorkspaceId, string>();
+	for (const { session, description } of waiting)
+		if (session !== undefined && !needs.has(session)) needs.set(session, firstLine(description));
 	return needs;
 }
 
@@ -45,13 +40,13 @@ export function Rail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) 
 	return (
 		<NeedsNow value={needs}>
 			<div className={styles.around} ref={area}>
-				<BuiltIn model={ordered} />
+				<AskingRail BuiltIn={BuiltIn} model={ordered} waiting={waiting} />
 			</div>
 		</NeedsNow>
 	);
 }
 
-/** `model` with its levels' sessions by need (`still`: where they were `drawn`) and the number on its session rows. */
+/** `model` with its levels' sessions by need (`still`: where they were `drawn`). */
 function orderedModel(
 	model: RailModel,
 	needs: Needs,
@@ -73,10 +68,6 @@ function orderedModel(
 			);
 			return { ...level, sessions };
 		},
-		look: (row) => {
-			const look = model.look(row);
-			return isSession(row) && look.mark !== undefined ? { ...look, mark: numbered(look.mark) } : look;
-		},
 	};
 }
 
@@ -88,33 +79,6 @@ function standing(row: RailRow, asks: boolean): Standing {
 
 function isSession(row: RailRow): row is RailRow & { readonly kind: "workspace" } {
 	return row.kind === "workspace" && row.workspaceKind === SessionWorkspace.name;
-}
-
-type MarkView = ComponentType<{ readonly row: RailRow }>;
-
-/** One component per mark: a new one at each look would mount every row's anew. */
-const numberedMarks = new WeakMap<MarkView, MarkView>();
-
-/** `Mark` with the number of questions: beside it while the session works, else in its place. */
-function numbered(Mark: MarkView): MarkView {
-	const made = numberedMarks.get(Mark);
-	if (made !== undefined) return made;
-	const Numbered: MarkView = ({ row }) => {
-		const { t } = useMessages(messages);
-		const count = useContext(NeedsNow).get(row.workspace)?.count;
-		if (count === undefined) return <Mark row={row} />;
-		const works = row.kind === "workspace" && row.presence.kind === "present" && markOf(row.presence) === "working";
-		return (
-			<span className={styles.marks}>
-				{works ? <Mark row={row} /> : null}
-				<span aria-label={t("waits", count)} className={styles.number} role="img" title={t("waits", count)}>
-					{count}
-				</span>
-			</span>
-		);
-	};
-	numberedMarks.set(Mark, Numbered);
-	return Numbered;
 }
 
 /** A row with its line. A session's stays in one box with or without it, so its menu and its rename outlive a change. */
@@ -157,6 +121,6 @@ function useWhy(row: RailRow & { readonly kind: "workspace" }): Why | undefined 
 	const failed = row.presence.kind === "present" && standing(row, need !== undefined) === "failed";
 	const reason = failed ? reasonOf(row.presence) : undefined;
 	const failure = useFailureWords(reason === undefined ? undefined : { reason }) ?? reason;
-	if (need !== undefined && need.text !== "") return { kind: "asks", text: need.text };
+	if (need !== undefined && need !== "") return { kind: "asks", text: need };
 	return failure === undefined || failure === "" ? undefined : { kind: "failed", text: failure };
 }

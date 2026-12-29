@@ -49,16 +49,6 @@
 	background: var(--ctp-mauve, var(--semantic-color-background-fill-primary));
 }
 
-/* Amber is what waits for you: the same on a session's row (`vantuh.attention`). */
-.waiting {
-	min-inline-size: 1.125rem;
-	padding: 0.1875rem 0.25rem;
-	background: #fbb91a;
-	color: #33200a;
-	font-weight: 700;
-	text-align: center;
-}
-
 /* Unfolded, the project's own rows say it. The fold is the row's lead (`data-coding-fold`, the coding app's). */
 :has(> [data-coding-fold][aria-expanded="true"]) .folded {
 	display: none;

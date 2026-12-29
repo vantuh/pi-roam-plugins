@@ -7,13 +7,14 @@ import { useMessages, usePageView, useSelection } from "@earendil-works/pi-roam/
 import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { WaitingNumber } from "./asking.tsx";
 import colors from "./colors.module.css";
 import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
 import { type Counts, countsOf } from "./counts.ts";
 import { lettersOf } from "./letters.ts";
 import { messages } from "./messages.ts";
 import styles from "./project-row.module.css";
-import { useWaiting } from "./waiting.ts";
+import { useWaiting, type Waiting } from "./waiting.ts";
 import { useWhole } from "./whole.ts";
 
 /** The project's letters on its colour (grey until the projects are read), quieter where the page is in another one. */
@@ -37,9 +38,13 @@ export function ProjectTile({ row }: { readonly row: RailRow }) {
 /** The lists belong to the page, not to a history entry. */
 const SCREEN = { screen: "pi.page" } as const;
 
-type Read = { readonly counts: ReadonlyMap<WorkspaceId, Counts>; readonly colors: ReadonlyMap<WorkspaceId, Color> };
+type Read = {
+	readonly counts: ReadonlyMap<WorkspaceId, Counts>;
+	readonly colors: ReadonlyMap<WorkspaceId, Color>;
+	readonly waiting: readonly Waiting[];
+};
 
-let read: Read = { counts: new Map(), colors: new Map() };
+let read: Read = { counts: new Map(), colors: new Map(), waiting: [] };
 const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void): () => void {
@@ -60,10 +65,15 @@ export function ProjectsHold() {
 	);
 	useEffect(() => {
 		// A list on its way again keeps what was read.
-		read = { counts: counts ?? read.counts, colors: colors ?? read.colors };
+		read = { counts: counts ?? read.counts, colors: colors ?? read.colors, waiting };
 		for (const listener of listeners) listener();
-	}, [counts, colors]);
+	}, [counts, colors, waiting]);
 	return null;
+}
+
+/** The waiting requests as `ProjectsHold` read them, so the page reads the Inbox once for its projects and sessions. */
+export function useHeldWaiting(): readonly Waiting[] {
+	return useSyncExternalStore(subscribe, () => read.waiting);
 }
 
 /**
@@ -81,11 +91,7 @@ export function ProjectCounts({ row }: { readonly row: RailRow }) {
 					{here.working}
 				</span>
 			) : null}
-			{here.waiting > 0 ? (
-				<span className={styles.waiting} title={t("waiting", here.waiting)}>
-					{here.waiting}
-				</span>
-			) : null}
+			{here.waiting > 0 ? <WaitingNumber count={here.waiting} /> : null}
 			{here.unread > 0 ? (
 				<span className={styles.folded} title={t("unread", here.unread)}>
 					<SessionMark status="unread" />

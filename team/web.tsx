@@ -6,6 +6,8 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { GroupIcon, Recommended, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { RailRowView, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
+import { askingRail } from "../projects/asking.tsx";
+import { useWaiting } from "../projects/waiting.ts";
 import { wrapPart } from "../projects/wrap.tsx";
 import { NoteEntry, TeamKind, TeamView } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -33,6 +35,8 @@ export default defineFacet((host, self) => {
 	self.contribute(Recommended, [{ place: Project, kinds: [TeamKind] }]);
 	requestForm(self, LandRequest, LandForm, { keepDraft: true });
 	requestForm(self, MrRequest, MrForm, { keepDraft: true });
+	// The first by name goes first, or both replace the view for a moment (`../projects/web.tsx`).
+	wrapPart(host, teamPlugin.id("asking"), RailView, askingRail(useWaiting));
 	wrapPart(host, teamPlugin.id("rail"), RailView, Rail);
 	wrapPart(host, teamPlugin.id("row"), RailRowView, Row);
 	entryRenderer(self, NoteEntry, NoNote);

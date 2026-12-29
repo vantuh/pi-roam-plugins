@@ -26,6 +26,8 @@ In a project with a team, Main stands first, then the coordinators' sessions. Ev
 
 - **Folded, it hides nothing that wants you:** at its end stand an amber number for questions that wait for you, else a
   mark for a session that failed, is unread or works. The session you are in always shows.
+- **A session that waits for you** ends in the same amber number, in place of its own mark; a failed one keeps the red one
+  beside it.
 - **It is only a view.** No session moves: links, rights, menus, pins and the order within the group are Pi's own.
 
 ## How work lands

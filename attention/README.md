@@ -11,10 +11,11 @@ one by one to find out. **Off until you turn it on**, on the Plugins page.
 
   | Line | Means | At the row's end |
   | --- | --- | --- |
-  | bright | the newest question its agent asks you | an amber number: how many wait |
+  | bright | the newest question its agent asks you | an amber number: how many wait; no other mark, but the red one beside it if its run failed |
   | red | why its run failed | Pi's red mark |
 
-Amber is only ever what waits for you: [projects](../projects/) has the same number on a project.
+Amber is only ever what waits for you: [projects](../projects/) has the same number on a project, and on a session with this
+plugin off.
 
 Everything else in the sidebar works as before: folds, menus, pins, renaming. Turned off, Pi's own order is back.
 

@@ -35,6 +35,9 @@ At the row's end stands what goes on anywhere below it:
 - an amber number: how many questions wait for you;
 - a blue mark, while it is folded, for an answer you haven't read.
 
+The session that asks ends in the same amber number, wherever the sidebar shows it: in place of its own mark, also while
+it works on, and beside the red one if its run failed. Once you answered or declined, its own mark is back.
+
 ## Dashboard
 
 A card for All and one per area: how many projects, sessions and terminals it has, what works, failed, waits for you or
