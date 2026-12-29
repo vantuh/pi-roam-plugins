@@ -17,7 +17,6 @@ export const messages = teamPlugin.messages({
 		openMain: "Open Main",
 		// The sidebar
 		others: "Other sessions",
-		landedCount: (count: number) => `Landed ${count}`,
 		finishedCount: (count: number) => `Finished ${count}`,
 		main: "Main",
 		coordinator: "Coordinator",
@@ -36,7 +35,7 @@ export const messages = teamPlugin.messages({
 		approved: "landing",
 		landed: "landed",
 		closed: "closed",
-		failed: "could not start",
+		failed: "failed",
 		stopped: "stopped",
 		closeTask: "Close",
 		closeTaskWhy: "Its coordinator stops. What hasn't landed stays on its git branch.",

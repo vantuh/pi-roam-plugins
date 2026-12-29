@@ -26,7 +26,7 @@ import { useDrawnPage } from "@earendil-works/pi-roam/v1/web/kit";
 import { applyPaneEdit, groupOf, type PaneId, type PaneNode, panesOf } from "@earendil-works/pi-roam/v1/web/layout";
 import { markOf, SessionMark, TimeAgo, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SubagentPane } from "@earendil-works/pi-roam/v1/web/subagents";
-import { type ComponentType, createContext, type ReactNode, useContext, useMemo } from "react";
+import { type ComponentType, type CSSProperties, createContext, type ReactNode, useContext, useMemo } from "react";
 import { type Area, Areas, TRANSCRIPT } from "../../panes-as-tabs/area.ts";
 import { WaitingNumber } from "../../projects/asking.tsx";
 import rowEnd from "../../projects/row-end.module.css";
@@ -34,6 +34,7 @@ import { useWaiting, type Waiting } from "../../projects/waiting.ts";
 import type { Around } from "../../projects/wrap.tsx";
 import { messages } from "../messages.ts";
 import styles from "./rail.module.css";
+import type { NotLanded } from "./tree.ts";
 
 export type MemberRole = "main" | "coordinator";
 
@@ -117,14 +118,19 @@ export function useAnyFailed(sessions: readonly WorkspaceId[]): boolean {
 
 /**
  * The row of Main or a coordinator: Pi Roam's own row with the icon of its role, the arrow for its subagents, and a
- * mark when one of those has failed.
+ * mark when one of those has failed. How a task ended that didn't land (`ending`) stands after the name. Pi Roam's row
+ * has no place for a word there, so the stylesheet draws it.
  */
 export function MemberRow({
 	role,
+	ending,
 	row,
 	model,
 	BuiltIn,
-}: Around<{ readonly row: RailRow; readonly model: RailModel }> & { readonly role: MemberRole }) {
+}: Around<{ readonly row: RailRow; readonly model: RailModel }> & {
+	readonly role: MemberRole;
+	readonly ending: NotLanded | undefined;
+}) {
 	const { t } = useMessages(messages);
 	const { all, shown, open, setOpen, current } = useSubagents(row.workspace);
 	const subagentShown = shown.some(({ conversation }) => conversation === current);
@@ -134,11 +140,12 @@ export function MemberRow({
 		// biome-ignore lint/a11y/noStaticElementInteractions: the row's own link is what is pressed, by a pointer or a key.
 		// biome-ignore lint/a11y/useKeyWithClickEvents: Enter on the link is a click too.
 		<div
-			className={`${styles.member} ${role === "main" ? styles.main : ""}`}
+			className={`${styles.member} ${role === "main" ? styles.main : ""} ${ending === undefined ? "" : styles.ended}`}
 			data-vantuh-role={role}
 			onClick={({ target }) => {
 				if (target instanceof Element && target.closest("a[data-coding-row]") !== null) setOpen(true);
 			}}
+			style={ending && ({ "--ending": JSON.stringify(t(ending)) } as CSSProperties)}
 		>
 			{all.length === 0 ? null : (
 				<IconButton

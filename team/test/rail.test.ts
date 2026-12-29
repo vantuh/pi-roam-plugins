@@ -186,7 +186,7 @@ async function rested(session: string, count: number): Promise<void> {
 }
 
 /** Ends a task as if the lander or a person had. */
-async function over(title: string, state: "landed" | "closed"): Promise<void> {
+async function over(title: string, state: "landed" | "closed" | "failed"): Promise<void> {
 	const { task } = await w.task("at work", (row) => row.state === "working", title);
 	await w.root(async (ctx) =>
 		(await ctx.get(TeamStore, {})).patch({ task, from: ["working"], set: { state, cleaned: 1 } }, ctx),
@@ -315,15 +315,15 @@ for (const plugins of BESIDE)
 		await open(plugins);
 		await show("Main");
 		const [main, others] = ["Team, Main", "Other sessions, Docs"];
-		await rows(`${main}, -${LONG}, -Fix it, -Landed 1, ${others}`);
+		await rows(`${main}, -${LONG}, -Fix it, -Finished 1, ${others}`);
 
 		// A press opens the chat and unfolds; the arrow does the second alone.
 		await p.browser.click(row("Fix it"));
 		await isOpen("Fix it");
-		await rows(`${main}, -${LONG}, -Fix it, --busy worker, --reviewer, -Landed 1, ${others}`);
+		await rows(`${main}, -${LONG}, -Fix it, --busy worker, --reviewer, -Finished 1, ${others}`);
 		await p.browser.click(arrow("Fix it"));
 		await p.browser.click(arrow("Main"));
-		await rows(`${main}, -scout, -${LONG}, -Fix it, -Landed 1, ${others}`);
+		await rows(`${main}, -scout, -${LONG}, -Fix it, -Finished 1, ${others}`);
 		await isOpen("Fix it");
 		assert.equal(await p.browser.evaluate(`document.querySelector('${arrow(LONG)}')`), null, "it has no subagents");
 
@@ -332,16 +332,16 @@ for (const plugins of BESIDE)
 		await p.browser.click(row("Old fix"));
 		await isOpen("Old fix");
 		await p.browser.reload();
-		await rows(`${main}, -scout, -${LONG}, -Fix it, -Landed 1, --Old fix, ---broken helper, ${others}`);
+		await rows(`${main}, -scout, -${LONG}, -Fix it, -Finished 1, --Old fix, ---broken helper, ${others}`);
 		await p.browser.click(`${FINISHED}[aria-expanded="true"]`);
 		await p.browser.click(OTHERS);
 		await rows(
-			`${main}, -scout, -${LONG}, -Fix it, -Landed 1, --Old fix, ---broken helper, Other sessions, -New chat, -Old chat, Docs`,
+			`${main}, -scout, -${LONG}, -Fix it, -Finished 1, --Old fix, ---broken helper, Other sessions, -New chat, -Old chat, Docs`,
 		);
 		await show("New chat");
-		await rows(`${main}, -scout, -${LONG}, -Fix it, -Landed 1, Other sessions, -New chat, -Old chat, Docs`);
+		await rows(`${main}, -scout, -${LONG}, -Fix it, -Finished 1, Other sessions, -New chat, -Old chat, Docs`);
 		await p.browser.click(`${OTHERS}[aria-expanded="true"]`);
-		await rows(`${main}, -scout, -${LONG}, -Fix it, -Landed 1, Other sessions, -New chat, Docs`);
+		await rows(`${main}, -scout, -${LONG}, -Fix it, -Finished 1, Other sessions, -New chat, Docs`);
 
 		// A project without a team keeps Pi's own list.
 		await show("No team");
@@ -368,7 +368,7 @@ for (const plugins of [["team"], ["team", "panes-as-tabs"]])
 		await p.browser.click(arrow("Fix it"));
 		await p.open(addressOf("reviewer"));
 		await isWide("reviewer");
-		await rows(`Team, Main, -${LONG}, -Fix it, --reviewer, -Landed 1, Other sessions, Docs`);
+		await rows(`Team, Main, -${LONG}, -Fix it, --reviewer, -Finished 1, Other sessions, Docs`);
 
 		// One that Pi itself put in a split comes along, so the next is as wide too.
 		const busy = helpers.get("busy worker")!.conversation;
@@ -419,7 +419,7 @@ for (const plugins of BESIDE)
 				.filter((each) => getComputedStyle(each).backgroundColor === "rgb(251, 185, 26)")
 				.map((each) => each.closest("li").querySelector("[data-coding-row-name], [data-vantuh-sessions] > span:nth-child(2)"))
 				.map((name) => name.textContent).join() === "${wanted.join()}"`);
-		await ambers("Main", "Landed 1", "Other sessions");
+		await ambers("Main", "Finished 1", "Other sessions");
 		// Unfolded, the session's own row says it in the group's stead.
 		await p.browser.click(FINISHED);
 		await p.browser.click(OTHERS);
@@ -495,7 +495,7 @@ for (const [name, viewport] of [
 				};
 				assert.deepEqual(wrong, { signs: [], times: [], arrows: [] }, `off the column of ${signs["New chat"]}`);
 			};
-			await check("folded", "Site", "New chat", "Fix it", "Landed 1", "Other sessions", "Asks", "Works", "Unread");
+			await check("folded", "Site", "New chat", "Fix it", "Finished 1", "Other sessions", "Asks", "Works", "Unread");
 			// From the bottom up: what one opens moves none that is pressed after it.
 			for (const place of places) await p.browser.click(`[data-coding-fold="${place}"]`);
 			for (const each of [OTHERS, FINISHED, arrow("Old fix"), arrow("Fix it"), arrow("Main")])
@@ -504,12 +504,40 @@ for (const [name, viewport] of [
 			await check("open", "busy worker", "Old fix", "broken helper", "Old chat", "Asks inside", "Unread inside");
 		});
 
-it("calls them finished when one did not land", LIMITED, async () => {
-	await open(["team"]);
-	await over(LONG, "closed");
-	await show("Main");
-	await rows("Team, Main, -Fix it, -Finished 2, Other sessions, Docs");
-});
+for (const [name, viewport] of [
+	["desktop", DESKTOP],
+	["phone", PHONE],
+] as const)
+	it(`says after its name how a task ended that did not land: ${name}`, LIMITED, async () => {
+		await open(["team", "projects"], { viewport });
+		await over("Fix it", "closed");
+		await over(LONG, "failed");
+		await show("Main");
+		if (viewport === PHONE) await p.browser.click("[data-coding-rail-open]");
+		await rows("Team, Main, -Finished 3, Other sessions, Docs");
+		await p.browser.click(FINISHED);
+		await rows(`Team, Main, -Finished 3, --${LONG}, --Old fix, --Fix it, Other sessions, Docs`);
+		await picture(`ended-${name}`);
+
+		// The word is drawn by the stylesheet, and so has no element of its own to look at.
+		const ends = await p.browser.evaluate(`${JSON.stringify([LONG, "Fix it", "Old fix"].map(row))}.map((row) => {
+			const name = document.querySelector(row + " [data-coding-row-name]");
+			const label = name.parentElement;
+			const room = label.getBoundingClientRect().right - name.getBoundingClientRect().right;
+			return [name.scrollWidth > name.clientWidth, room > 30, label.scrollWidth <= label.clientWidth];
+		})`);
+		assert.deepEqual(ends, [
+			[true, true, true],
+			[false, true, true],
+			[false, false, true],
+		]);
+		const { nodes } = (await p.browser.call("Accessibility.getFullAXTree", {})) as {
+			readonly nodes: readonly { readonly role?: { value: string }; readonly name?: { value: string } }[];
+		};
+		const links = nodes.filter(({ role }) => role?.value === "link").map((each) => each.name?.value);
+		for (const wanted of [`${LONG} failed`, "Fix it closed", "Old fix"])
+			assert.ok(links.includes(wanted), links.join());
+	});
 
 it("closes the drawer of a phone as a subagent opens", LIMITED, async () => {
 	await open(["team"], { viewport: PHONE });
@@ -526,7 +554,7 @@ it("closes the drawer of a phone as a subagent opens", LIMITED, async () => {
 it("steps with the arrow keys through all rows that show", LIMITED, async () => {
 	await open(["team", ...ALL]);
 	await show("Main");
-	await rows(`Team, Main, -${LONG}, -Fix it, -Landed 1, Other sessions, Docs`);
+	await rows(`Team, Main, -${LONG}, -Fix it, -Finished 1, Other sessions, Docs`);
 	const at = async (selector: string, key?: string) => {
 		if (key !== undefined)
 			for (const type of ["keyDown", "keyUp"]) await p.browser.call("Input.dispatchKeyEvent", { type, key });
@@ -556,7 +584,7 @@ it("steps with the arrow keys through all rows that show", LIMITED, async () => 
 it("renames the session that shows in the folded group at a double click", LIMITED, async () => {
 	await open(["team"]);
 	await show("Old chat");
-	await rows(`Team, Main, -${LONG}, -Fix it, -Landed 1, Other sessions, -Old chat, Docs`);
+	await rows(`Team, Main, -${LONG}, -Fix it, -Finished 1, Other sessions, -Old chat, Docs`);
 	await p.browser.settled(row("Old chat"));
 	const { x, y, width, height } = await p.browser.box(row("Old chat"));
 	const at = { x: x + width / 2, y: y + height / 2, button: "left", buttons: 1 };
@@ -591,7 +619,7 @@ for (const [name, plugins, look] of process.env.TEAM_PICTURES === undefined ? []
 			if ("viewport" in look) await p.browser.click("[data-coding-rail-open]");
 		};
 		await drawer();
-		await rows(`Team, Main, -${LONG}, -Fix it, -Landed 1, Other sessions, Docs`);
+		await rows(`Team, Main, -${LONG}, -Fix it, -Finished 1, Other sessions, Docs`);
 		await picture(`${name}-folded`);
 		for (const each of [arrow("Main"), arrow("Fix it"), FINISHED, arrow("Old fix"), OTHERS])
 			await p.browser.click(each);

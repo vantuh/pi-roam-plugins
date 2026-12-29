@@ -95,6 +95,21 @@ li:has(> .nothing) {
 	color: var(--ctp-mauve, var(--semantic-color-text-link));
 }
 
+/* How a task ended that didn't land, after its session's name: a long name is cut, the word never. The space is for
+ * screen readers. */
+.ended.ended :has(> [data-coding-row-name]) {
+	display: flex;
+	align-items: baseline;
+	gap: var(--semantic-dimension-space-control-gap-large);
+}
+
+.ended :has(> [data-coding-row-name])::after {
+	content: " " var(--ending);
+	flex: none;
+	color: color-mix(in oklab, var(--semantic-color-text-secondary) 88%, var(--semantic-color-background-canvas));
+	font: var(--semantic-typography-ui-tertiary);
+}
+
 /* The arrow that folds the subagents, between the line and the row's icon. */
 .member > .arrow {
 	position: absolute;
@@ -169,6 +184,7 @@ li:has(> .nothing) {
 		inset-inline: -0.875rem -0.625rem;
 	}
 
+	.ended :has(> [data-coding-row-name])::after,
 	.time {
 		font: var(--semantic-typography-ui-secondary);
 	}

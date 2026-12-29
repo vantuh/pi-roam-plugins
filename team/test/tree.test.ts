@@ -35,17 +35,20 @@ it("puts a task that is over, however it ended, with the finished", () => {
 		]);
 });
 
-it("says that all landed only when they did", () => {
-	const landed = (...states: TaskState[]) =>
-		groupSessions(
-			rows,
-			"main",
-			states.map((state, at) => ({ session: `task-${at + 1}`, state })),
-		).allLanded;
-	assert.equal(landed("landed", "landed"), true);
-	assert.equal(landed("landed", "working"), true);
-	assert.equal(landed("landed", "closed"), false);
-	assert.equal(landed("failed"), false);
+it("says how a task ended only when it didn't land", () => {
+	const states = ["landed", "working", "closed", "failed"] as const;
+	const { notLanded } = groupSessions(
+		rows,
+		"main",
+		states.map((state) => ({ session: state, state })),
+	);
+	assert.deepEqual(
+		[...notLanded],
+		[
+			["closed", "closed"],
+			["failed", "failed"],
+		],
+	);
 });
 
 it("loses no session: one that isn't surely the team's is an other", () => {

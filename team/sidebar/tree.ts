@@ -3,6 +3,9 @@
 import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
 import { FINAL_STATES, type Task } from "../contract.ts";
 
+/** The two ways a task can end without landing. */
+export type NotLanded = Extract<Task["state"], "closed" | "failed">;
+
 /** The sessions of a project, sorted by where they stand in the sidebar. */
 export type SessionGroups<Row> = {
 	readonly main: Row | undefined;
@@ -10,8 +13,8 @@ export type SessionGroups<Row> = {
 	readonly atWork: readonly Row[];
 	/** The coordinators whose task is over. */
 	readonly finished: readonly Row[];
-	/** Whether every task of the finished ones landed. */
-	readonly allLanded: boolean;
+	/** How the finished tasks ended that didn't land, by their session. */
+	readonly notLanded: ReadonlyMap<string, NotLanded>;
 	readonly others: readonly Row[];
 };
 
@@ -27,12 +30,15 @@ export function groupSessions<Row extends { readonly workspace: string }>(
 	const stateBySession = new Map<string, Task["state"]>(tasks.map(({ session, state }) => [session, state]));
 	const coordinators = rows.filter(({ workspace }) => workspace !== main && stateBySession.has(workspace));
 	const isOver = ({ workspace }: Row) => FINAL_STATES.includes(stateBySession.get(workspace)!);
-	const finished = coordinators.filter(isOver);
 	return {
 		main: rows.find(({ workspace }) => workspace === main),
 		atWork: coordinators.filter((row) => !isOver(row)),
-		finished,
-		allLanded: finished.every(({ workspace }) => stateBySession.get(workspace) === "landed"),
+		finished: coordinators.filter(isOver),
+		notLanded: new Map(
+			tasks.flatMap(({ session, state }) =>
+				state === "closed" || state === "failed" ? [[session, state] as const] : [],
+			),
+		),
 		others: rows.filter(({ workspace }) => workspace !== main && !stateBySession.has(workspace)),
 	};
 }

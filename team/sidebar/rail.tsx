@@ -36,7 +36,7 @@ import {
 } from "./members.tsx";
 import styles from "./rail.module.css";
 import { type Teams, useTeams } from "./teams.ts";
-import { groupSessions, mostUrgent } from "./tree.ts";
+import { groupSessions, mostUrgent, type NotLanded } from "./tree.ts";
 
 type GroupName = "others" | "finished";
 
@@ -59,6 +59,7 @@ type Group = {
 	readonly project: WorkspaceId;
 	readonly rows: readonly RailRow[];
 	readonly children: readonly ChildRow[];
+	readonly notLanded: ReadonlyMap<string, NotLanded>;
 };
 
 /**
@@ -67,7 +68,7 @@ type Group = {
  * the names around them and stand in error messages.
  */
 type RowPurpose =
-	| { readonly kind: "member"; readonly role: MemberRole }
+	| { readonly kind: "member"; readonly role: MemberRole; readonly ending?: NotLanded }
 	| { readonly kind: "helpers"; readonly of: RailRow }
 	/** The coordinators, and their group of finished ones. */
 	| { readonly kind: "branch"; readonly rows: readonly RailRow[] }
@@ -82,7 +83,7 @@ const purposes = new WeakMap<readonly WorkspaceId[], RowPurpose>();
 /** Called when an added row can't be drawn. */
 const ReportBroken = createContext<() => void>(() => {});
 
-type GroupTitles = { readonly others: string; finished(count: number, landed: boolean): string };
+type GroupTitles = { readonly others: string; finished(count: number): string };
 
 /** Pi Roam's sidebar with the tree in it. */
 export function TeamRail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) {
@@ -90,7 +91,7 @@ export function TeamRail({ model, BuiltIn }: Around<{ readonly model: RailModel 
 	const { t } = useMessages(messages);
 	const source = useMemo(() => treeSource(model.source), [model.source]);
 	const tree = useMemo(() => {
-		const finished = (count: number, landed: boolean) => t(landed ? "landedCount" : "finishedCount", count);
+		const finished = (count: number) => t("finishedCount", count);
 		return treeModel(model, source, teams, { others: t("others"), finished });
 	}, [model, source, teams, t]);
 	// If drawing one added row fails, the sessions below it would be gone from the sidebar. Then Pi Roam's own list
@@ -117,19 +118,26 @@ function treeModel(model: RailModel, source: LevelSource, teams: Teams, titles: 
 			const level = model.level(held);
 			const team = teams.get(level.workspace);
 			if (team === undefined) return level;
-			const { main, atWork, finished, allLanded, others } = groupSessions(level.sessions, team.main, team.tasks);
+			const { main, atWork, finished, notLanded, others } = groupSessions(level.sessions, team.main, team.tasks);
 			const groupRow = (group: GroupName, rows: readonly RailRow[], title: string) => {
 				if (rows.length === 0) return NO_ROWS;
 				const ids = new Set(rows.map((row) => row.workspace));
 				const children = (held.children ?? []).filter((child) => ids.has(child.workspace));
 				const project = level.workspace;
 				return [
-					makeAddedRow(held.path, group, project, title, { kind: "fold", name: group, project, rows, children }),
+					makeAddedRow(held.path, group, project, title, {
+						kind: "fold",
+						name: group,
+						project,
+						rows,
+						children,
+						notLanded,
+					}),
 				];
 			};
 			const coordinators = [
 				...atWork.flatMap((row) => withSubagents(row, "coordinator")),
-				...groupRow("finished", finished, titles.finished(finished.length, allLanded)),
+				...groupRow("finished", finished, titles.finished(finished.length)),
 			];
 			return {
 				...level,
@@ -151,7 +159,8 @@ function rowsBelow(purpose: RowPurpose, held: HeldLevel): readonly RailRow[] {
 	if (purpose.kind !== "fold") return NO_ROWS;
 	const shown = new Set(held.children?.map(({ workspace }) => workspace));
 	const rows = purpose.rows.filter(({ workspace }) => shown.has(workspace));
-	return purpose.name === "others" ? rows : rows.flatMap((row) => withSubagents(row, "coordinator"));
+	if (purpose.name === "others") return rows;
+	return rows.flatMap((row) => withSubagents(row, "coordinator", purpose.notLanded.get(row.workspace)));
 }
 
 /** Main's row, the one for its subagents, and one more whose level below holds everybody who works for Main. */
@@ -161,9 +170,9 @@ function underMain(main: RailRow, rows: readonly RailRow[]): readonly RailRow[] 
 }
 
 /** Two rows for a session of the team: its own, and right after it one that holds its subagents. */
-function withSubagents(row: RailRow, role: MemberRole): readonly [RailRow, RailRow] {
+function withSubagents(row: RailRow, role: MemberRole, ending?: NotLanded): readonly [RailRow, RailRow] {
 	return [
-		memberRow(row, role),
+		memberRow(row, role, ending),
 		makeAddedRow(row.path.slice(0, -1), "helpers", row.workspace, "", { kind: "helpers", of: row }),
 	];
 }
@@ -172,18 +181,21 @@ function withSubagents(row: RailRow, role: MemberRole): readonly [RailRow, RailR
  * The rows made by `memberRow`, by the rail's row each was made from. The rail draws a row again whenever it is another
  * object, so the same one is given out for as long as the rail keeps its own.
  */
-const memberRows = new WeakMap<RailRow, { readonly role: MemberRole; readonly row: RailRow }>();
+const memberRows = new WeakMap<
+	RailRow,
+	{ readonly role: MemberRole; readonly ending: NotLanded | undefined; readonly row: RailRow }
+>();
 
 /**
  * The row of Main or a coordinator: a copy of the rail's own. The original may also stand elsewhere, such as in Pinned,
  * and has to look there as ever. The `path` is copied too, as the copy is known by it (`purposes`).
  */
-function memberRow(row: RailRow, role: MemberRole): RailRow {
+function memberRow(row: RailRow, role: MemberRole, ending?: NotLanded): RailRow {
 	const kept = memberRows.get(row);
-	if (kept?.role === role) return kept.row;
+	if (kept?.role === role && kept.ending === ending) return kept.row;
 	const made = { ...row, path: [...row.path] };
-	purposes.set(made.path, { kind: "member", role });
-	memberRows.set(row, { role, row: made });
+	purposes.set(made.path, { kind: "member", role, ending });
+	memberRows.set(row, { role, ending, row: made });
 	return made;
 }
 
@@ -262,7 +274,7 @@ function RowByPurpose({
 }: Around<{ readonly row: RailRow; readonly model: RailModel }> & { readonly purpose: RowPurpose }) {
 	switch (purpose.kind) {
 		case "member":
-			return <MemberRow BuiltIn={BuiltIn} model={model} role={purpose.role} row={row} />;
+			return <MemberRow BuiltIn={BuiltIn} ending={purpose.ending} model={model} role={purpose.role} row={row} />;
 		case "helpers":
 			return <SubagentLines of={purpose.of} />;
 		case "branch":

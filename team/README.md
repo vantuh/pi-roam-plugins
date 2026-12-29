@@ -33,7 +33,7 @@ A project with a team is a tree: who stands under whom works for them.
 │  ⑂ Fix the sign-in       a coordinator
 │  │  • reviewer           its subagents
 │  │  • builder
-│  › Landed 2
+│  › Finished 2
 Other sessions           ›
 ```
 
@@ -41,8 +41,8 @@ Other sessions           ›
   and unfolds them; without subagents there is none.
 - **A press on a subagent** opens its chat as a tab beside its session's, at the whole width, where you can write to it.
   Back returns. An archived one is gone from the tree.
-- **Landed** holds the tasks that are over for as long as their sessions are there. It is called **Finished** once one of
-  them was closed or failed.
+- **Finished** holds the tasks that are over for as long as their sessions are there. One that didn't land says `closed` or
+  `failed` after its name.
 - **Other sessions** are all the rest of the project's.
 - **A session that waits for you** ends in an amber number, in place of its own mark; its subagents' questions count too. A
   failed one keeps the red mark beside it.
