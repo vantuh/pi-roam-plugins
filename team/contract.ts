@@ -190,6 +190,11 @@ export const MrArgs = obj({
 /** What an agent's call answers, in words. */
 const Said = obj({ said: str() });
 
+/** What an agent was told as a run of its starts: the state of things, the memory's lines that changed, the slugs deleted. */
+export type Note = { readonly now: string; readonly changed: string[]; readonly gone: string[] };
+/** For the model alone: the chat draws nothing for it (`NoNote`). */
+export const NoteEntry = teamPlugin.entry<Note>("note");
+
 export const TeamView = teamPlugin.view("team");
 
 export const TeamKind = teamPlugin.thing("team", {

@@ -30,6 +30,8 @@ What it does for people is in `README.md`.
   key makes a repeated raise the same request.
 - **Prompts are constant texts** by role and task: a section that changes has the provider read the whole chat anew. What
   changes comes as a note.
+- **An entry kind of the plugin needs a renderer** (`entryRenderer` in `web.tsx`), also one people shouldn't see: without it the
+  chat draws an empty message by "Someone".
 - **Nothing is deleted that isn't on the target.** A worktree stays with uncommitted changes, off its branch, or when git can't
   read it; a branch stays when it is ahead, after a landing when its tip isn't the submitted commit. In doubt, keep.
 - **A task keeps the folder it started in.** The project's settings may name another repository by now.
@@ -39,5 +41,5 @@ What it does for people is in `README.md`.
 ## Tests
 
 `test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/agents.test.ts` has scripted models go the whole way through the
-real tools and prompts; `test/page.test.ts` presses Merge in a browser (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
+real tools and prompts; `test/page.test.ts` presses Merge and reads Main's chat in a browser (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
 `TEAM_WORKTREES` puts the worktrees elsewhere.

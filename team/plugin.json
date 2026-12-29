@@ -5,6 +5,6 @@
 	"title": "Team",
 	"description": "One lasting session per project, Main, which hands work to coordinators in worktrees of their own; code is reviewed, checked and merged once you say yes.",
 	"icon": "group",
-	"requires": ["pi.sessions", "pi.coding", "pi.subagents"],
+	"requires": ["pi.sessions", "pi.coding", "pi.subagents", "pi.transcript"],
 	"default": "off"
 }

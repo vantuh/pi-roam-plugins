@@ -10,11 +10,7 @@ import {
 	type EntryRecord,
 	LiveDoc,
 } from "@earendil-works/pi-roam/v1/worker";
-import { teamPlugin } from "./plugin.ts";
-
-/** What an agent was told as a run of its starts: the state of things, the memory's lines that changed, the slugs deleted. */
-type Note = { readonly now: string; readonly changed: string[]; readonly gone: string[] };
-const NoteEntry = teamPlugin.entry<Note>("note");
+import { type Note, NoteEntry } from "./contract.ts";
 
 /** The memory index as the model knows it, by slug. */
 type Index = ReadonlyMap<string, string>;

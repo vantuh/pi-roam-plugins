@@ -1,4 +1,5 @@
-// A person's side in a browser: the question in the coordinator's chat merges on a press, and the team's view shows it.
+// A person's side in a browser: the question in the coordinator's chat merges on a press, the team's view shows it, and a
+// chat shows what was said, never the plugin's notes to the model.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -50,4 +51,49 @@ it("merges on a press in the chat, and shows the team", { skip: BROWSER_SKIP }, 
 		await p.browser.text("[data-team-screen]"),
 		/Another one[\s\S]*Say what the site is[\s\S]*Tabs, not spaces/,
 	);
+});
+
+/** The chat's rows as they show: each one's words and height, but the top edge's. */
+function rows(): Promise<{ text: string; height: number }[]> {
+	return p.browser.evaluate(
+		`[...document.querySelectorAll('[data-row-key]:not([data-row-key="edge"])')].map((row) => ` +
+			"({ text: row.textContent, height: row.getBoundingClientRect().height }))",
+	);
+}
+
+/** Writes `text` in the open chat, as a person does, and waits for the answer `answer`. */
+async function say(text: string, answer: string): Promise<void> {
+	await p.browser.type("[data-composer-field] [contenteditable]", text);
+	await p.browser.enter();
+	await p.browser.wait(`document.querySelector("[data-transcript-scroller]").textContent.includes("${answer}")`);
+}
+
+it("shows nothing of the notes to the model in Main's chat", { skip: BROWSER_SKIP }, async () => {
+	p = await openPage({ plugins: PLUGINS, as: owner, viewport: DESKTOP }, context);
+	w = await new World().open({ main: ["First answer.", "Second answer."] }, {}, p);
+	/** What shows is what was said; `notes` rows more are there and take no room. */
+	const onlySaid = async (said: RegExp[], notes: number) => {
+		const all = await rows();
+		const shown = all.filter(({ height }) => height > 0);
+		assert.equal(shown.length, said.length, JSON.stringify(all));
+		for (const [at, words] of said.entries()) assert.match(shown[at]!.text, words);
+		assert.deepEqual(
+			all.filter(({ height }) => height === 0),
+			Array.from({ length: notes }, () => ({ text: "", height: 0 })),
+		);
+	};
+	await p.open(`/at/w/${w.main}?app=${CodingApp}`);
+	await say("Tell me about the team", "First answer.");
+	await picture("first-message");
+	await onlySaid([/Tell me about the team/, /First answer\./], 1);
+
+	const ops = [{ op: "add" as const, slug: "tabs", kind: "decision" as const, line: "Tabs, not spaces", body: "So." }];
+	await w.as(w.main, (ref, ctx) => ref.remember!({ ops }, ctx));
+	await say("And now?", "Second answer.");
+	const said = [/Tell me about the team/, /First answer\./, /And now\?/, /Second answer\./];
+	await onlySaid(said, 2);
+	await p.browser.reload();
+	await p.browser.wait(`document.querySelector("[data-transcript-scroller]")?.textContent.includes("Second answer.")`);
+	await picture("reloaded");
+	await onlySaid(said, 2);
 });

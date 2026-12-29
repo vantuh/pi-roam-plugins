@@ -116,3 +116,11 @@
 	display: flex;
 	gap: var(--semantic-dimension-space-gap-small);
 }
+
+/*
+ * The row of a note to the model gives up the room above and below that every row of Pi Roam's chat has. It stays there
+ * without a height: the chat's list looks for the reader's place by its rows' boxes, which `display: none` takes away.
+ */
+[data-row-key]:has(> [data-transcript-entry] > .noNote) {
+	padding-block: 0;
+}

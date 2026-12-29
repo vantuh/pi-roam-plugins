@@ -3,11 +3,13 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { GroupIcon, Recommended, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
-import { TeamKind, TeamView } from "./contract.ts";
+import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
+import { NoteEntry, TeamKind, TeamView } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { LandForm, MrForm } from "./questions.tsx";
 import { LandRequest, MrRequest } from "./requests.ts";
 import { TeamScreen } from "./screen.tsx";
+import styles from "./team.module.css";
 
 export default defineFacet((_host, self) => {
 	thingPage(self, TeamKind, {
@@ -26,5 +28,11 @@ export default defineFacet((_host, self) => {
 	self.contribute(Recommended, [{ place: Project, kinds: [TeamKind] }]);
 	requestForm(self, LandRequest, LandForm, { keepDraft: true });
 	requestForm(self, MrRequest, MrForm, { keepDraft: true });
+	entryRenderer(self, NoteEntry, NoNote);
 	self.contribute(Translations, messages.translations);
 });
+
+/** A note to the model, in the chat: nothing. Without a renderer Pi Roam draws an empty message by "Someone". */
+function NoNote() {
+	return <span className={styles.noNote} hidden />;
+}
