@@ -1,10 +1,10 @@
-// The project's kanban cards go to Main: `../kanban/takers.ts` asks here who takes them. The person calling opens Main as
+// The project's kanban cards go to Main: `../../kanban/takers.ts` asks here who takes them. The person calling opens Main as
 // on the Team page, so their own rights decide, and Main gets the message in their name.
 
 import { idOf, withTicks } from "@earendil-works/pi-roam/v1";
 import { callerKey, SessionAccess } from "@earendil-works/pi-roam/v1/server";
-import type { Card, CardTaker } from "../kanban/takers.ts";
-import { TeamKind } from "./contract.ts";
+import type { Card, CardTaker } from "../../kanban/takers.ts";
+import { TeamKind } from "../contract.ts";
 import { thingsIn } from "./sessions.ts";
 
 /** What Main is told of a card, as the person who gave it would say it. */

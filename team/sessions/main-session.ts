@@ -4,10 +4,10 @@
 import { type PersonId, reportError, type SessionId, sessionOf } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, processLock, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { MAIN_NAME, type TeamId } from "./contract.ts";
-import { teamPlugin } from "./plugin.ts";
+import { MAIN_NAME, type TeamId } from "../contract.ts";
+import { teamPlugin } from "../plugin.ts";
+import { NO_SESSION, TeamStore } from "../store/store.ts";
 import { type Root, rename, sessionNamed, setArchived } from "./sessions.ts";
-import { NO_SESSION, TeamStore } from "./store.ts";
 
 /** The session of `team`'s Main, made for `person` where there is none. */
 export async function ensureMain(team: TeamId, person: PersonId, root: Root): Promise<SessionId> {

@@ -11,7 +11,7 @@ import {
 	type TaskRuntime,
 } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { teamPlugin } from "./plugin.ts";
+import { teamPlugin } from "../plugin.ts";
 import { BACK, NOT_COMPACTED, tool } from "./prompts.ts";
 
 type Input = { compaction: TaskId<CompactionResult> };

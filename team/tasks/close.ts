@@ -1,9 +1,9 @@
 // Ending a task without a landing: by its coordinator, by Main, by a person on the page, or as its session is archived.
 
 import { invalid, type Reference, type SessionId } from "@earendil-works/pi-roam/v1";
-import { messages } from "./messages.ts";
-import { type Host, type Root, takeBack } from "./sessions.ts";
-import { reportId, type TaskRow, type TeamStore } from "./store.ts";
+import { messages } from "../messages.ts";
+import { type Host, type Root, takeBack } from "../sessions/sessions.ts";
+import { reportId, type TaskRow, type TeamStore } from "../store/store.ts";
 
 const CLOSABLE = ["starting", "working", "queued", "checking", "asking"] as const;
 

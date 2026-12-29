@@ -26,8 +26,7 @@ import {
 	Things,
 } from "@earendil-works/pi-roam/v1/server";
 import { type SessionSummary, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { close } from "./close.ts";
-import { OVER, type TaskState } from "./contract.ts";
+import { OVER, type TaskState } from "../contract.ts";
 import {
 	addWorktree,
 	aheadOf,
@@ -42,12 +41,12 @@ import {
 	removeWorktree,
 	tipOf,
 	uncommitted,
-} from "./git.ts";
-import { check, isRefusal, keptRef, move, type Refusal, setUp } from "./lander.ts";
-import { makeMr } from "./merge-request.ts";
-import { teamPlugin } from "./plugin.ts";
-import { type Answer, type LandInput, LandRequest, type MrInput, MrRequest } from "./requests.ts";
-import { git } from "./run.ts";
+} from "../landing/git.ts";
+import { check, isRefusal, keptRef, move, type Refusal, setUp } from "../landing/lander.ts";
+import { makeMr } from "../landing/merge-request.ts";
+import { git } from "../landing/run.ts";
+import { teamPlugin } from "../plugin.ts";
+import { type Answer, type LandInput, LandRequest, type MrInput, MrRequest } from "../requests.ts";
 import {
 	ask,
 	asksPeople,
@@ -60,8 +59,17 @@ import {
 	standings,
 	takeBack,
 	tell,
-} from "./sessions.ts";
-import { type MrRow, NO_SESSION, reportId, type TaskPatch, type TaskRow, type TeamRow, TeamStore } from "./store.ts";
+} from "../sessions/sessions.ts";
+import {
+	type MrRow,
+	NO_SESSION,
+	reportId,
+	type TaskPatch,
+	type TaskRow,
+	type TeamRow,
+	TeamStore,
+} from "../store/store.ts";
+import { close } from "./close.ts";
 
 const LOOK = 1_000;
 /** How long a job that failed waits before it is tried again. */

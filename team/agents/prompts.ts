@@ -5,7 +5,7 @@
 import { agentTool } from "@earendil-works/pi-roam/v1";
 import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import { SubagentToolsKind } from "@earendil-works/pi-roam/v1/subagents";
-import { type Mine, OVER, TeamKind } from "./contract.ts";
+import { type Mine, OVER, TeamKind } from "../contract.ts";
 
 export const tool = (verb: string) => agentTool(TeamKind.name, verb);
 export const SPAWN = agentTool(SubagentToolsKind.name, "spawn");

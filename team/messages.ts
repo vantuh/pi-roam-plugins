@@ -1,4 +1,4 @@
-// The plugin's texts people see. What agents read is in `prompts.ts` and beside the tools.
+// The plugin's texts people see. What agents read is in `agents/prompts.ts` and beside the tools.
 
 import { formatTime } from "@earendil-works/pi-roam/v1";
 import { teamPlugin } from "./plugin.ts";

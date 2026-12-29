@@ -5,8 +5,8 @@ import { Markdown } from "@earendil-works/elanor-markdown/react";
 import { Button, TextArea } from "@earendil-works/elanor-react";
 import { type RequestFormProps, useMessages, useRequest } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
-import { messages } from "./messages.ts";
-import type { Answer, LandInput, MrInput } from "./requests.ts";
+import { messages } from "../messages.ts";
+import type { Answer, LandInput, MrInput } from "../requests.ts";
 import styles from "./team.module.css";
 
 type Props<I> = RequestFormProps<I, Answer>;

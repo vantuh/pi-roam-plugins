@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { TaskState } from "../contract.ts";
-import { loudest, treeOf } from "../tree.ts";
+import { loudest, treeOf } from "../sidebar/tree.ts";
 
 const rows = ["chat", "task-2", "main", "older", "task-1"].map((workspace) => ({ workspace }));
 const names = (part: readonly { workspace: string }[]) => part.map(({ workspace }) => workspace).join(" ");

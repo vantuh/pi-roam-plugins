@@ -4,11 +4,11 @@
 
 import { existsSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
-import type { Settings } from "./contract.ts";
+import type { Settings } from "../contract.ts";
+import type { TaskRow, TeamRow } from "../store/store.ts";
 import { addWorktree, commitOf, fastForward, isIn, removeWorktree, resetTo, squash, tipOf } from "./git.ts";
 import { integrationIn, rootOf } from "./places.ts";
 import { git, runCommand } from "./run.ts";
-import type { TaskRow, TeamRow } from "./store.ts";
 
 /** What the lander refuses, with the end of what a command printed. */
 export type Refusal = { readonly reason: string; readonly output: string };

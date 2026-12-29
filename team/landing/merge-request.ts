@@ -1,9 +1,9 @@
 // Pushing a feature branch and opening its merge request, by the forge's own command line: `gh` for GitHub, `glab` for
 // GitLab. Only after a person's yes. Never forced: a remote that has other commits refuses the push.
 
+import type { MrRow } from "../store/store.ts";
 import { refOf } from "./git.ts";
 import { runProgram, tryGit } from "./run.ts";
-import type { MrRow } from "./store.ts";
 
 type Made = { readonly ok: boolean; readonly url: string; readonly said: string };
 

@@ -2,7 +2,7 @@
 // Ultimate's core (MIT, https://github.com/HazAT/ultimate).
 
 import { type EpochMs, invalid } from "@earendil-works/pi-roam/v1";
-import type { Memory, MemoryLine, MemoryOp } from "./contract.ts";
+import type { Memory, MemoryLine, MemoryOp } from "../contract.ts";
 
 export const MEMORY_LIMIT = 150;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,47}$/;

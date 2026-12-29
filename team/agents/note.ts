@@ -10,7 +10,7 @@ import {
 	type EntryRecord,
 	LiveDoc,
 } from "@earendil-works/pi-roam/v1/worker";
-import { type Note, NoteEntry } from "./contract.ts";
+import { type Note, NoteEntry } from "../contract.ts";
 
 /** The memory index as the model knows it, by slug. */
 type Index = ReadonlyMap<string, string>;

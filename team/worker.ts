@@ -39,7 +39,10 @@ import {
 	shownText,
 	thingHarness,
 } from "@earendil-works/pi-roam/v1/worker/harness";
-import { compacting } from "./compact.ts";
+import { compacting } from "./agents/compact.ts";
+import { indexIn, placeNote } from "./agents/note.ts";
+import { coordinatorText, HELPER_TOOLS, MAIN, MEMORY_INTRO, NO_EDITS, REFUSED, SPAWN, tool } from "./agents/prompts.ts";
+import { ROLE_NAMES, ROLES, taskOf, VERDICT } from "./agents/roles.ts";
 import {
 	Finding,
 	Memory,
@@ -53,11 +56,8 @@ import {
 	type TeamId,
 	TeamKind,
 } from "./contract.ts";
-import { indexLine, MEMORY_RULES } from "./memory.ts";
-import { indexIn, placeNote } from "./note.ts";
 import { teamPlugin } from "./plugin.ts";
-import { coordinatorText, HELPER_TOOLS, MAIN, MEMORY_INTRO, NO_EDITS, REFUSED, SPAWN, tool } from "./prompts.ts";
-import { ROLE_NAMES, ROLES, taskOf, VERDICT } from "./roles.ts";
+import { indexLine, MEMORY_RULES } from "./store/memory.ts";
 
 const MEMORY_KEY = "project_memory";
 type Held = HeldThing<typeof TeamKind>;

@@ -1,6 +1,6 @@
 // The sidebar of a project with a team as a tree: Main, and under it on a thin line its own subagents, the coordinators at
 // work with theirs, and the finished ones in a group that folds; every other session in one more group. Only the coding
-// rail's model changes (`../projects/wrap.tsx`): its sessions' links, menus, pins and marks stay the rail's. A level with
+// rail's model changes (`../../projects/wrap.tsx`): its sessions' links, menus, pins and marks stay the rail's. A level with
 // a team gets more places, whose levels are those sessions' own rows. Such a place is no workspace: it is told from a real
 // one by its path (`places`), and this file draws its row and answers its level.
 
@@ -19,14 +19,14 @@ import {
 import type { HeldLevel, LevelAnswer, LevelSource, RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { WaitingNumber } from "../projects/asking.tsx";
-import rowEnd from "../projects/row-end.module.css";
-import { useWhole } from "../projects/whole.ts";
-import { type Around, Guard } from "../projects/wrap.tsx";
-import { AllTeams, type Task, TeamKind } from "./contract.ts";
+import { WaitingNumber } from "../../projects/asking.tsx";
+import rowEnd from "../../projects/row-end.module.css";
+import { useWhole } from "../../projects/whole.ts";
+import { type Around, Guard } from "../../projects/wrap.tsx";
+import { AllTeams, type Task, TeamKind } from "../contract.ts";
+import { messages } from "../messages.ts";
+import { teamPlugin } from "../plugin.ts";
 import { Helpers, Member, Now, NowProvider, type Role, useAnyFailed } from "./members.tsx";
-import { messages } from "./messages.ts";
-import { teamPlugin } from "./plugin.ts";
 import styles from "./rail.module.css";
 import { loudest, treeOf } from "./tree.ts";
 

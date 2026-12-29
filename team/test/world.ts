@@ -29,7 +29,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import { repositoryOf } from "../../projects/test/repository.ts";
 import { type SettingsChange, type TeamId, TeamKind } from "../contract.ts";
-import { type TaskRow, TeamStore } from "../store.ts";
+import { type TaskRow, TeamStore } from "../store/store.ts";
 
 const repository = await repositoryOf(["team"], ["kanban", "projects", "panes-as-tabs"]);
 after(() => repository.remove());

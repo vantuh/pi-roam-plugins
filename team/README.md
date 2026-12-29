@@ -115,3 +115,5 @@ Every role can have its own. Tell Main, "reviewers on Opus, high". Until then al
 The way of working, and most of the agents' words, are [Ultimate](https://github.com/HazAT/ultimate/tree/roam)'s, cut to one
 plugin. New here: the review a landing depends on, one commit per task, the feature branches and the question before each
 landing.
+
+To read the code, start with [how it works](docs/how-it-works.md).

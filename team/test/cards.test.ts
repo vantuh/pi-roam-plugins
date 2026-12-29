@@ -36,7 +36,7 @@ import {
 import { type BoardId, BoardKind, type Task } from "../../kanban/contract.ts";
 import { KanbanStore } from "../../kanban/store.ts";
 import { repositoryOf } from "../../projects/test/repository.ts";
-import { NO_SESSION, TeamStore } from "../store.ts";
+import { NO_SESSION, TeamStore } from "../store/store.ts";
 import { World } from "./world.ts";
 
 const both = await repositoryOf(["team", "kanban"], ["dictation", "projects", "panes-as-tabs"]);

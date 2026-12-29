@@ -1,7 +1,7 @@
 // Who stands where in the sidebar of a project with a team, and what a fold says of what it hides. Pure.
 
 import type { SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
-import { OVER, type Task } from "./contract.ts";
+import { OVER, type Task } from "../contract.ts";
 
 export type Tree<Row> = {
 	readonly main: Row | undefined;

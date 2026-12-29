@@ -1,13 +1,13 @@
-// Names each team's Main, for the page's life: as its project's main session (`../projects/mains.ts`), which the projects
-// dashboard opens as it shows no sidebar, and as the one who takes its board's cards (`../kanban/takers.web.ts`). The teams
+// Names each team's Main, for the page's life: as its project's main session (`../../projects/mains.ts`), which the projects
+// dashboard opens as it shows no sidebar, and as the one who takes its board's cards (`../../kanban/takers.web.ts`). The teams
 // are held once with the sidebar's (`useTeams`).
 
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { useEffect } from "react";
-import { TakerSlot } from "../kanban/takers.web.ts";
-import { MainSession } from "../projects/mains.ts";
-import { MAIN_NAME } from "./contract.ts";
+import { TakerSlot } from "../../kanban/takers.web.ts";
+import { MainSession } from "../../projects/mains.ts";
+import { MAIN_NAME } from "../contract.ts";
 import { useTeams } from "./rail.tsx";
 
 export function MainsHold() {

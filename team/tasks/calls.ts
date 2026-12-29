@@ -11,8 +11,7 @@ import {
 	type Reference,
 	type SessionId,
 } from "@earendil-works/pi-roam/v1";
-import { close } from "./close.ts";
-import { type Finding, OVER, type Settings, type SettingsChange, type TaskId, type TeamId } from "./contract.ts";
+import { type Finding, OVER, type Settings, type SettingsChange, type TaskId, type TeamId } from "../contract.ts";
 import {
 	aheadOf,
 	baseRef,
@@ -24,11 +23,12 @@ import {
 	isBranchName,
 	refOf,
 	uncommitted,
-} from "./git.ts";
-import { messages } from "./messages.ts";
-import { featureBranch, rootOf, slugOf } from "./places.ts";
-import { asksPeople, type Host, stopRun } from "./sessions.ts";
-import { newId, type Review, type TaskRow, type TeamRow, type TeamStore } from "./store.ts";
+} from "../landing/git.ts";
+import { featureBranch, rootOf, slugOf } from "../landing/places.ts";
+import { messages } from "../messages.ts";
+import { asksPeople, type Host, stopRun } from "../sessions/sessions.ts";
+import { newId, type Review, type TaskRow, type TeamRow, type TeamStore } from "../store/store.ts";
+import { close } from "./close.ts";
 
 type Root = Ctx<PiRoamPrincipal>;
 type Store = Reference<typeof TeamStore>;

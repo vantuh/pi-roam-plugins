@@ -24,12 +24,12 @@ import { applyPaneEdit, groupOf, type PaneId, type PaneNode, panesOf } from "@ea
 import { markOf, SessionMark, TimeAgo, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SubagentPane } from "@earendil-works/pi-roam/v1/web/subagents";
 import { type ComponentType, createContext, type ReactNode, useContext, useMemo } from "react";
-import { type Area, Areas, TRANSCRIPT } from "../panes-as-tabs/area.ts";
-import { WaitingNumber } from "../projects/asking.tsx";
-import rowEnd from "../projects/row-end.module.css";
-import { useWaiting, type Waiting } from "../projects/waiting.ts";
-import type { Around } from "../projects/wrap.tsx";
-import { messages } from "./messages.ts";
+import { type Area, Areas, TRANSCRIPT } from "../../panes-as-tabs/area.ts";
+import { WaitingNumber } from "../../projects/asking.tsx";
+import rowEnd from "../../projects/row-end.module.css";
+import { useWaiting, type Waiting } from "../../projects/waiting.ts";
+import type { Around } from "../../projects/wrap.tsx";
+import { messages } from "../messages.ts";
 import styles from "./rail.module.css";
 
 export type Role = "main" | "coordinator";

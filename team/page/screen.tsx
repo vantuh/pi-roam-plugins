@@ -17,9 +17,9 @@ import {
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { type ReactNode, useEffect, useState } from "react";
-import { type MemoryLine, OVER, type Settings, type Task, type TeamKind } from "./contract.ts";
-import { asMarkdown } from "./memory.ts";
-import { messages } from "./messages.ts";
+import { type MemoryLine, OVER, type Settings, type Task, type TeamKind } from "../contract.ts";
+import { messages } from "../messages.ts";
+import { asMarkdown } from "../store/memory.ts";
 import styles from "./team.module.css";
 
 type Props = ThingViewProps<typeof TeamKind, readonly ["main", "settings", "tasks", "memory"]>;

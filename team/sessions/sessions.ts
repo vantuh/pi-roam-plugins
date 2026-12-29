@@ -20,7 +20,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { type ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentKind, SessionControl, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
-import { teamPlugin } from "./plugin.ts";
+import { teamPlugin } from "../plugin.ts";
 
 export type Root = Ctx<PiRoamPrincipal>;
 export type Host = ServerRuntime["host"];

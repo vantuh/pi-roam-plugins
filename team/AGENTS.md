@@ -1,24 +1,18 @@
 # Building team
 
-What it does for people is in `README.md`.
+What it does for people is in `README.md`; how the code hangs together, with every file, in
+[`docs/how-it-works.md`](docs/how-it-works.md).
 
 ## The parts
 
-| File | What it holds |
-| --- | --- |
-| `contract.ts` | The kind `vantuh.team.team` (`override`: one per project), settings, tasks, memory |
-| `store.ts` | The tables and every write, each one transaction; `patch` changes a task only from the states it names |
-| `engine.ts` | What moves tasks on: a look each second, one job per thing to do |
-| `lander.ts`, `git.ts`, `run.ts` | A task as one commit on its target, the checks, moving the target |
-| `calls.ts`, `close.ts` | What agents ask; who asks is the session of the link, never an argument. `reviewGate` decides what may land |
-| `sessions.ts` | Telling, asking, stopping and archiving sessions |
-| `worker.ts`, `prompts.ts`, `roles.ts` | What a session's agents get, by `mine`: Main, a coordinator, or nothing |
-| `note.ts`, `compact.ts` | `<now>` and changes of the memory before a run's first input; Main's own compaction |
-| `screen.tsx`, `questions.tsx` | The Team page and the two questions |
-| `rail.tsx`, `tree.ts` | The tree in the sidebar: which row stands where, the groups that fold |
-| `mains.tsx` | Names each Main for the projects dashboard, by `../projects/mains.ts`, and for the board's button, by `../kanban/takers.web.ts` |
-| `cards.ts` | Takes the cards of the project's own board for Main (`../kanban/takers.ts`), and what Main is told of one |
-| `members.tsx` | Its rows: Main's and the coordinators' icon, arrow and marks; the subagents and how one opens |
+- Top folder: the three ways in (`server.ts`, `worker.ts`, `web.tsx`) and what all parts share.
+- `store/`: the tables and every write.
+- `tasks/`: a task's life, and what agents ask.
+- `landing/`: git, the checks, moving the target.
+- `sessions/`: telling, asking, stopping and archiving sessions.
+- `agents/`: what a session's agents read.
+- `page/`: the Team page and the two questions.
+- `sidebar/`: the tree in the sidebar.
 
 ## Rules
 
@@ -32,7 +26,7 @@ What it does for people is in `README.md`.
   `verdict` tool in the coordinator's own conversation.
 - **A question is raised as the session's worker** (`ask`), since only that gives a card in the chat and can be withdrawn. Its
   key makes a repeated raise the same request.
-- **The question's look:** the form in `questions.tsx` has to do without `../theme`, which frames the card and styles the
+- **The question's look:** the form in `page/questions.tsx` has to do without `../theme`, which frames the card and styles the
   buttons by `data-team-question`, `data-team-keys` and `data-team-given`. The answer's line reads the request once more
   (`useRequest`) for who and when, and then hides Pi Roam's own "Answered by …" (`data-request-settled`, right before the
   form); if Pi Roam changes that, the name stands there twice.
@@ -50,18 +44,18 @@ What it does for people is in `README.md`.
   read it; a branch stays when it is ahead, after a landing when its tip isn't the submitted commit. In doubt, keep.
 - **A task keeps the folder it started in.** The project's settings may name another repository by now.
 - **An error in the lander goes to the coordinator** as a refusal. Retried by itself it would hold up every other task.
-- **The tree's groups are no workspaces.** `rail.tsx` gives the coding rail a model whose levels have more rows, inert so
+- **The tree's groups are no workspaces.** `sidebar/rail.tsx` gives the coding rail a model whose levels have more rows, inert so
   the rail reads nothing of them and always asks for the level below: what stands under Main, a session's subagents, the
   two groups. What a row stands for is found by the identity of its `path`, which the rail hands on. A session's row is a
   copy of the rail's own object, kept while that one is, so Pinned draws the same session as ever. Whose session it is
   comes from the team's `main` and `tasks`; a team that can't be read leaves the list as Pi Roam's.
 - **A row that can't be drawn must not hide those below it:** then `Broken` gives the whole rail Pi Roam's own model back.
-- **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `mains.tsx` shares that hold and keeps it
+- **What is held for the sidebar:** each team's `main` and `tasks` (`useTeams`; `sidebar/mains.tsx` shares that hold and keeps it
   for the page's life); the Inbox once; and the `subagents` list of Main, of every coordinator at work and of every
   finished one that isn't archived, folded or not, as a fold says that one inside failed. Never those of "Other sessions":
   their own status says enough. The server reads these lists, no session wakes.
 - **The amber number on a session's row** is `../projects/asking.tsx`, by the rail model's `look`, and counts its subagents'
-  questions too. `rail.tsx` and `members.tsx` draw only a folded group's and a subagent's.
+  questions too. `sidebar/rail.tsx` and `sidebar/members.tsx` draw only a folded group's and a subagent's.
 - **A row's end** is laid out by `../projects/row-end.module.css`, never by a rule of its own, or it leaves the column of
   Pi Roam's rows.
 - **A subagent opens by its address** (`~side/pi.subagents.pane/<conversation>`), and just before by a write to the

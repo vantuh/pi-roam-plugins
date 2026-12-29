@@ -6,10 +6,10 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
 import type { ModelId, ProviderId } from "@earendil-works/pi-roam/v1/providers";
-import { reviewGate } from "../calls.ts";
 import type { Finding } from "../contract.ts";
-import { codeOf } from "../git.ts";
-import { setArchived } from "../sessions.ts";
+import { codeOf } from "../landing/git.ts";
+import { setArchived } from "../sessions/sessions.ts";
+import { reviewGate } from "../tasks/calls.ts";
 import { commit, git, World } from "./world.ts";
 
 let w: World;

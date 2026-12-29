@@ -34,8 +34,8 @@ import {
 } from "@earendil-works/pi-roam/v1/testing";
 import { repositoryOf } from "../../projects/test/repository.ts";
 import { LandRequest } from "../requests.ts";
-import { standings, thingsIn } from "../sessions.ts";
-import { TeamStore } from "../store.ts";
+import { standings, thingsIn } from "../sessions/sessions.ts";
+import { TeamStore } from "../store/store.ts";
 import { World } from "./world.ts";
 
 const BESIDE = [["team"], ["team", "projects"]];

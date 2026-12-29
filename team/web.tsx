@@ -1,5 +1,5 @@
 // The team on the page: its view (tasks, memory, how work lands), the forms of its two questions, the sidebar's group of
-// the project's other sessions (`rail.tsx`), and each Main named for the projects dashboard (`mains.tsx`).
+// the project's other sessions (`sidebar/rail.tsx`), and each Main named for the projects dashboard (`sidebar/mains.tsx`).
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
@@ -10,14 +10,14 @@ import { askingRail } from "../projects/asking.tsx";
 import { useWaiting } from "../projects/waiting.ts";
 import { wrapPart } from "../projects/wrap.tsx";
 import { NoteEntry, TeamKind, TeamView } from "./contract.ts";
-import { MainsHold } from "./mains.tsx";
 import { messages } from "./messages.ts";
+import { LandForm, MrForm } from "./page/questions.tsx";
+import { TeamScreen } from "./page/screen.tsx";
+import styles from "./page/team.module.css";
 import { teamPlugin } from "./plugin.ts";
-import { LandForm, MrForm } from "./questions.tsx";
-import { Rail, Row } from "./rail.tsx";
 import { LandRequest, MrRequest } from "./requests.ts";
-import { TeamScreen } from "./screen.tsx";
-import styles from "./team.module.css";
+import { MainsHold } from "./sidebar/mains.tsx";
+import { Rail, Row } from "./sidebar/rail.tsx";
 
 export default defineFacet((host, self) => {
 	thingPage(self, TeamKind, {

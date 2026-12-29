@@ -38,9 +38,9 @@ import {
 	TaskId,
 	TaskState,
 	TeamId,
-} from "./contract.ts";
+} from "../contract.ts";
+import { teamPlugin } from "../plugin.ts";
 import { applied } from "./memory.ts";
-import { teamPlugin } from "./plugin.ts";
 
 export const NO_SESSION = "" as SessionId;
 
