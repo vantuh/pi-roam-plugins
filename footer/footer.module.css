@@ -71,6 +71,14 @@
 }
 
 /*
+ * With no limits after it, where it works ends the row. The row reaches 6px past the field for the padding its words
+ * have; the computer icon has only 2px, so it stuck out: 4px bring it to the field's edge.
+ */
+[data-composer-footer]:not(:has([data-vantuh-limits])) [data-sessions-location] {
+	margin-inline-end: var(--semantic-dimension-space-gap-x-small);
+}
+
+/*
  * A wide composer: the middle stands at the row's very centre, whatever the start and the end hold (the automatic
  * margins only centre it between them, so a long model name pushed it aside). The cache figure takes a fixed width
  * (seven digits' room, "CH 100%") centred on the row; tok/s ends a gap before it, the context starts a gap after it.

@@ -14,4 +14,6 @@ What it does for people is in `README.md`.
 - Up to 40rem Pi hides the cache figure; with no tok/s either, nothing carries the middle's margin.
 - With a phone's More button in the row (`data-composer-more`), the row is centred instead of on its baseline: the icon
   has none, and its dots hung above the words.
+- With no limits in the row (a phone keeps them in More), the computer icon (`data-sessions-location`) ends it and gets
+  4px after it, or it stuck out past the field's edge.
 - The cache figure's popover opens centred over the figure, as the context's and the branch's do.
