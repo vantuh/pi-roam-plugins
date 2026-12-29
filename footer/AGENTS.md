@@ -12,4 +12,6 @@ What it does for people is in `README.md`.
   cache figure takes a fixed width centred on the row, tok/s ends a gap before it and the context starts a gap after it
   (out of the flow, so nothing else moves). Narrower, the middle could reach the start, so the automatic margins stay.
 - Up to 40rem Pi hides the cache figure; with no tok/s either, nothing carries the middle's margin.
+- With a phone's More button in the row (`data-composer-more`), the row is centred instead of on its baseline: the icon
+  has none, and its dots hung above the words.
 - The cache figure's popover opens centred over the figure, as the context's and the branch's do.

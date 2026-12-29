@@ -18,6 +18,14 @@
 	display: contents;
 }
 
+/*
+ * A phone's More (the parts that don't fit) is an icon: on the row's baseline its lower edge stood on the words' line,
+ * so its dots hung above them. With it in the row, everything is centred instead.
+ */
+[data-composer-footer]:has([data-composer-more]) {
+	align-items: center;
+}
+
 [data-composer-footer] > div:has([data-providers-picker]) {
 	order: 1;
 }
