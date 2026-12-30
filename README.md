@@ -79,8 +79,6 @@ Every plugin has a README with what it is for, how to use it and where its limit
 
 | Plugin | What it does |
 | --- | --- |
-| [unread](unread/) | Marks a new session's first answer as unread too |
-| [follow-fix](follow-fix/) | Takes the chat to its end when you send and keeps it following; temporary, until Pi Roam fixes it |
 | [no-share](no-share/) | Hides Share and Invite, for a Pi used alone |
 | [pwa-sign-in](pwa-sign-in/) | Sign in to Pi added to an iPhone's Home Screen |
 

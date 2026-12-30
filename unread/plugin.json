@@ -1,9 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "vantuh.unread",
-	"version": "0.1.0",
-	"title": "First answer unread",
-	"description": "Shows a new session's first answer as unread too: Pi Roam marks a session unread only once you have seen an answer in it.",
-	"icon": "inbox",
-	"requires": ["pi.sessions"]
-}

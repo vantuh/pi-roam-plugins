@@ -80,7 +80,7 @@ async function reported(parts: readonly (readonly [plugin: string, part: string]
 
 it("leaves a session standing without them, and tries them again in the next one", { skip: BROWSER_SKIP }, async () => {
 	await open([
-		...["speed", "branch", "context", "limits", "dictation", "send-modes", "follow-fix"],
+		...["speed", "branch", "context", "limits", "dictation", "send-modes"],
 		...["projects", "panes-as-tabs", "no-share", "read-aloud", "side-diff"],
 	]);
 	const script = [
@@ -106,9 +106,7 @@ it("leaves a session standing without them, and tries them again in the next one
 	await p.browser.settled('[data-transcript-step="edit"] button');
 	await p.browser.click('[data-transcript-step="edit"] button');
 	await reported([
-		...["speed", "branch", "context", "send-modes", "follow-fix", "panes-as-tabs"].map(
-			(name) => [`vantuh.${name}`, name] as const,
-		),
+		...["speed", "branch", "context", "send-modes", "panes-as-tabs"].map((name) => [`vantuh.${name}`, name] as const),
 		["vantuh.dictation", "dictation: mic"],
 		["vantuh.limits", "limits: meter"],
 		["vantuh.limits", "limits: rings"],
@@ -136,6 +134,7 @@ it("leaves a session standing without them, and tries them again in the next one
 	await visible("[data-vantuh-dictation]");
 	await p.browser.click(row(session));
 	await visible("[data-vantuh-read-aloud]");
+	await p.browser.click('[data-figure="context"]');
 	await visible("[data-vantuh-context]");
 });
 

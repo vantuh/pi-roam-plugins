@@ -22,8 +22,7 @@ guide](https://rcarmo.github.io/pi-roam-plugins/design/) and
 - **Off means gone.** With the plugin off, Pi behaves as if it had never been there. Try it, and reload the page.
 - **On by default,** as we install only what we use; the community ships all of them off. `"default": "off"` is for one
   that changes how one works, as [team](../team/) does.
-- **When Pi learns to do it, ours goes.** A workaround says how to find that out, as
-  [follow-fix](../follow-fix/README.md#when-to-delete-it) does.
+- **When Pi learns to do it, ours goes.** A workaround says how to find that out.
 
 A new one is a folder at the top, named `vantuh.<folder>` *(Pi: `plugins.md`, "The shape")*. The smallest to copy from
 is [speed](../speed/). Choose one word if agents get tools from it: a dash reads as `_` in a tool's name. All plugins

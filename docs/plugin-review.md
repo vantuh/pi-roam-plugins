@@ -3,7 +3,7 @@
 Written on 2026-12-30, about commit `e0c2716` and Pi Roam 1.12.0. **A working paper: an item is deleted when it is done
 or decided, and the file when it is empty.**
 
-Four questions, asked of each of our plugins (about 25,500 lines without tests and docs): does it do one job, could
+Four questions, asked of each of our plugins (about 25,300 lines without tests and docs): does it do one job, could
 it be simpler, does Pi do it by now, and does its README tell what it is for? The measure is the [plugin
 guide](plugin-guide.md).
 
@@ -37,7 +37,6 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 | Plugin, lines | Its job | Verdict and why |
 | --- | --- | --- |
 | [projects](#projects), 2181 | Shows the project you are in and takes you to any other | **simplify:** four jobs in one, and small faults |
-| [unread](#unread), 76 | A new session's first answer is unread too | **keep:** Pi leaves it out on purpose |
 | [auto-session-name](#auto-session-name), 283 | Names a session by what it was about | **keep:** Pi's own name is only your first words |
 | [panes-as-tabs](#panes-as-tabs), 628 | Terminals, Steps and Changes at full width, with a key in and back | **keep:** Pi has no setting for where a pane opens |
 | [rail-keys](#rail-keys), 257 | Arrow keys through the sidebar's sessions | **keep:** another place, no shared code |
@@ -54,7 +53,6 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 | [branch](#branch), 644 | Shows and switches the git branch | **keep:** Pi can't switch it |
 | [web-search](#web-search), 1896 | Lets agents search the web and read pages | **keep:** Pi has neither tool |
 | [bash-timeout](#bash-timeout), 552 | Stops an agent's command that hangs | **keep:** Pi has no limit of its own |
-| [follow-fix](#follow-fix), 110 | Keeps the chat at its end | **keep for now:** Pi 1.12.0 still needs it, tried |
 
 ### Knowing what goes on
 
@@ -95,12 +93,6 @@ A second job is one that you could want, or turn off, alone.
   matter: it changes something at Anthropic, and can't be undone.
 - Both live on the same reading and the same sign-ins, so a split would copy more than it frees. **Our advice:** don't
   split.
-
-### follow-fix: two fixes
-
-Going to the end at your own send (`web.tsx`), and not letting go of it after a slip of the finger
-(`accidental-wheel.ts`). Both keep the chat at its end and both go when Pi does it, each on its own day. The test checks
-them apart. Good as it is.
 
 ### Looks like more, but is one job
 
@@ -356,16 +348,6 @@ Pi's own command tool says "no default timeout".
 ### speed
 
 Nothing to do.
-
-### unread
-
-Needed: Pi says on purpose that a session without a read mark is never unread (`docs/sessions.md`, "Read marks").
-Nothing to do.
-
-### follow-fix
-
-Needed in Pi Roam 1.12.0. **Tried** on 2026-12-30: without the plugin the chat still loses its end after a slip of one
-pixel, and still stays up at a send. Look again after each update of Pi, half by half, as its README says.
 
 ### pwa-sign-in
 
