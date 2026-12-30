@@ -47,18 +47,16 @@
 	font-weight: var(--semantic-font-weight-ui-selected);
 }
 
-/* What hangs under a row is joined by a thin line, which starts at the middle of that row's icon. It lies over the rows, so
+/* A session's subagents are joined to it by a thin line, which starts at the middle of its icon. It lies over the rows, so
  * that a selected one doesn't cut it. */
-.subagents,
-li:has(> :is(.branch, .finished)) {
+.subagents {
 	position: relative;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.subagents::before,
-li:has(> :is(.branch, .finished))::before {
+.subagents::before {
 	content: "";
 	position: absolute;
 	z-index: 1;
@@ -74,11 +72,6 @@ li:has(> :is(.branch, .finished))::before {
 	background: var(--semantic-color-border-primary);
 	opacity: 0.6;
 	pointer-events: none;
-}
-
-/* The row of the finished tasks is in the same list item as what is below it, so the line starts below that row. */
-li:has(> .finished)::before {
-	inset-block-start: var(--semantic-dimension-size-medium);
 }
 
 /* Without subagents the list item is empty: a screen reader must not count it. */
@@ -110,7 +103,7 @@ li:has(> .nothing) {
 	font: var(--semantic-typography-ui-tertiary);
 }
 
-/* The arrow that folds the subagents, between the line and the row's icon. */
+/* The arrow that folds the subagents, before the row's icon. */
 .member > .arrow {
 	position: absolute;
 	z-index: 2;
@@ -170,10 +163,6 @@ li:has(> .nothing) {
 	.subagent {
 		min-block-size: var(--semantic-dimension-size-large);
 		font: var(--semantic-typography-ui-primary);
-	}
-
-	li:has(> .finished)::before {
-		inset-block-start: var(--semantic-dimension-size-large);
 	}
 
 	/* More room for a finger around the arrow, up to the middle of the icon. */

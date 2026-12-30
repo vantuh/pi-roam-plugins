@@ -16,7 +16,7 @@ const tree = (main: string | null, states: Record<string, TaskState>) => {
 	return [found.main?.workspace, names(found.atWork), names(found.finished), names(found.others)];
 };
 
-it("puts coordinators under Main, each group in the rail's order", () => {
+it("puts the coordinators at work after Main, each group in the rail's order", () => {
 	assert.deepEqual(tree("main", { "task-1": "working", "task-2": "asking" }), [
 		"main",
 		"task-2 task-1",

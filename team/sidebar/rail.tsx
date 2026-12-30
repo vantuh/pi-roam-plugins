@@ -1,10 +1,10 @@
-// The sidebar of a project with a team, drawn as a tree. Under Main hang its subagents, then the coordinators at work
-// with theirs, then the finished ones in a group that folds. All other sessions of the project are in a second group.
+// The sidebar of a project with a team: Main, then the coordinators at work, each with its subagents one step in, then
+// two groups that fold: the finished coordinators, and all other sessions of the project.
 // Pi Roam calls its sidebar the rail. The rail draws what a model (its data, no AI) tells it: for each level of the
 // tree, which rows are in it. For a place that is unfolded, such as a project, it asks what is on the level below. This
 // file only hands it another model, so links, menus, pins and marks stay Pi Roam's own (`../../projects/wrap.tsx` puts
 // it in place).
-// To get a tree, that model has rows that Pi Roam doesn't know, such as a group. Here they are called added rows.
+// To get this, that model has rows that Pi Roam doesn't know, such as a group. Here they are called added rows.
 // `purposes` remembers what each stands for, and three functions go by that: `TeamRailRow` draws the row,
 // `useAddedLevel` says which sessions below it are unfolded, and `rowsBelow` makes the rows of them.
 
@@ -15,6 +15,7 @@ import {
 	FolderOpenIcon,
 	KeyboardArrowDownIcon,
 	plugin,
+	TaskAltIcon,
 	useMessages,
 	usePageSlot,
 } from "@earendil-works/pi-roam/v1/web";
@@ -58,14 +59,11 @@ type Group = {
 
 /**
  * What a row stands for that this file has made: Main or a coordinator (`member`), the subagents of a session
- * (`helpers`), everybody who works for Main (`branch`, no git branch), or a group (`fold`). The words are older than
- * the names around them and stand in error messages.
+ * (`helpers`), or a group (`fold`). The words are older than the names around them and stand in error messages.
  */
 type RowPurpose =
 	| { readonly kind: "member"; readonly role: MemberRole; readonly ending?: NotLanded }
 	| { readonly kind: "helpers"; readonly of: RailRow }
-	/** The coordinators, and their group of finished ones. */
-	| { readonly kind: "branch"; readonly rows: readonly RailRow[] }
 	| Group;
 
 /**
@@ -129,14 +127,17 @@ function treeModel(model: RailModel, source: LevelSource, teams: Teams, titles: 
 					}),
 				];
 			};
-			const coordinators = [
-				...atWork.flatMap((row) => withSubagents(row, "coordinator")),
-				...groupRow("finished", finished, titles.finished(finished.length)),
-			];
 			return {
 				...level,
-				sessions: main === undefined ? coordinators : underMain(main, coordinators),
-				places: [...groupRow("others", others, titles.others), ...level.places],
+				sessions: [
+					...(main === undefined ? NO_ROWS : withSubagents(main, "main")),
+					...atWork.flatMap((row) => withSubagents(row, "coordinator")),
+				],
+				places: [
+					...groupRow("finished", finished, titles.finished(finished.length)),
+					...groupRow("others", others, titles.others),
+					...level.places,
+				],
 			};
 		},
 	};
@@ -149,18 +150,11 @@ const NO_ROWS: readonly RailRow[] = [];
  * what is folded away.
  */
 function rowsBelow(purpose: RowPurpose, held: HeldLevel): readonly RailRow[] {
-	if (purpose.kind === "branch") return purpose.rows;
 	if (purpose.kind !== "fold") return NO_ROWS;
 	const shown = new Set(held.children?.map(({ workspace }) => workspace));
 	const rows = purpose.rows.filter(({ workspace }) => shown.has(workspace));
 	if (purpose.name === "others") return rows;
 	return rows.flatMap((row) => withSubagents(row, "coordinator", purpose.notLanded.get(row.workspace)));
-}
-
-/** Main's row, the one for its subagents, and one more whose level below holds everybody who works for Main. */
-function underMain(main: RailRow, rows: readonly RailRow[]): readonly RailRow[] {
-	const branch = makeAddedRow(main.path.slice(0, -1), "branch", main.workspace, "", { kind: "branch", rows });
-	return [...withSubagents(main, "main"), ...(rows.length === 0 ? [] : [branch])];
 }
 
 /** Two rows for a session of the team: its own, and right after it one that holds its subagents. */
@@ -232,7 +226,7 @@ function useAddedLevel(purpose: RowPurpose | undefined, path: readonly Workspace
 	return useMemo(() => {
 		const children = purpose?.kind === "fold" ? purpose.children.filter(({ workspace }) => shows(workspace)) : [];
 		// For the rail a level that is still loading shows nothing below its row, and nothing is what this has.
-		if (children.length === 0 && purpose?.kind !== "branch") return { kind: "loading" };
+		if (children.length === 0) return { kind: "loading" };
 		return { kind: "ready", value: { path, present: false, children } };
 	}, [purpose, path, shows]);
 }
@@ -285,10 +279,6 @@ function RowByPurpose({
 			return <MemberRow BuiltIn={BuiltIn} ending={purpose.ending} model={model} role={purpose.role} row={row} />;
 		case "helpers":
 			return <SubagentLines of={purpose.of} />;
-		case "branch":
-			// There is nothing to see in this row itself. The level below it shows, and the stylesheet draws the line
-			// along that.
-			return <span className={styles.branch} hidden />;
 		case "fold":
 			return <GroupRow group={purpose} name={row.name} />;
 	}
@@ -297,27 +287,23 @@ function RowByPurpose({
 /** The row of a group. The whole row is one button, as Pi Roam's own Archive is. */
 function GroupRow({ group, name }: { readonly group: Group; readonly name: string }) {
 	const [open, setOpen] = usePageSlot(GroupOpen[group.name], group.project);
-	const chevron = (
-		<span aria-hidden className={`${styles.icon} ${styles.chevron} ${group.name === "others" ? rowEnd.arrow : ""}`}>
-			<KeyboardArrowDownIcon />
-		</span>
-	);
+	const Icon = group.name === "finished" ? TaskAltIcon : open ? FolderOpenIcon : FolderIcon;
 	return (
 		<Button
 			aria-expanded={open}
-			className={`${rowEnd.row} ${styles.group} ${group.name === "finished" ? styles.finished : ""}`}
+			className={`${rowEnd.row} ${styles.group}`}
 			data-vantuh-sessions={group.name}
 			hierarchy="tertiary"
 			onClick={() => setOpen(!open)}
 		>
-			{group.name === "finished" ? (
-				chevron
-			) : (
-				<span className={styles.icon}>{open ? <FolderOpenIcon /> : <FolderIcon />}</span>
-			)}
+			<span className={styles.icon}>
+				<Icon />
+			</span>
 			<span className={styles.name}>{name}</span>
 			<HiddenActivity group={group} />
-			{group.name === "finished" ? null : chevron}
+			<span aria-hidden className={`${styles.icon} ${styles.chevron} ${rowEnd.arrow}`}>
+				<KeyboardArrowDownIcon />
+			</span>
 		</Button>
 	);
 }

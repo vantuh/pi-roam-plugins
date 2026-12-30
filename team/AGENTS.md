@@ -12,7 +12,7 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 - `sessions/`: telling, asking, stopping and archiving sessions.
 - `agents/`: what a session's agents read, and their tools.
 - `page/`: the Team page and the two questions.
-- `sidebar/`: the tree in the sidebar.
+- `sidebar/`: Main, the coordinators and the groups in the sidebar.
 
 ## Rules
 
@@ -67,9 +67,10 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 - **A task keeps the folder it started in.** The project's settings may name another repository by now.
 - **An error in the lander goes to the coordinator** as a refusal. Retried by itself it would hold up every other task.
 - **The tree's groups are no workspaces.** `sidebar/rail.tsx` gives the coding rail a model whose levels have more rows,
-  inert so the rail reads nothing of them and always asks for the level below: what stands under Main, a session's
-  subagents, the two groups. What a row stands for is found by the identity of its `path`, which the rail hands on. A
-  session's row is a copy of the rail's own object, kept while that one is, so Pinned draws the same session as ever.
+  inert so the rail reads nothing of them and always asks for the level below: a session's subagents, right after its row,
+  and the two groups, before the project's own places. What a row stands for is found by the identity of its `path`,
+  which the rail hands on. A session's row is a copy of the rail's own object, kept while that one is, so Pinned draws
+  the same session as ever.
   Whose session it is comes from the team's `main` and `tasks` (`sidebar/teams.ts`); a team that can't be read leaves the
   list as Pi Roam's.
 - **A row that can't be drawn must not hide those below it:** then `ReportBroken` gives the whole rail Pi Roam's own model back.

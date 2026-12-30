@@ -27,16 +27,17 @@ waits its turn.
 
 ## In the sidebar
 
-A project with a team is a tree: who stands under whom works for them.
+A project with a team shows Main, right below it the coordinators at work, then two groups that fold. A session's
+subagents stand one step in, along a thin line.
 
 ```
 ◆ Main
 │  • scout                 Main's own subagent
-│  ⑂ Fix the sign-in       a coordinator
-│  │  • reviewer           its subagents
-│  │  • builder
-│  › Finished 2
-Other sessions           ›
+⑂ Fix the sign-in          a coordinator at work
+│  • reviewer              its subagents
+│  • builder
+✓ Finished 2             ›
+▭ Other sessions         ›
 ```
 
 - **A press on Main or a coordinator** opens its chat and unfolds its subagents. **The arrow** beside its icon only folds
@@ -128,9 +129,8 @@ should run on it fails at its start with the reason, and such a helper isn't sta
   pushed shows too. For what has landed, the command below the files shows it.
 - Hooks of the repository run for the coordinators' own commits, not for the lander's.
 - Sessions on this device only. [finished](../finished/) and [push](../push/) tell you of each of the coordinators' runs.
-- Somebody invited to the project alone, not to all of Pi, sees its sessions in one list without the tree.
-- A pinned session stands in Pinned as Pi draws it, without its subagents, and silent if its task is over. With Main pinned, the coordinators stand right
-  under the project.
+- Somebody invited to the project alone, not to all of Pi, sees its sessions in one list, without groups or subagents.
+- A pinned session stands in Pinned as Pi draws it, without its subagents, and silent if its task is over.
 - Only the sidebar opens a subagent at the whole width. Opened from the chat, or by an address on a device that didn't have
   it open, it is where Pi puts it: in a split. If you split a session's area yourself, a subagent takes the chat's part.
 - Pi doesn't say whether you have read a subagent's answer, so it is never marked unread.
