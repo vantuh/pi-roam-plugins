@@ -1,5 +1,4 @@
-// Back to the chat from the pane a session area shows: the Terminal and Open changes keys pressed again, and Escape
-// (vantuh.terminal-keys, vantuh.changes-key and this plugin; each bundles this file, so none needs another turned on).
+// Back to the chat from the pane a session area shows: the Terminal and Open changes keys pressed again, and Escape.
 // The host's conversation opener shows the main conversation's transcript, on a phone too, and the composer gets the
 // focus once the chat shows. Which pane is shown has no API outside the area, so it is read from the page
 // (`data-coding-area` on the area's element); a change of that mark in Pi Roam leaves the key opening its pane only,
@@ -8,6 +7,7 @@
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { useOpenConversation } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback } from "react";
+import { frameOf } from "./panes.ts";
 
 /** The chat's pane id, as the area names it. */
 const TRANSCRIPT = "transcript";
@@ -40,9 +40,9 @@ export function useBackToChat(session: string, conversation: ConversationKey): B
 	const open = useOpenConversation();
 	return useCallback(
 		(pane) => {
-			const frame = document.querySelector(`[data-coding-session="${CSS.escape(session)}"]`);
+			const frame = frameOf(session);
 			const area = frame?.querySelector("[data-coding-area]");
-			if (open === undefined || frame == null || area?.getAttribute("data-coding-area") !== pane) return false;
+			if (open === undefined || frame === null || area?.getAttribute("data-coding-area") !== pane) return false;
 			open(conversation);
 			focusComposer(frame);
 			return true;

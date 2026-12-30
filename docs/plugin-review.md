@@ -3,7 +3,7 @@
 Written on 2026-12-30, about commit `e0c2716` and Pi Roam 1.12.0. **A working paper: an item is deleted when it is done
 or decided, and the file when it is empty.**
 
-Four questions, asked of each of the 26 plugins (about 25,500 lines without tests and docs): does it do one job, could
+Four questions, asked of each of our plugins (about 25,500 lines without tests and docs): does it do one job, could
 it be simpler, does Pi do it by now, and does its README tell what it is for? The measure is the [plugin
 guide](plugin-guide.md).
 
@@ -12,28 +12,15 @@ guide](plugin-guide.md).
 - `kanban` and `team` are being changed right now, so here it is only about their jobs, not their lines.
 - Paths that start with `plugins/`, and `docs/sessions.md`, are Pi's, in `node_modules/@earendil-works/pi-roam/`.
 
-[What to do first](#what-to-do-first) · [To decide](#to-decide) · [Overview](#overview) · [More than one
+[What to do first](#what-to-do-first) · [Overview](#overview) · [More than one
 job](#more-than-one-job) · [Ideas for merging](#ideas-for-merging) · [Per plugin](#per-plugin)
 
 ## What to do first
 
-By use for you against effort. The first needs no decision.
-
-3. **One mistake in a small plugin takes the whole app off the screen.** Fourteen plugins stand in Pi's views without
+3. **One mistake in a small plugin takes the whole app off the screen.** Twelve plugins stand in Pi's views without
    our own safety net. About 40 lines: [the safety net](#the-safety-net).
-10. **Three plugins about the panes of a session are one job,** and share code already. After a [decision](#to-decide):
-    [the panes](#the-panes-three-into-one).
 
 Already in work, so not in this list: on the kanban board an agent's edit can be overwritten and a draft can be lost.
-
-## To decide
-
-What only the owner knows. The first option is our pick.
-
-| Question | Options |
-| --- | --- |
-| 1. Merge the three plugins about a session's panes? | **a)** yes, into `panes-as-tabs`; **b)** no, but share the code they have twice; **c)** leave them |
-| 9. A terminal that ended is closed with its output, also after an error and when an agent opened it | **a)** those two stay open, if the page tells them apart; **b)** always closed, as now |
 
 ## Overview
 
@@ -55,9 +42,7 @@ What only the owner knows. The first option is our pick.
 | [projects](#projects), 2181 | Shows the project you are in and takes you to any other | **simplify:** four jobs in one, and small faults |
 | [unread](#unread), 76 | A new session's first answer is unread too | **keep:** Pi leaves it out on purpose |
 | [auto-session-name](#auto-session-name), 283 | Names a session by what it was about | **keep:** Pi's own name is only your first words |
-| [panes-as-tabs](#panes-as-tabs), 257 | Terminals, Steps and Changes at full width | **merge? takes in the next two** |
-| [terminal-keys](#terminal-keys), 217 | A key into the terminal and back | **merge? into panes-as-tabs** |
-| [changes-key](#changes-key), 144 | A key into the changes and back | **merge? into panes-as-tabs** |
+| [panes-as-tabs](#panes-as-tabs), 628 | Terminals, Steps and Changes at full width, with a key in and back | **keep:** Pi has no setting for where a pane opens |
 | [rail-keys](#rail-keys), 257 | Arrow keys through the sidebar's sessions | **keep:** another place, no shared code |
 
 ### Working with agents
@@ -105,16 +90,6 @@ A second job is one that you could want, or turn off, alone.
 - **To split the amber number** would make `team` depend on one more plugin. Not worth it.
 - **Our advice:** don't split.
 
-### The panes: each has a second job
-
-- `terminal-keys`: the key, and closing a terminal that ended together with its tab (`terminal-exit.ts`, 78 lines).
-- `changes-key`: the key, and opening Changes side by side (`split-changes.ts`, 27 lines).
-- `panes-as-tabs`: the tabs, Escape out of Steps (`steps-escape.ts`, 38 lines), and code that the other two and `team`
-  use (`back-to-chat.ts`, `area.ts`).
-
-Seen together they are one job: *the panes of a session, one at a time at full width, with a way in and back.* See [the
-idea to merge them](#the-panes-three-into-one).
-
 ### limits: showing, and spending a reset
 
 - **Showing** what is used is the plugin. It has two looks, of which one shows at a time: the rings (about 440 lines)
@@ -154,49 +129,18 @@ has to make one job, not a drawer.
 **What happens to the old names** is the same for all of them:
 
 - **Your keys keep working** if the new plugin declares its commands under the old ids, such as
-  `vantuh.terminal-keys.terminal`. Pi doesn't check whose name a command carries (`docs/plugins.md`, "Names"). It would
-  look odd in the code, so the other way is to change those lines in your `keybindings.json` once. An id that no plugin
-  has is kept and ignored (`plugins/commands/README.md`, "Rules").
-- **Nothing else is lost** with the panes: none of them keeps a setting, a table or a thing under its own name (searched
-  in the code). `panes-as-tabs` writes only to Pi's own page slot, which stays. `push` does keep something: its keys and
-  devices, and each device's sign-up, so its name should stay.
+  `vantuh.terminal-keys.terminal` in `panes-as-tabs`. Pi doesn't check whose name a command carries (`docs/plugins.md`,
+  "Names"). It would look odd in the code, so the other way is to change those lines in your `keybindings.json` once. An
+  id that no plugin has is kept and ignored (`plugins/commands/README.md`, "Rules").
+- **What a plugin keeps under its own name is lost:** `push` has its keys and devices, and each device's sign-up, so its
+  name should stay.
 - **A switch you had turned off** stays with the old name, so the merged plugin starts on.
-
-### The panes: three into one
-
-`panes-as-tabs`, `terminal-keys` and `changes-key` become one plugin. It stays in the folder `panes-as-tabs`, since
-`team` imports `area.ts` from there.
-
-**For**
-
-- It is one job, in the sentence above, about the same three panes.
-- They belong together already: the two keys take `back-to-chat.ts` from `panes-as-tabs`, and one browser test covers
-  all three.
-- What they have twice goes: the Escape listener (`steps-escape.ts` and `escape-back.ts` are nearly the same), the hold
-  of the terminal's focus (`as-tabs.ts:64-79` and `terminal-focus.ts:38-59`), and three hidden entries whose only use is
-  to mount something. About 150 of 618 lines, a guess, and two READMEs, manifests and rows on the Plugins page.
-- `terminal-focus.ts` has to work around what `panes-as-tabs` does. In one plugin that is one piece of code.
-
-**Against**
-
-- You can no longer turn off the tabs alone, or the closing of an ended terminal alone. A setting for one of them costs
-  about 20 lines, so only add it if you want it.
-- A mistake in one part can take the other two along.
-- Each needs another plugin of Pi's: `terminal-keys` the terminals, `changes-key` the changes. The merged one has to do
-  without either, if you ever turn that off.
-- With the old command ids kept, your keys work, but the code and Pi's keyboard settings go on naming two plugins that
-  are gone.
-
-**A middle way:** leave three plugins, and give them one shared Escape and one shared focus helper. That saves about 60
-lines and settles nothing.
-
-**Our advice: merge.** Question for you: have you ever turned one of the three off, or would you?
 
 ### rail-keys stays alone
 
-It is a keyboard plugin too, but it works in the sidebar, on other marks, and shares no code with the three. "Everything
-with keys" is a kind of code, not a job. Together with the panes it would save a manifest and a README and nothing else.
-**Our advice: leave it.**
+It is a keyboard plugin too, but it works in the sidebar, on other marks, and shares no code with `panes-as-tabs`.
+"Everything with keys" is a kind of code, not a job. Together with the panes it would save a manifest and a README and
+nothing else. **Our advice: leave it.**
 
 ### theme and footer
 
@@ -214,7 +158,7 @@ cure: `Guard` in `projects/wrap.tsx`, and `wrapPart` for a component of Pi's tha
 | --- | --- | --- |
 | The composer | `speed`, `branch`, `context`, `limits`, `dictation`, `send-modes`, `follow-fix` | around the component given to `composerPart` |
 | The sidebar | `projects`, `limits` | `projects/web.tsx:22-32`: tile, counts and switcher (the `Guard` around the sidebar falls back to one that draws the same three again); `limits/web.tsx:44`: the rings |
-| The session view | `panes-as-tabs`, `terminal-keys`, `changes-key`, `no-share` | around the component given as `commands`; `no-share/web.tsx:11` |
+| The session view | `panes-as-tabs`, `no-share` | around the component given as `commands`; `no-share/web.tsx:11` |
 | Under every answer | `read-aloud` | `web.tsx:43`: `wrapPart` in place of `componentOf`, which also gets along with other plugins of ours there |
 | An edit's card | `side-diff` | around `EditDetail` in `web.tsx:16` |
 
@@ -332,8 +276,8 @@ session there. The README should say so.
    failed run leaves no sign outside the dashboard. About 8 lines.
 3. `search.ts:121-132`, tried: a question from a session in no project isn't in the amber number on the closed row. A
    test says it is meant so; ask yourself whether you would miss it.
-4. `dashboard.tsx:303-333`, read: Escape is a listener on the whole window, a copy of the one in `panes-as-tabs` and
-   `changes-key`. No page of Pi's that we found goes back at Escape. Remove it: 32 lines less.
+4. `dashboard.tsx:303-333`, read: Escape is a listener on the whole window, a copy of the one in `panes-as-tabs`.
+   No page of Pi's that we found goes back at Escape. Remove it: 32 lines less.
 5. `whole.ts:13-16`, read: when the server refuses the next page of a long list, it is asked again at once, for ever.
    Needs more than 50 projects or sessions, so rare. About 5 lines.
 6. `switcher.tsx`, read: while the projects load, the open list says "Nothing found". About 4 lines.
@@ -346,29 +290,6 @@ Pi places a pane as its own plugin says, and has no setting for it, so the plugi
 
 1. `area.ts:23`, known and written down: it reads and writes the place where Pi keeps a session's tabs. If Pi changes
    that shape, sessions stop keeping their tabs until the file follows. Look here first after each update.
-2. `steps-escape.ts` is nearly the same as `changes-key/escape-back.ts`, and `as-tabs.ts:64-79` as
-   `terminal-keys/terminal-focus.ts:38-59`. See [the panes](#the-panes-three-into-one).
-3. Its browser test covers the way back, not that a pane opens as a tab.
-
-### terminal-keys
-
-Pi has **Open terminal** and **New terminal** as commands (`plugins/terminals/commands.ts`), to which you can bind keys.
-New here: one key for both ways, a new terminal at once when there is none, and the focus back in the message field. The
-README should say so.
-
-1. `terminal-exit.ts:52-77`, known: a terminal that ends is closed with its output, also after an error, and when an
-   agent opened it. What it printed last is gone. Decision 9. The page has the exit code only in words
-   (`data-terminals-exit`), so try first whether the plugin can tell the two apart.
-
-### changes-key
-
-Pi's Changes pane has no command and starts in Unified each time (`plugins/vcs/changes-pane.tsx:220`), so both parts are
-needed.
-
-1. `split-changes.ts:13-25`, known: it looks through the whole page at every change of the page, so at every word of an
-   answer. The Split button comes a moment after the pane, once its data is there. So watch only while the pane is shown
-   (`data-coding-area` says so) and only inside this session's view, for each new button. About 10 lines. A Changes pane
-   that stands beside a focused chat is then missed, unless the watch looks for the pane itself.
 
 ### rail-keys
 

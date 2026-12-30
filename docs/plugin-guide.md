@@ -82,8 +82,8 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
 
 - **Draw a control of your own only when you can name what these can't do,** and write that into its `AGENTS.md`.
 - **Share code when a second plugin needs it, not before** *(community)*. The file stays with the plugin it belongs to
-  and the other imports it by relative path, as [terminal-keys](../terminal-keys/web.tsx) takes the way back to the chat
-  from panes-as-tabs. Each plugin gets a copy of its own at build, so a value kept in such a file is not shared *(Pi:
+  and the other imports it by relative path, as [team](../team/beside-chat.ts) takes the layout of a session's page from
+  panes-as-tabs. Each plugin gets a copy of its own at build, so a value kept in such a file is not shared *(Pi:
   `plugins.md`, "The shape")*.
 
 ## 4. State, data and errors
@@ -117,7 +117,7 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
   shows the line for `keybindings.json`. Keys inside a field or a list are heard on that element. Pi allows no key
   listener on the window or the document *(Pi: `page.md`, "Commands and keys")*. One of ours needs its reason in
   `AGENTS.md`. It leaves alone what was handled already, what is typed into a field, and everything while a dialog or
-  menu is open, as [`steps-escape.ts`](../panes-as-tabs/steps-escape.ts) does. On a phone Pi's closed sidebar counts as
+  menu is open, as [`escape.ts`](../panes-as-tabs/escape.ts) does. On a phone Pi's closed sidebar counts as
   a dialog, so there it never acts.
 - **Everything works without a mouse:** dragging has a second way, icons have names, nothing appears only on hover.
   Escape closes what is on top, and the focus goes back to where it came from. If that row is gone, to the next one or a

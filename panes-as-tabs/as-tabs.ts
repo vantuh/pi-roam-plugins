@@ -7,19 +7,17 @@
 // The slot is the coding app's own: `area.ts` says what its changes in Pi Roam would do.
 //
 // A moved Terminals pane is drawn anew in its new group, which leaves the focus where it was (the composer): the
-// terminal's field (pi.terminals' `data-terminal-input`) gets it back once shown, and keeps it a moment while the redraw
-// settles (`focusMovedTerminal`).
+// terminal's field gets it back (`terminal-focus.ts`).
 
 import { type StoredSlotValue, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { applyPaneEdit, groupOf, type PaneId, type PaneNode, panesOf } from "@earendil-works/pi-roam/v1/web/layout";
 import { useEffect, useRef } from "react";
 import { Areas, TRANSCRIPT } from "./area.ts";
+import { CHANGES, STEPS, TERMINALS } from "./panes.ts";
+import { focusTerminal } from "./terminal-focus.ts";
 
-/** The Terminals pane's id. */
-const TERMINALS = "side:pi.terminals.pane" as PaneId;
-
-/** The panes moved: a side entry with one tab is `side:<part>`. */
-const AS_TABS = new Set([TERMINALS, "side:pi.transcript.steps", "side:pi.vcs.changes"]);
+/** The panes moved. */
+const AS_TABS = new Set([TERMINALS, STEPS, CHANGES]);
 
 /** `tree` with each of `panes` that `AS_TABS` names moved, active, into the transcript's group. */
 function asTabs(tree: PaneNode, panes: readonly PaneId[]): PaneNode {
@@ -48,32 +46,6 @@ export function useAsTabs(session: string): void {
 			const moved = asTabs(now.tree as unknown as PaneNode, fresh);
 			return { ...now, tree: moved as unknown as StoredSlotValue };
 		});
-		// The moved terminal is drawn anew in its new group, and the focus stays behind: put it in its field.
-		if (fresh.includes(TERMINALS)) focusMovedTerminal();
+		if (fresh.includes(TERMINALS)) focusTerminal();
 	}, [area, session, setArea]);
-}
-
-/** How long a moved terminal may take to show its field, and how long the focus is held there once it has. */
-const FIELD_WAIT_MS = 2000;
-const SETTLE_MS = 600;
-
-/** A running terminal's field in a shown Terminals pane (the last if several areas show one). */
-const FIELD = '[data-terminals-pane] [data-terminal]:not([data-terminal-state="ended"]) [data-terminal-input]';
-
-/** Focuses the moved terminal's field once it shows, and again while the redraw takes it away (see the file's head). */
-function focusMovedTerminal(): void {
-	const start = performance.now();
-	let settleUntil: number | undefined;
-	const step = () => {
-		const now = performance.now();
-		const field = [...document.querySelectorAll<HTMLElement>(FIELD)].findLast(
-			(each) => each.getClientRects().length > 0,
-		);
-		if (field !== undefined) {
-			if (document.activeElement !== field) field.focus({ preventScroll: true });
-			settleUntil ??= now + SETTLE_MS;
-		}
-		if (now < (settleUntil ?? start + FIELD_WAIT_MS)) requestAnimationFrame(step);
-	};
-	requestAnimationFrame(step);
 }

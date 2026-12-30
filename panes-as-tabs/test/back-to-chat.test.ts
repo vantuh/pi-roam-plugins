@@ -4,47 +4,17 @@
 
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";
-import { fileURLToPath } from "node:url";
-import { BACKGROUND_CONTEXT as context, type WorkspaceId } from "@earendil-works/pi-roam/v1";
-import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import {
-	BROWSER_SKIP,
-	DESKTOP,
-	type OpenedPage,
-	openPage,
-	owner,
-	PHONE,
-	thingsStore,
-} from "@earendil-works/pi-roam/v1/testing";
-
-const PLUGINS = ["../", "../../changes-key/", "../../terminal-keys/"].map((folder) =>
-	fileURLToPath(new URL(folder, import.meta.url)),
-);
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
+import { BROWSER_SKIP, DESKTOP, type OpenedPage, PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { COMPOSER_FOCUSED, LIVE, openAt, run, shows } from "./session.ts";
 
 let p: OpenedPage;
 
 afterEach(() => p?.close(context));
 
-/** Opens a new session with side entry `part` shown, sized as `viewport`. */
-async function openAt(viewport: typeof DESKTOP, part: string): Promise<void> {
-	p = await openPage({ plugins: PLUGINS, as: owner, viewport }, context);
-	const things = await thingsStore(p.server.host, context);
-	const by = { kind: "person", person: p.as.person } as const;
-	const session: WorkspaceId = await things.makeWorkspace(
-		{ kind: SessionWorkspace.name, name: "Fix login", workspace: things.pi, input: {}, by },
-		context,
-	);
-	await p.open(`/w/${things.pi}/${session}/-/~side/${part}?app=${CodingApp}`);
-	await p.browser.wait(shows(`side:${part}`));
-}
-
-const shows = (pane: string) => `document.querySelector('[data-coding-area="${pane}"]') !== null`;
-const COMPOSER_FOCUSED = `document.activeElement?.closest("[data-composer-field]") != null`;
-
 for (const part of ["pi.transcript.steps", "pi.vcs.changes"]) {
 	it(`Escape goes from ${part} to the chat`, { skip: BROWSER_SKIP }, async () => {
-		await openAt(DESKTOP, part);
+		p = await openAt(DESKTOP, part);
 		await p.browser.evaluate(`document.activeElement?.blur()`);
 		await p.browser.escape();
 		await p.browser.wait(shows("transcript"));
@@ -61,11 +31,8 @@ for (const [name, viewport] of [
 		`The Terminal command goes from the Terminals pane to the chat on a ${name}`,
 		{ skip: BROWSER_SKIP },
 		async () => {
-			await openAt(viewport, "pi.terminals.pane");
-			await p.browser.evaluate(
-				`document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "k", code: "KeyK", metaKey: true, bubbles: true, cancelable: true }))`,
-			);
-			await p.browser.click(`[data-command-row="Terminal (new if none)"]`);
+			p = await openAt(viewport, "pi.terminals.pane");
+			await run(p, "Terminal (new if none)");
 			await p.browser.wait(shows("transcript"));
 			await p.browser.wait(COMPOSER_FOCUSED);
 			assert.deepEqual(p.browser.errors, []);
@@ -74,15 +41,41 @@ for (const [name, viewport] of [
 }
 
 it("A terminal that ends under the keys goes to the chat", { skip: BROWSER_SKIP }, async () => {
-	await openAt(DESKTOP, "pi.terminals.pane");
+	p = await openAt(DESKTOP, "pi.terminals.pane");
 	const button = "[data-terminals-empty] button[data-terminals-new]:not(:disabled)";
 	await p.browser.wait(`document.querySelector('${button}') !== null`);
 	await p.browser.click(button);
-	const live = '[data-terminal-state="connected"] [data-terminal-input]';
-	await p.browser.wait(`document.querySelector('${live}') !== null`);
-	await p.browser.type(live, "exit");
+	await p.browser.wait(`document.querySelector('${LIVE}') !== null`);
+	await p.browser.type(LIVE, "exit");
 	await p.browser.enter();
 	await p.browser.wait(shows("transcript"));
 	await p.browser.wait(COMPOSER_FOCUSED);
 	assert.deepEqual(p.browser.errors, []);
 });
+
+it("Escape typed into a field of the pane stays there", { skip: BROWSER_SKIP }, async () => {
+	p = await openAt(DESKTOP, "pi.vcs.changes");
+	await p.browser.evaluate(`(() => {
+		const field = document.createElement("textarea");
+		document.querySelector('[data-pane="side:pi.vcs.changes"]').append(field);
+		field.focus();
+	})()`);
+	await p.browser.escape();
+	assert.equal(await p.browser.evaluate(shows("side:pi.vcs.changes")), true);
+	await p.browser.evaluate(`document.activeElement.blur()`);
+	await p.browser.escape();
+	await p.browser.wait(shows("transcript"));
+	assert.deepEqual(p.browser.errors, []);
+});
+
+it(
+	"Escape does nothing on a phone, where the closed drawer is a dialog on the page",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		p = await openAt(PHONE, "pi.transcript.steps");
+		await p.browser.evaluate(`document.activeElement?.blur()`);
+		await p.browser.escape();
+		assert.equal(await p.browser.evaluate(shows("side:pi.transcript.steps")), true);
+		assert.deepEqual(p.browser.errors, []);
+	},
+);

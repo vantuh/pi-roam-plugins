@@ -49,10 +49,8 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | --- | --- |
 | [projects](projects/) | The project you are in at the top of the sidebar, a search over all of them, a colour for each, a page of all with what goes on in them |
 | [auto-session-name](auto-session-name/) | Names a session by what it was about |
-| [panes-as-tabs](panes-as-tabs/) | Opens Terminals, Steps and Changes as full-width tabs |
+| [panes-as-tabs](panes-as-tabs/) | Terminals, Steps and Changes at full width, one at a time, with a key in and back |
 | [rail-keys](rail-keys/) | Steps through the sidebar's sessions with the arrow keys |
-| [terminal-keys](terminal-keys/) | One command into the terminal and back |
-| [changes-key](changes-key/) | One command into the changes and back |
 
 ### Working with agents
 
