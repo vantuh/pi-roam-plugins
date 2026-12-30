@@ -3,6 +3,7 @@
 import { defineFacet, lastName, type MessageData } from "@earendil-works/pi-roam/v1";
 import { messages } from "@earendil-works/pi-roam/v1/tools";
 import { type CardCall, type Label, type ToolCall, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
+import { guarded, Stopped } from "../projects/wrap.tsx";
 import { EditDetail, targetOf } from "./side-diff.tsx";
 
 export default defineFacet((_host, self) => {
@@ -13,7 +14,7 @@ export default defineFacet((_host, self) => {
 		file: targetOf,
 		summary: (count, place) => ({ message: messages.message("editedFiles", count, place), count }),
 		input: () => null,
-		detail: EditDetail,
+		detail: guarded("side-diff", EditDetail, Stopped),
 	});
 });
 

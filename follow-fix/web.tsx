@@ -3,12 +3,17 @@ import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { pageHold } from "@earendil-works/pi-roam/v1/web";
 import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef } from "react";
+import { guarded } from "../projects/wrap.tsx";
 import { ignoreAccidentalWheel } from "./accidental-wheel.ts";
 import { followFixPlugin } from "./plugin.ts";
 
 export default defineFacet((_host, self) => {
 	pageHold(self, FollowFixHold);
-	composerPart(self, { slot: "controls", part: followFixPlugin.id("send"), component: EndOnSend });
+	composerPart(self, {
+		slot: "controls",
+		part: followFixPlugin.id("send"),
+		component: guarded("follow-fix", EndOnSend),
+	});
 });
 
 function FollowFixHold() {

@@ -29,6 +29,7 @@ import {
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { guarded } from "../projects/wrap.tsx";
 import { AutoSend, ChosenModel, Dictation, type Language, SpokenLanguage } from "./contract.ts";
 import { DictationMic, type DictationMicProps } from "./contract.web.ts";
 import styles from "./dictation.module.css";
@@ -39,8 +40,12 @@ import { dictationPlugin } from "./plugin.ts";
 import { beep, keepScreenOn, microphone, partsOf, recorderType, supportsRecording, toPcm } from "./record.ts";
 
 export default defineFacet((_host, self) => {
-	composerPart(self, { slot: "controls", part: dictationPlugin.id("mic"), component: ComposerMic });
-	self.contribute(Components, [componentOf(DictationMic, Mic)]);
+	composerPart(self, {
+		slot: "controls",
+		part: dictationPlugin.id("mic"),
+		component: guarded("dictation: mic", ComposerMic),
+	});
+	self.contribute(Components, [componentOf(DictationMic, guarded("dictation: mic beside a field", Mic))]);
 	preferenceView(self, {
 		preference: SpokenLanguage,
 		title: messages.message("language"),

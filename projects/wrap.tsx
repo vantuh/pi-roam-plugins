@@ -1,14 +1,17 @@
-// Draws around a part of Pi Roam's page: `Ours` in the place of a component token's own component, which it gets as
+// The net under what our plugins put into Pi Roam's page, and drawing around a part of it. Pi Roam puts no boundary around
+// a plugin's component in its composer, sidebar, chat or side panes, so one that throws would take the whole app along.
+// `guarded` wraps a component to be added there: if it throws, only it is gone, or its stand-in shows.
+// `wrapPart` draws around a part of Pi Roam's: `Ours` in the place of a component token's own component, which it gets as
 // `BuiltIn`. A replacement hides what it replaces, so that is taken from the page's registry before ours stands there
 // (after `wrapPart` of Ultimate, MIT, https://github.com/HazAT/ultimate). An error in ours leaves the built-in part
-// alone: Pi Roam puts no boundary around a plugin's component, so one bad row would take the whole app along.
-// Used by `../team` too. Pi Roam lets one replacement of a token stand at a time, so each plugin also
-// contributes its `Ours` under a name of its own (a layer), and the first by plugin name replaces the token with all
-// of them, one around the other: the first outermost, each one's `BuiltIn` what the rest make of the part.
+// alone. Pi Roam lets one replacement of a token stand at a time, so each plugin also contributes its `Ours` under a
+// name of its own (a layer), and the first by plugin name replaces the token with all of them, one around the other: the
+// first outermost, each one's `BuiltIn` what the rest make of the part.
 
 import { contribute, type FacetHost, type PiRoamPrincipal, reportError } from "@earendil-works/pi-roam/v1";
-import { Components, componentOf } from "@earendil-works/pi-roam/v1/web";
+import { Components, componentOf, ErrorLine, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { Component, type ComponentType, type ReactNode } from "react";
+import { messages } from "./messages.ts";
 
 type Token<Props> = Parameters<typeof componentOf<Props>>[0];
 
@@ -68,11 +71,31 @@ function around<Props extends object>(
 	Ours: ComponentType<Around<Props>>,
 	Inner: ComponentType<Props>,
 ): ComponentType<Props> {
+	return guarded(`${name}: drawing around ${part}`, (props) => <Ours {...props} BuiltIn={Inner} />, Inner);
+}
+
+/**
+ * `Part`, to be given to Pi Roam in its place: once it threw, `StandIn` shows, or nothing, and the error is reported with
+ * `what` (its name, which has the plugin's in it). It is tried again when it is mounted anew. Made once, as the plugin
+ * starts: made while something draws, it would be another component each time. It catches what `Part` throws as it is
+ * drawn and in its effects, not in a handler or a promise, which harm nothing else.
+ */
+export function guarded<Props extends object>(
+	what: string,
+	Part: ComponentType<Props>,
+	StandIn?: ComponentType<NoInfer<Props>>,
+): (props: Props) => ReactNode {
 	return (props) => (
-		<Guard fallback={<Inner {...props} />} what={`${name}: drawing around ${part}`}>
-			<Ours {...props} BuiltIn={Inner} />
+		<Guard fallback={StandIn === undefined ? null : <StandIn {...props} />} what={what}>
+			<Part {...props} />
 		</Guard>
 	);
+}
+
+/** The stand-in of what would be missed without a word, such as a page or a form. */
+export function Stopped() {
+	const { t } = useMessages(messages);
+	return <ErrorLine text={t("stopped")} />;
 }
 
 type GuardProps = {

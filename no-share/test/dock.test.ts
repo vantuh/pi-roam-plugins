@@ -3,8 +3,7 @@
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { after, afterEach, beforeEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context, NO_TIME, type SessionId, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -17,8 +16,10 @@ import {
 	type TestThings,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
+import { repositoryOf } from "../../projects/test/repository.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const repository = await repositoryOf(["no-share"]);
+after(() => repository.remove());
 
 let p: OpenedPage;
 let things: TestThings;
@@ -30,7 +31,7 @@ const ROOM = `getComputedStyle(document.querySelector("[data-transcript-scroller
 
 if (!BROWSER_SKIP) {
 	beforeEach(async () => {
-		p = await openPage({ plugins: [ROOT], as: owner, viewport: DESKTOP }, context);
+		p = await openPage({ plugins: [repository.root], as: owner, viewport: DESKTOP }, context);
 		things = await thingsStore(p.server.host, context);
 		const by = { kind: "person", person: p.as.person } as const;
 		session = await things.makeWorkspace(

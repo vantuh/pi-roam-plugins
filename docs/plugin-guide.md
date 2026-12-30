@@ -26,9 +26,9 @@ guide](https://rcarmo.github.io/pi-roam-plugins/design/) and
   [follow-fix](../follow-fix/README.md#when-to-delete-it) does.
 
 A new one is a folder at the top, named `vantuh.<folder>` *(Pi: `plugins.md`, "The shape")*. The smallest to copy from
-is [speed](../speed/), but for the error boundary it still lacks (part 8). Choose one word if agents get tools from it:
-a dash reads as `_` in a tool's name. All plugins share one `package.json`, so a new dependency asks for an install for
-every one of them; take one only when writing it yourself would be worse.
+is [speed](../speed/). Choose one word if agents get tools from it: a dash reads as `_` in a tool's name. All plugins
+share one `package.json`, so a new dependency asks for an install for every one of them; take one only when writing it
+yourself would be worse.
 
 ## 2. Where it lives
 
@@ -174,10 +174,18 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
   plugin still makes sense. To talk to another one, use a small file with one declaration, a component, a registry or a
   page slot: [`dictation/contract.web.ts`](../dictation/contract.web.ts), [`kanban/takers.ts`](../kanban/takers.ts).
 - **Names others can meet carry the plugin's:** `<plugin>Plugin.id("…")`, and `data-vantuh-…` for marks.
-- **Every part put inside somebody else's view stands in an error boundary:** in the sidebar, the composer, a side pane,
-  on Home, in a tool's card or in place of Pi's. Pi puts one only around the page's whole view, a modal route, a page
-  hold and a preference's row, so elsewhere one mistake takes the whole app off the screen. Use `Guard` in
-  [`projects/wrap.tsx`](../projects/wrap.tsx); `wrapPart` has it *(community: Ultimate)*.
+- **Every component handed to Pi stands in an error boundary:** in the sidebar, the composer, a side pane, on Home, in a
+  tool's card, a question's form, a thing's page or in place of Pi's. Pi has one only around the page's whole view, a
+  modal route, a page hold and a preference's row or section, so elsewhere one mistake takes all of Coding off the
+  screen. Give Pi `guarded("speed", Speed)` instead of `Speed`, from [`projects/wrap.tsx`](../projects/wrap.tsx);
+  `wrapPart` has it already *(community: Ultimate)*.
+  - What throws is gone until it is mounted anew, and Pi's plugin errors name its plugin. If it would be missed, give a
+    stand-in as the third argument: Pi's own part, or `Stopped` for a page or a form, which says that it stopped.
+  - It can't catch what Pi calls as a function while it draws (a tool card's `describe`), so keep those plain.
+  - A plugin that imports from another folder builds only beside it, so its browser test loads it with `repositoryOf`
+    from [`projects/test/repository.ts`](../projects/test/repository.ts).
+  - `projects/test/net.test.ts` reads every `web.tsx` and fails at a component without it. A new place in which Pi has
+    a boundary of its own goes into its list.
 - **An Apply leaves nothing of the old code running.** Listeners, timers and observers start in an effect or with
   `self.open`, and stop there. Nothing at a file's top level goes on by itself *(Pi: `plugins.md`, "The shared rules")*.
 - **A long chat streams a word at a time, so watching the page stays cheap** *(community)*. An observer watches as

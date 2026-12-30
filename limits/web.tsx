@@ -27,6 +27,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web/preferences";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useMemo } from "react";
+import { guarded } from "../projects/wrap.tsx";
 import { type Bucket, LimitsLook, type Look, type ProviderUsage, readerFor } from "./contract.ts";
 import { keep, kept } from "./kept.ts";
 import styles from "./limits.module.css";
@@ -38,10 +39,14 @@ import { useNow, useReadings } from "./use-readings.ts";
 import { tightest, tone, usedNow } from "./windows.ts";
 
 export default defineFacet((_host, self) => {
-	composerPart(self, { slot: "footer", part: limitsPlugin.id("meter"), component: LimitsPart });
+	composerPart(self, {
+		slot: "footer",
+		part: limitsPlugin.id("meter"),
+		component: guarded("limits: meter", LimitsPart),
+	});
 	// The rings: a rail section drawing nothing in place, only into the rail's foot (`rings.tsx`).
 	self.contribute(CodingRailSections, [
-		{ slot: "body", part: limitsPlugin.id("rings"), order: 1001, component: Rings },
+		{ slot: "body", part: limitsPlugin.id("rings"), order: 1001, component: guarded("limits: rings", Rings) },
 	]);
 	preferenceView(self, {
 		preference: LimitsLook,

@@ -3,8 +3,7 @@
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
-import { afterEach, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { after, afterEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -20,8 +19,10 @@ import {
 	testModelProvider,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
+import { repositoryOf } from "../../projects/test/repository.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const repository = await repositoryOf(["side-diff"]);
+after(() => repository.remove());
 const EDIT = '[data-transcript-step="edit"]';
 const ALL = `${EDIT} section > button[aria-expanded]`;
 const MARKED = `Number(document.querySelector("[data-files-line-mark]").dataset.filesLineMark)`;
@@ -33,7 +34,7 @@ afterEach(() => p?.close(context));
 
 /** The steps of a run that wrote a file, then made line 2 of it four lines and changed lines 12 and 13. */
 async function edited(viewport: typeof PHONE): Promise<void> {
-	p = await openPage({ plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport }, context);
+	p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport }, context);
 	const things = await thingsStore(p.server.host, context);
 	const by = { kind: "person", person: p.as.person } as const;
 	const script = [

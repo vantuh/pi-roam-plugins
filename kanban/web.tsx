@@ -39,6 +39,7 @@ import { useDrawingApp } from "@earendil-works/pi-roam/v1/web/kit";
 import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { DictationMic } from "../dictation/contract.web.ts";
+import { guarded, Stopped } from "../projects/wrap.tsx";
 import { AttachButton, Attachments, filesTaken } from "./attached-files.tsx";
 import styles from "./board.module.css";
 import { type Attachment, BoardKind, BoardView, COLUMNS, type Column, type Task } from "./contract.ts";
@@ -61,7 +62,7 @@ export default defineFacet((_host, self) => {
 				id: BoardView,
 				title: messages.message("view"),
 				area: "main",
-				component: BoardScreen,
+				component: GuardedBoard,
 				route: TaskRoute,
 				read: BOARD_READ,
 				keepMounted: true,
@@ -73,6 +74,9 @@ export default defineFacet((_host, self) => {
 	self.contribute(Recommended, [{ place: Project, kinds: [BoardKind] }]);
 	self.contribute(Translations, messages.translations);
 });
+
+/** What the page gets: a board that throws would take the whole Coding app along. */
+const GuardedBoard = guarded("kanban: board", BoardScreen, Stopped);
 
 const BOARD_READ = ["tasks", "attachments"] as const;
 const PLACE_READ = ["workspace"] as const;

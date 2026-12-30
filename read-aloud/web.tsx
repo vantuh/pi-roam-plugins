@@ -5,8 +5,6 @@
 import { IconButton, Tooltip } from "@earendil-works/elanor-react";
 import { defineFacet, Translations, withAbortSignal } from "@earendil-works/pi-roam/v1";
 import {
-	Components,
-	componentOf,
 	ErrorLine,
 	StopCircleIcon,
 	useAction,
@@ -23,6 +21,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web/preferences";
 import { AnswerFoot, type AnswerFootProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { wrapPart } from "../projects/wrap.tsx";
 import {
 	ReadingLanguage,
 	ReadingSpeed,
@@ -36,11 +35,12 @@ import { SpeakerIcon } from "./icon.tsx";
 import { messages } from "./messages.ts";
 import { piecesOf } from "./pieces.ts";
 import { Blocked, read, readingOf, setSpeed, stop, watchPlayer } from "./player.ts";
+import { readAloudPlugin } from "./plugin.ts";
 import styles from "./read-aloud.module.css";
 import { SetUpSheet } from "./set-up.tsx";
 
-export default defineFacet((_host, self) => {
-	self.contribute(Components, [componentOf(AnswerFoot, Foot, { replaces: true })]);
+export default defineFacet((host, self) => {
+	wrapPart(host, readAloudPlugin.id("foot"), AnswerFoot, Foot);
 	const group = messages.message("group");
 	preferenceView(self, {
 		preference: ReadingLanguage,

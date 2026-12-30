@@ -14,12 +14,20 @@ What it does for people is in `README.md`.
 - The projects and sessions below Pi are read once, for as long as a page is open (`ProjectsHold` in `lists.ts`, whole:
   `whole.ts`); rows and the switcher take what is made of them from there.
 
-## Drawing around Pi Roam's parts
+## Giving parts to Pi Roam, and drawing around its own
 
-`wrap.tsx` is for every plugin here that draws around a component of Pi Roam's (also `../team`). Pi Roam shows one
-replacement of a token; so the first of ours by name draws all of ours around the built-in part, the first
-outermost. A plugin with two layers around one token calls `wrapPart` for the first by name first, else Pi Roam reports a
-conflict. A rail's model therefore goes projects → team → the built-in rail, each changing only its own.
+`wrap.tsx` is for every plugin here. It lies in this folder, as shared code stays with the plugin that had it first; each
+plugin that gives Pi Roam a component gets a copy at build, so it imports little.
+
+`guarded` is the net: a component that throws is gone, or its stand-in shows, until it is mounted anew. The switcher's
+stand-in shows the whole tree (`TitleGone` in `current.tsx`): kept to a project without its name on top, the rail would
+neither say where it is nor lead out. `test/net.test.ts` finds a component without the net, `test/throws.test.ts` breaks
+nearly all of them in a browser.
+
+`wrapPart` draws around a component of Pi Roam's. Pi Roam shows one replacement of a token; so the first of ours by name
+draws all of ours around the built-in part, the first outermost. A plugin with two layers around one token calls
+`wrapPart` for the first by name first, else Pi Roam reports a conflict. A rail's model therefore
+goes projects → team → the built-in rail, each changing only its own.
 
 ## The amber number
 

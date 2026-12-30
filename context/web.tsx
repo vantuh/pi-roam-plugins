@@ -23,6 +23,7 @@ import {
 import { useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { type ComposerButtonProps, composerPart, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { guarded } from "../projects/wrap.tsx";
 import { fillOf } from "./breakdown.ts";
 import styles from "./context.module.css";
 import { messages } from "./messages.ts";
@@ -30,7 +31,7 @@ import { type Breakdown, ContextBreakdown, type Part } from "./own.ts";
 import { contextPlugin } from "./plugin.ts";
 
 export default defineFacet((_host, self) => {
-	composerPart(self, { slot: "footer", part: contextPlugin.id("meter"), component: ContextPart });
+	composerPart(self, { slot: "footer", part: contextPlugin.id("meter"), component: guarded("context", ContextPart) });
 	self.contribute(Translations, messages.translations);
 });
 

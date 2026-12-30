@@ -7,12 +7,13 @@ import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
 import { type ConversationView, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useMemo } from "react";
+import { guarded } from "../projects/wrap.tsx";
 import { messages } from "./messages.ts";
 import { speedPlugin } from "./plugin.ts";
 import styles from "./speed.module.css";
 
 export default defineFacet((_host, self) => {
-	composerPart(self, { slot: "footer", part: speedPlugin.id("rate"), component: Speed });
+	composerPart(self, { slot: "footer", part: speedPlugin.id("rate"), component: guarded("speed", Speed) });
 	self.contribute(Translations, messages.translations);
 });
 

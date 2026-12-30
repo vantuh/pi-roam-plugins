@@ -1,6 +1,6 @@
 // A session with one of its panes open in a browser, on this plugin alone, and the terminals of that session.
 
-import { fileURLToPath } from "node:url";
+import { after } from "node:test";
 import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
@@ -25,9 +25,11 @@ import {
 	owner,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
+import { repositoryOf } from "../../projects/test/repository.ts";
 import { Terminals } from "../terminals.ts";
 
-const PLUGINS = [fileURLToPath(new URL("../", import.meta.url))];
+const repository = await repositoryOf(["panes-as-tabs"]);
+after(() => repository.remove());
 
 export type InSession = OpenedPage & { readonly session: SessionId };
 
@@ -37,7 +39,7 @@ export async function openAt(
 	part?: string,
 	{ folder, ...options }: Partial<OpenPageOptions> & { readonly folder?: string } = {},
 ): Promise<InSession> {
-	const p = await openPage({ plugins: PLUGINS, as: owner, viewport, ...options }, context);
+	const p = await openPage({ plugins: [repository.root], as: owner, viewport, ...options }, context);
 	const things = await thingsStore(p.server.host, context);
 	const by = { kind: "person", person: p.as.person } as const;
 	const make = (kind: KindName, name: string, workspace: WorkspaceId, input: JsonValue) =>

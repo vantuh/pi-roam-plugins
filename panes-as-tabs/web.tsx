@@ -27,6 +27,7 @@ import {
 	useSessionSide,
 } from "@earendil-works/pi-roam/v1/web/transcript";
 import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
+import { guarded } from "../projects/wrap.tsx";
 import { useAsTabs } from "./as-tabs.ts";
 import { type BackToChat, useBackToChat } from "./back-to-chat.ts";
 import { useEscape } from "./escape.ts";
@@ -64,7 +65,7 @@ export default defineFacet((_host, self) => {
 			icon: DockToRightIcon,
 			component: () => null,
 			opens: "open",
-			commands: Panes,
+			commands: guarded("panes-as-tabs", Panes),
 		}),
 	]);
 	self.contribute(Translations, messages.translations);

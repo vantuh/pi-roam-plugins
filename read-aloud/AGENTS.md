@@ -22,6 +22,7 @@ What it does for people is in `README.md`.
   that, and nothing but the files being there records it: delete them and the sheet asks again.
 - **`pi-speech` runs** from the first piece until ten minutes without one, on 127.0.0.1 with a token made at each start,
   and ends with its input, so with the Pi. It never gets the Pi's environment.
-- **The speaker's place.** Pi Roam has no slot in the row under an answer, so this replaces `AnswerFoot` and draws the
-  built-in row with the speaker beside Quote. Another plugin that replaces `AnswerFoot` hides one of the two.
+- **The speaker's place.** Pi Roam has no slot in the row under an answer, so this draws around `AnswerFoot`
+  (`../projects/wrap.tsx`): the built-in row with the speaker beside Quote. A plugin of others that replaces `AnswerFoot`
+  hides one of the two.
 - `test/page.test.ts` opens a browser and runs only when asked (its head says how). No test downloads the voices.

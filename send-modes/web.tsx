@@ -30,12 +30,17 @@ import {
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { guarded } from "../projects/wrap.tsx";
 import { messages } from "./messages.ts";
 import { sendModesPlugin } from "./plugin.ts";
 import styles from "./send-modes.module.css";
 
 export default defineFacet((_host, self) => {
-	composerPart(self, { slot: "controls", part: sendModesPlugin.id("send"), component: SendModes });
+	composerPart(self, {
+		slot: "controls",
+		part: sendModesPlugin.id("send"),
+		component: guarded("send-modes", SendModes),
+	});
 	self.contribute(Translations, messages.translations);
 });
 

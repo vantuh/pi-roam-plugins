@@ -4,7 +4,6 @@
 
 import assert from "node:assert/strict";
 import { after, afterEach, before, it, mock } from "node:test";
-import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context, type SessionId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
@@ -17,11 +16,13 @@ import {
 	owner,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
+import { repositoryOf } from "../../projects/test/repository.ts";
 import { LimitsLook, type ProviderUsage } from "../contract.ts";
 import { PiLogin } from "../own.ts";
 import { fakeKiro } from "./fake-kiro.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const repository = await repositoryOf(["limits"]);
+after(() => repository.remove());
 const RING = '[data-vantuh-limits-ring="anthropic"]';
 const KIRO = '[data-vantuh-limits-ring="kiro"]';
 const CARD = "[data-vantuh-limits-card]";
@@ -73,7 +74,7 @@ const report = (usage: ProviderUsage) =>
 
 async function open(viewport: typeof DESKTOP): Promise<void> {
 	p = await openPage(
-		{ plugins: [ROOT], as: owner, viewport, ownServer: "the figures are in the server's memory" },
+		{ plugins: [repository.root], as: owner, viewport, ownServer: "the figures are in the server's memory" },
 		context,
 	);
 	await report(ANTHROPIC);

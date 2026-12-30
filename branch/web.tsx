@@ -18,13 +18,14 @@ import {
 import { useConversationLocation, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { guarded } from "../projects/wrap.tsx";
 import styles from "./branch.module.css";
 import { type Branch, Branches, type Checkout } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { branchPlugin } from "./plugin.ts";
 
 export default defineFacet((_host, self) => {
-	composerPart(self, { slot: "footer", part: branchPlugin.id("badge"), component: BranchPart });
+	composerPart(self, { slot: "footer", part: branchPlugin.id("badge"), component: guarded("branch", BranchPart) });
 	self.contribute(Translations, messages.translations);
 });
 

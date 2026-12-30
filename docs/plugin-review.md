@@ -17,9 +17,6 @@ job](#more-than-one-job) · [Ideas for merging](#ideas-for-merging) · [Per plug
 
 ## What to do first
 
-3. **One mistake in a small plugin takes the whole app off the screen.** Twelve plugins stand in Pi's views without
-   our own safety net. About 40 lines: [the safety net](#the-safety-net).
-
 Already in work, so not in this list: on the kanban board an agent's edit can be overwritten and a draft can be lost.
 
 ## Overview
@@ -53,7 +50,7 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 | [team](#team), 6238 | Hands work to other sessions and lands it after your yes | **keep whole:** decided on 2026-12-29, and nothing speaks strongly against it |
 | [send-modes](#send-modes), 405 | Steer, queue or interrupt, in sight beside Send | **keep:** its README should name what Pi has |
 | [dictation](#dictation), 1264 | Speech into text on your machine | **keep:** a failed take is lost |
-| [read-aloud](#read-aloud), 1351 | Reads an answer to you | **keep:** only its safety net is missing |
+| [read-aloud](#read-aloud), 1351 | Reads an answer to you | **keep:** Pi has nothing like it |
 | [branch](#branch), 644 | Shows and switches the git branch | **keep:** Pi can't switch it |
 | [web-search](#web-search), 1896 | Lets agents search the web and read pages | **keep:** Pi has neither tool |
 | [bash-timeout](#bash-timeout), 552 | Stops an agent's command that hangs | **keep:** Pi has no limit of its own |
@@ -146,24 +143,6 @@ nothing else. **Our advice: leave it.**
 
 Both are looks alone, and `footer` is one stylesheet. Merged, the order of the row would go with the colours, and you
 couldn't have one without the other. It saves about 20 lines. **Our advice: leave them.**
-
-## The safety net
-
-Pi puts an error boundary around a whole view, a modal route, a page hold and a preference's row
-(`plugins/chrome/view-boundary.tsx`, `hold-boundary.tsx`), and none around what a plugin puts into its composer,
-sidebar, session view or answers. If one of ours throws there, the whole app gives way to an error page. We have the
-cure: `Guard` in `projects/wrap.tsx`, and `wrapPart` for a component of Pi's that we replace. Read, not tried.
-
-| Where | Plugins | Where it goes in |
-| --- | --- | --- |
-| The composer | `speed`, `branch`, `context`, `limits`, `dictation`, `send-modes`, `follow-fix` | around the component given to `composerPart` |
-| The sidebar | `projects`, `limits` | `projects/web.tsx:22-32`: tile, counts and switcher (the `Guard` around the sidebar falls back to one that draws the same three again); `limits/web.tsx:44`: the rings |
-| The session view | `panes-as-tabs`, `no-share` | around the component given as `commands`; `no-share/web.tsx:11` |
-| Under every answer | `read-aloud` | `web.tsx:43`: `wrapPart` in place of `componentOf`, which also gets along with other plugins of ours there |
-| An edit's card | `side-diff` | around `EditDetail` in `web.tsx:16` |
-
-A small helper beside `Guard`, which wraps a component and shows nothing when it throws, makes that a line or two in
-each plugin.
 
 ## Per plugin
 
@@ -271,7 +250,6 @@ Pi has no overview of projects: its Home shows apps and things. But **Cmd+K find
 sidebar follows. Ours adds the list without typing, the tree, what goes on in each, and the way back to your last
 session there. The README should say so.
 
-1. The missing safety net, [above](#the-safety-net).
 2. `counts.ts:38-42`, tried: a failed session isn't counted. In a folded project, or one the sidebar doesn't show, a
    failed run leaves no sign outside the dashboard. About 8 lines.
 3. `search.ts:121-132`, tried: a question from a session in no project isn't in the amber number on the closed row. A
@@ -360,8 +338,8 @@ Pi shows the branch at the top of the Changes pane, but can't switch it.
 
 ### read-aloud
 
-Nothing in Pi does this, and each odd step has its reason in `AGENTS.md`. Only [the safety net](#the-safety-net) is
-missing. It shares its download with `dictation` already. The rest of the two is different, so they shouldn't be merged.
+Nothing in Pi does this, and each odd step has its reason in `AGENTS.md`. Nothing to do. It shares its download with
+`dictation` already. The rest of the two is different, so they shouldn't be merged.
 
 ### bash-timeout
 
@@ -376,7 +354,7 @@ Pi's own command tool says "no default timeout".
 
 ### speed
 
-Nothing but [the safety net](#the-safety-net).
+Nothing to do.
 
 ### unread
 

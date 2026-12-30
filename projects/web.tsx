@@ -15,20 +15,25 @@ import { ProjectsHold, useHeldWaiting } from "./lists.ts";
 import { messages } from "./messages.ts";
 import { ProjectsApp, projectsPlugin } from "./plugin.ts";
 import { ProjectCounts, ProjectTile } from "./project-row.tsx";
-import { ProjectSwitcher, SwitchProject, SwitchProjectHold } from "./switcher.tsx";
-import { wrapPart } from "./wrap.tsx";
+import { NoSwitcher, ProjectSwitcher, SwitchProject, SwitchProjectHold } from "./switcher.tsx";
+import { guarded, wrapPart } from "./wrap.tsx";
 
 export default defineFacet((host, self) => {
 	self.contribute(CodingRailRows, [
 		{
 			kind: Project.name,
-			icon: ProjectTile,
-			mark: ProjectCounts,
+			icon: guarded("projects: tile", ProjectTile, () => <FolderIcon />),
+			mark: guarded("projects: counts", ProjectCounts),
 		},
 	]);
 	// Below Search (order 2).
 	self.contribute(CodingRailSections, [
-		{ slot: "header", part: projectsPlugin.id("switcher"), order: 3, component: ProjectSwitcher },
+		{
+			slot: "header",
+			part: projectsPlugin.id("switcher"),
+			order: 3,
+			component: guarded("projects: switcher", ProjectSwitcher, NoSwitcher),
+		},
 	]);
 	// The number on a session's row while it waits for the person. Before the rail's: it replaces the view for both, as the
 	// first by name, and the other way round both would for a moment, which Pi Roam reports as a conflict.
@@ -38,7 +43,11 @@ export default defineFacet((host, self) => {
 	command(self, SwitchProject);
 	pageHold(self, SwitchProjectHold);
 	appView(self, { id: ProjectsApp, title: messages.message("app"), icon: FolderIcon, component: Dashboard });
-	homePart(self, { slot: "tile", part: projectsPlugin.id("tile"), component: ProjectsTile });
+	homePart(self, {
+		slot: "tile",
+		part: projectsPlugin.id("tile"),
+		component: guarded("projects: Home tile", ProjectsTile),
+	});
 	self.contribute(Translations, messages.translations);
 });
 

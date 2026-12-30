@@ -20,6 +20,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { LimitRow } from "@earendil-works/pi-roam/v1/web/harness";
 import { useState } from "react";
+import { guarded, Stopped } from "../projects/wrap.tsx";
 import { BashLimitsKind, DEFAULT_LIMITS, type Limits } from "./contract.ts";
 import { messages } from "./messages.ts";
 
@@ -29,8 +30,8 @@ export default defineFacet((_host, self) => {
 		icon: TerminalIcon,
 		views: [],
 		configuration: true,
-		make: { component: BashLimitsMake },
-		settings: { component: BashLimitsSettings },
+		make: { component: guarded("bash-timeout: make form", BashLimitsMake, Stopped) },
+		settings: { component: guarded("bash-timeout: settings", BashLimitsSettings, Stopped) },
 		hiddenLine: messages.message("hiddenLine"),
 	});
 	self.contribute(Translations, messages.translations);

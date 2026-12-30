@@ -4,8 +4,7 @@
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
-import { afterEach, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { after, afterEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -20,8 +19,10 @@ import {
 	testModelProvider,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
+import { repositoryOf } from "../../projects/test/repository.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const repository = await repositoryOf(["follow-fix"]);
+after(() => repository.remove());
 const FIELD = "[data-composer-field] [data-message]";
 const LIST = `document.querySelector("[data-transcript-scroller]")`;
 const GAP = `(${LIST}.scrollHeight - ${LIST}.clientHeight - ${LIST}.scrollTop)`;
@@ -90,7 +91,7 @@ async function wheel(element: string, turns: readonly (readonly [x: number, y: n
 
 for (const pixels of [1, 3])
 	it(`follows after a slip of ${pixels} px`, { skip: BROWSER_SKIP }, async () => {
-		await open([ROOT]);
+		await open([repository.root]);
 		await wheel(LIST, [[0, -pixels]]);
 		assert.equal(Math.round(await p.browser.evaluate<number>(GAP)), pixels, "the slip scrolled it");
 		await grow();
@@ -99,7 +100,7 @@ for (const pixels of [1, 3])
 	});
 
 it("follows after a wide block is scrolled sideways with a drift up", { skip: BROWSER_SKIP }, async () => {
-	await open([ROOT]);
+	await open([repository.root]);
 	await wheel(WIDE, [
 		[60, -5],
 		[60, -5],
@@ -110,7 +111,7 @@ it("follows after a wide block is scrolled sideways with a drift up", { skip: BR
 });
 
 it("follows after a box in the chat is scrolled up to its start", { skip: BROWSER_SKIP }, async () => {
-	await open([ROOT]);
+	await open([repository.root]);
 	await p.browser.evaluate(`(() => {
 		const box = document.createElement("div");
 		box.id = "box";
@@ -132,14 +133,14 @@ it("follows after a box in the chat is scrolled up to its start", { skip: BROWSE
 });
 
 it("stays where the reader scrolled up to", { skip: BROWSER_SKIP }, async () => {
-	await open([ROOT]);
+	await open([repository.root]);
 	await wheel(LIST, [[0, -100]]);
 	await grow();
 	assert.equal(Math.round(await p.browser.evaluate<number>(GAP)), 400);
 });
 
 it("goes to the end at a send, by Enter and by the button", { skip: BROWSER_SKIP }, async () => {
-	await open([ROOT]);
+	await open([repository.root]);
 	for (const [answers, press] of [
 		[2, () => p.browser.enter()],
 		[3, () => p.browser.click("[data-composer-send]")],
@@ -153,7 +154,7 @@ it("goes to the end at a send, by Enter and by the button", { skip: BROWSER_SKIP
 });
 
 it("stays at Enter in an empty field", { skip: BROWSER_SKIP }, async () => {
-	await open([ROOT]);
+	await open([repository.root]);
 	await wheel(LIST, [[0, -100]]);
 	await p.browser.evaluate(`document.querySelector("${FIELD}").focus({ preventScroll: true })`);
 	await p.browser.enter();

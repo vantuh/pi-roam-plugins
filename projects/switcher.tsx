@@ -15,9 +15,9 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
 import { CommandGroup, CommandItem, useCommandMenuQuery } from "@earendil-works/pi-roam/v1/web/commands";
-import { type CSSProperties, type Ref, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type Ref, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WaitingNumber } from "./asking.tsx";
-import { ALL, useGoTo, useVisits } from "./current.tsx";
+import { ALL, TitleGone, useGoTo, useVisits } from "./current.tsx";
 import { useLists } from "./lists.ts";
 import { messages } from "./messages.ts";
 import { projectsPlugin } from "./plugin.ts";
@@ -25,6 +25,7 @@ import { ProjectCounts, Tile } from "./project-row.tsx";
 import rowEnd from "./row-end.module.css";
 import { type Branch, cursorOf, found, listOf, projectPath, treeOf, type Visits, waitingElsewhere } from "./search.ts";
 import styles from "./switcher.module.css";
+import { guarded, Stopped } from "./wrap.tsx";
 
 /** Switch project…. */
 export const SwitchProject: Command = {
@@ -156,6 +157,13 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 	);
 }
 
+/** What stands in for a switcher that threw: the whole tree (`ProjectRail`). */
+export function NoSwitcher() {
+	const gone = useContext(TitleGone);
+	useLayoutEffect(() => gone(), [gone]);
+	return null;
+}
+
 function ChoiceRow({
 	choice,
 	index,
@@ -225,10 +233,13 @@ export function SwitchProjectHold() {
 		SwitchProject,
 		projects === undefined || projects.length === 0
 			? undefined
-			: () => (toggle?.() === true ? undefined : { page: <ProjectsPage /> }),
+			: () => (toggle?.() === true ? undefined : { page: <CommandPage /> }),
 	);
 	return null;
 }
+
+/** Guarded: the command menu itself would go with it. */
+const CommandPage = guarded("projects: list in the command menu", ProjectsPage, Stopped);
 
 /** The projects in the command menu, where no sidebar shows: so without All, which is the sidebar's alone. */
 function ProjectsPage() {

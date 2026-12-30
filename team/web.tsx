@@ -9,7 +9,7 @@ import { RailRowView, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
 import { askingRail } from "../projects/asking.tsx";
 import { useWaiting } from "../projects/waiting.ts";
-import { wrapPart } from "../projects/wrap.tsx";
+import { guarded, Stopped, wrapPart } from "../projects/wrap.tsx";
 import { NoteEntry, TeamKind, TeamView } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { LandForm, MergeRequestForm } from "./page/questions.tsx";
@@ -21,6 +21,8 @@ import { MainsAnnounced } from "./sidebar/mains.tsx";
 import { TeamRail, TeamRailRow } from "./sidebar/rail.tsx";
 import { SilentAnnounced } from "./sidebar/silent.tsx";
 
+const GuardedScreen = guarded("team: page", TeamScreen, Stopped);
+
 export default defineFacet((host, self) => {
 	thingPage(self, TeamKind, {
 		title: messages.message("kindTitle"),
@@ -30,14 +32,16 @@ export default defineFacet((host, self) => {
 				id: TeamView,
 				title: messages.message("view"),
 				area: "main",
-				component: TeamScreen,
+				component: GuardedScreen,
 				read: ["main", "settings", "tasks", "memory"],
 			},
 		],
 	});
 	self.contribute(Recommended, [{ place: Project, kinds: [TeamKind] }]);
-	requestForm(self, LandQuestion, LandForm, { keepDraft: true });
-	requestForm(self, MergeRequestQuestion, MergeRequestForm, { keepDraft: true });
+	requestForm(self, LandQuestion, guarded("team: question to merge", LandForm, Stopped), { keepDraft: true });
+	requestForm(self, MergeRequestQuestion, guarded("team: question for a merge request", MergeRequestForm, Stopped), {
+		keepDraft: true,
+	});
 	// These three draw around parts of Pi Roam's sidebar. The projects plugin does the same, and the plugin that is
 	// first by name puts all of them in place: otherwise both would replace the sidebar for a moment
 	// (`../projects/web.tsx`).
@@ -46,7 +50,7 @@ export default defineFacet((host, self) => {
 	wrapPart(host, teamPlugin.id("row"), RailRowView, TeamRailRow);
 	pageHold(self, MainsAnnounced);
 	pageHold(self, SilentAnnounced);
-	entryRenderer(self, NoteEntry, HiddenNote);
+	entryRenderer(self, NoteEntry, guarded("team: note", HiddenNote));
 	self.contribute(Translations, messages.translations);
 });
 

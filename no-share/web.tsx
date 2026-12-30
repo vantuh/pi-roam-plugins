@@ -3,12 +3,14 @@
 // the stylesheet hides them (loaded for its side effect; the page's CSP refuses inline styles).
 
 import { defineFacet, SessionElevations, type SessionId } from "@earendil-works/pi-roam/v1";
-import { Components, componentOf, useHeld } from "@earendil-works/pi-roam/v1/web";
+import { useHeld } from "@earendil-works/pi-roam/v1/web";
 import { SessionHere } from "@earendil-works/pi-roam/v1/web/coding";
+import { wrapPart } from "../projects/wrap.tsx";
+import { noSharePlugin } from "./plugin.ts";
 import "./no-share.module.css";
 
-export default defineFacet((_host, self) => {
-	self.contribute(Components, [componentOf(SessionHere, NoChip, { replaces: true })]);
+export default defineFacet((host) => {
+	wrapPart(host, noSharePlugin.id("chip"), SessionHere, NoChip);
 });
 
 const ELEVATIONS = ["elevations"] as const;

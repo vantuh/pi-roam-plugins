@@ -7,7 +7,7 @@ import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { plugin, slotOf, useHost, useLinks, useLocate, usePageSlot, usePageView } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useLists } from "./lists.ts";
 import { projectPath, type Visits } from "./search.ts";
 import type { Around } from "./wrap.tsx";
@@ -38,10 +38,22 @@ function usePageProject(): readonly PathRow[] | undefined {
 	return useMemo(() => (page.kind === "app" ? projectPath(page.path) : undefined), [page]);
 }
 
-/** What draws around the coding app's rail: the same rail, kept to the project. */
+/** Called when the sidebar's title can't be drawn. */
+export const TitleGone = createContext<() => void>(() => {});
+
+/**
+ * What draws around the coding app's rail: the same rail, kept to the project. Without its title nothing says which one
+ * that is or leads out of it, so then the whole tree shows, as Pi Roam has it, for as long as this rail stands.
+ */
 export function ProjectRail({ model, BuiltIn }: Around<{ readonly model: RailModel }>) {
 	useFollowPage();
-	return <BuiltIn model={useProjectModel(model)} />;
+	const kept = useProjectModel(model);
+	const [whole, setWhole] = useState(false);
+	return (
+		<TitleGone value={useCallback(() => setWhole(true), [])}>
+			<BuiltIn model={whole ? model : kept} />
+		</TitleGone>
+	);
 }
 
 /**

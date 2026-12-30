@@ -1,4 +1,5 @@
-// The plugin's texts people read: the Projects dashboard, the project switcher and the rail's counts.
+// The plugin's texts people read: the Projects dashboard, the project switcher and the rail's counts, and what stands in
+// for a part of any of our plugins that failed.
 
 import { projectsPlugin } from "./plugin.ts";
 
@@ -23,5 +24,6 @@ export const messages = projectsPlugin.messages({
 		inside: (path: string) => `in ${path}`,
 		nothingFound: "Nothing found",
 		waitingElsewhere: (count: number) => `${count} waiting for you in other projects`,
+		stopped: "This part stopped because of an error. Open it again, or load the page again.",
 	},
 });

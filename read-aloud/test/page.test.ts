@@ -3,8 +3,7 @@
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
-import { afterEach, it } from "node:test";
-import { fileURLToPath } from "node:url";
+import { after, afterEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -19,8 +18,10 @@ import {
 	testModelProvider,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
+import { repositoryOf } from "../../projects/test/repository.ts";
 
-const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const repository = await repositoryOf(["read-aloud"]);
+after(() => repository.remove());
 const FOOT = "[data-transcript-answer-foot]";
 const SHEET = "[data-vantuh-read-aloud-set-up]";
 
@@ -28,7 +29,7 @@ let p: OpenedPage;
 afterEach(() => p?.close(context));
 
 it("asks before it downloads the voices", { skip: BROWSER_SKIP }, async () => {
-	p = await openPage({ plugins: [ROOT, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP }, context);
+	p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP }, context);
 	const things = await thingsStore(p.server.host, context);
 	const by = { kind: "person", person: p.as.person } as const;
 	const provider = await testModelProvider(
@@ -56,7 +57,7 @@ it("asks before it downloads the voices", { skip: BROWSER_SKIP }, async () => {
 });
 
 it("saves the speed once its slider is let go", { skip: BROWSER_SKIP }, async () => {
-	p = await openPage({ plugins: [ROOT], as: owner, viewport: DESKTOP }, context);
+	p = await openPage({ plugins: [repository.root], as: owner, viewport: DESKTOP }, context);
 	const settings = `/?app=${CodingApp}&modal=pi.chrome.me/preferences`;
 	const slider = "[data-vantuh-read-aloud-speed]";
 	const shown = `document.querySelector('${slider}')?.getAttribute("aria-valuetext")`;
