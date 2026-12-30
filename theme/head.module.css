@@ -1,0 +1,90 @@
+/* The coding rail's head (`[data-coding-rail-actions]`): Pi Roam stacks New, Search and the header sections, one row
+ * each. Here Search and New share the first row: Search takes the width, New is a "+" at its end, and New's ⋯ lies over
+ * Search's end. Each stays Pi Roam's own; without Search, or once its mark is gone, so does the whole head. Attribute selectors only, so CSS-module scoping renames nothing. */
+
+[data-coding-rail-actions]:has(> [data-command-menu-button]) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	/* biome-ignore lint/correctness/noUnknownProperty: Tab follows the eye, where the browser can (not in Safari). */
+	reading-flow: grid-rows;
+
+	/* Another header section keeps a row of its own. */
+	> * {
+		grid-column: 1 / -1;
+	}
+
+	> [data-command-menu-button] {
+		grid-area: 1 / 1;
+		/* The word ends before the ⋯. */
+		padding-inline-end: var(--semantic-dimension-size-x-large);
+	}
+
+	/* New with its ⋯: as wide as New alone, above Search. */
+	> :has(> [data-coding-new]) {
+		z-index: 1;
+		grid-area: 1 / 2;
+		flex-wrap: nowrap;
+		padding: 0;
+		/* biome-ignore lint/correctness/noUnknownProperty: as above. */
+		reading-flow: flex-visual;
+	}
+
+	[data-coding-new] {
+		/* Its middle is that of the signs and arrows at the rows' ends. */
+		flex: none;
+		align-self: stretch;
+		justify-content: center;
+		inline-size: calc(var(--semantic-dimension-size-icon) + 2 * var(--rail-row-end));
+		padding-inline: 0;
+	}
+
+	[data-coding-new-more] {
+		order: -1;
+		margin-inline: calc(-1 * var(--semantic-dimension-size-small) - var(--semantic-dimension-space-gap-x-small))
+			var(--semantic-dimension-space-gap-x-small);
+	}
+
+	/* Pi Roam shows the ⋯ with New's hover and focus, and fills New with either's hover. */
+	&:has(> [data-command-menu-button]:is(:hover, :focus-visible)) [data-coding-new-more] {
+		opacity: 1;
+	}
+
+	> :has(> [data-coding-new-more]:hover) {
+		background: transparent;
+	}
+
+	/* New's name, still its accessible one, shows as Pi Roam's other tips do. */
+	[data-coding-new-label] {
+		position: absolute;
+		inset-block-start: calc(100% + var(--semantic-dimension-space-gap-x-small));
+		inset-inline-end: 0;
+		padding: var(--semantic-dimension-space-control-padding-block-small)
+			var(--semantic-dimension-space-control-padding-inline-small);
+		border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-edge);
+		border-radius: var(--semantic-dimension-radius-small);
+		background: var(--semantic-color-background-surface);
+		box-shadow: var(--semantic-shadow-popup);
+		color: var(--semantic-color-text-primary);
+		font: var(--semantic-typography-ui-secondary);
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	@media (hover: hover) {
+		[data-coding-new]:is(:hover, :focus-visible) [data-coding-new-label] {
+			opacity: 1;
+			transition: opacity var(--semantic-transition-fade-duration) 0.6s;
+		}
+	}
+
+	@media (width < 48rem) {
+		/* As wide as the rows' menu buttons, which the ⋯ is here. */
+		[data-coding-new] {
+			inline-size: var(--semantic-dimension-size-x-large);
+		}
+
+		[data-coding-new-more] {
+			margin-inline: calc(-1 * var(--semantic-dimension-size-x-large)) 0;
+		}
+	}
+}

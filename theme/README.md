@@ -29,6 +29,8 @@ asks for less motion, there is no band, and the four squares stand still, one of
   installed.
 - **The chat.** Everything starts at one edge and uses the full width. Your messages have a mauve stripe, a run's steps
   one quiet framed line.
+- **The sidebar's top.** **Search** and **New** share one row: New is the **+** at its end, and the **⋯** with all else you
+  can make shows beside it as you point at the row, on a touch screen always.
 - **A question from an agent** is one thin frame with its title set into the top line: amber while it waits for you,
   green with what was answered, grey if it was declined or expired. Its buttons are big enough for a thumb, the main one
   filled, and you can press a choice anywhere in its row. The Inbox has the same buttons.

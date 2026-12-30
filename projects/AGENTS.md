@@ -83,6 +83,8 @@ an arrow at a row's end onto its menu buttons. It repeats that rail's sizes (`.e
   which closes every open popup. Where no sidebar shows it answers a page for the command menu, without All: that is a
   state of the sidebar alone.
 - The compact rail shows no header sections, so no name there.
+- The title's frame is an inset shadow in the `border-edge` token (surface1 with `../theme`): a border would move the icon
+  and the arrow out of the rows' columns. The one row of Search and New above it is the theme's (`../theme/head.module.css`).
 
 ## Dashboard
 

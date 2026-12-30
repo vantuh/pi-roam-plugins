@@ -3,17 +3,17 @@
 Many projects don't belong in one long list. This plugin shows one at a time, says which one it is, and takes you to any
 other by a few letters.
 
-- **The project's name** stands at the top of the sidebar, and only that project is below it.
+- **The project's name** stands framed at the top of the sidebar, and only that project is below it.
 - **A press on it** drops down all your projects as a tree, with a search.
 - **Colours** tell projects apart before you read their names.
 - **A dashboard** shows in which projects something goes on, and opens any of those sessions with one press.
 
 ## Switching
 
-The row under Search is the project you are in: the nearest one above the session or thing on the page. The sidebar,
-Pinned, Archive and **+ New** keep to it, with the projects inside it as rows. On a page of no project the last one stays.
+The framed row is the project you are in: the nearest one above the session or thing on the page. The sidebar, Pinned,
+Archive and **New** keep to it, with the projects inside it as rows. On a page of no project the last one stays.
 
-Press the row: each project stands below the one it lies in, always in the same order, and a check marks the current one.
+Press it: each project stands below the one it lies in, always in the same order, and a check marks the current one.
 A project at the top with others inside it is a **Space**, if you like: `personal`, `work`. There is nothing to set up for
 it, and it can be picked like any other. The cursor starts on the project you were in before, so **Enter** alone goes back
 and forth. A pick opens the session you were last on in that project, or its start when there is none.

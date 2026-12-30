@@ -1,8 +1,8 @@
 # Building theme
 
-What it does for people is in `README.md`. The web facet only loads `theme.module.css`, `changes.module.css` and
-`requests.module.css`: no settings, no agent tools. It maps Elanor's design tokens onto Catppuccin; colour names below
-are Catppuccin's.
+What it does for people is in `README.md`. The web facet only loads `theme.module.css`, `head.module.css`,
+`changes.module.css` and `requests.module.css`: no settings, no agent tools. It maps Elanor's design tokens onto
+Catppuccin; colour names below are Catppuccin's.
 
 ## Sizes
 
@@ -67,6 +67,20 @@ are Catppuccin's.
 - Pi puts Decline first. `order` shows it last; `reading-flow` lets Tab follow, but not in Safari, where Decline comes first.
 - `test/requests.test.ts` reads the frame's three colours in a browser. Run it after each update of Pi Roam
   (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
+
+## The sidebar's head (`head.module.css`)
+
+- Search and New in one row, both still Pi's own components. **When Pi changes one of these, this is what breaks:**
+  - `data-command-menu-button` right in `data-coding-rail-actions`: gone, the head is Pi's own, a row each;
+  - `data-coding-new` right in a row of its own, a flex box that Pi fills on hover and rings on focus: without the mark
+    New is a row below Search;
+  - `data-coding-new-label`: the word "New" shows beside the "+";
+  - `data-coding-new-more` beside New: the ⋯ stands after the "+", not over Search's end;
+  - `--rail-row-end` and Search's own padding: the columns of the icons and the "+".
+- The tip is New's own label: a stylesheet can't add a `title`, and the button keeps its name for a screen reader.
+- `reading-flow` lets Tab go Search, ⋯, "+". Safari doesn't know it: there New and its ⋯ come first, as in the page.
+- The framed project below it is `../projects`' own. `test/head.test.ts` measures the row and its columns with the
+  project's title and presses each, on a desktop and a phone.
 
 ## Changes (`changes.module.css`)
 
