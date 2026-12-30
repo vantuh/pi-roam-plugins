@@ -1,90 +1,24 @@
-/* The context figure in the composer's footer, in the look of the built-in figures, and its popover. */
-
 /*
- * While this figure shows, the built-in context figure goes: one figure of the context in the row. Without this one
- * (no Configure, nothing sent yet) the built-in one stays. Attribute selectors: CSS-module scoping renames nothing.
+ * The rows this plugin adds to the popover of Pi Roam's own context figure, and that popover around them, by Pi's marks.
+ * Attribute selectors: CSS-module scoping renames nothing.
  */
-[data-composer-footer]:has([data-vantuh-context]) [data-figure="context"] {
-	display: none;
+
+/* A narrow composer's figure keeps its number (Pi leaves the meter alone there). */
+[data-composer-footer] [data-composer-figures] [data-figure="context"] {
+	align-self: auto;
 }
 
-/* Its own flex item in the footer row (a part's entry has `display: contents`). */
-.part {
-	display: inline-flex;
-}
-
-.trigger {
-	display: inline-flex;
-	align-items: baseline;
-	gap: var(--semantic-dimension-space-control-gap-large);
-	padding-inline: var(--semantic-dimension-space-control-padding-inline-small);
-	padding-block: calc(
-		var(--semantic-dimension-space-control-padding-block-small) -
-		var(--semantic-dimension-border-width-default)
-	);
-	border: var(--semantic-dimension-border-width-default) solid transparent;
-	border-radius: var(--semantic-dimension-radius-small);
-	background: var(--semantic-color-background-fill-ghost-neutral);
-	color: var(--semantic-color-text-secondary);
-	font: var(--semantic-typography-ui-tertiary);
-	letter-spacing: var(--semantic-typography-ui-tertiary-letter-spacing);
-	font-variant-numeric: tabular-nums;
-	white-space: nowrap;
-	cursor: pointer;
-}
-
-@media (hover: hover) {
-	.trigger:hover {
-		background: var(--semantic-color-background-fill-ghost-neutral-hover);
-	}
-}
-
-.trigger:active,
-.trigger[data-popup-open] {
-	background: var(--semantic-color-background-fill-ghost-neutral-active);
-}
-
-.trigger:focus-visible {
-	border-color: var(--semantic-color-focus-ring);
-	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
-	outline-offset: 0;
-}
-
-.meter {
-	display: inline-flex;
-	align-self: center;
-}
-
-.track {
-	display: block;
-	inline-size: var(--semantic-dimension-size-x-large);
-	block-size: var(--semantic-dimension-size-xxx-small);
-}
-
-.wideTrack {
-	display: block;
-	inline-size: 8rem;
-	block-size: 6px;
-	background: var(--ctp-surface0, var(--semantic-color-background-fill-secondary));
-}
-
-.track > span,
-.wideTrack > span {
-	display: block;
-	block-size: 100%;
-}
-
-@media not (forced-colors: active) {
-	.neutral {
-		background: var(--ctp-mauve, var(--semantic-color-background-fill-primary));
-	}
+[data-composer-footer] [data-composer-figures] [data-figure="context"] [data-figure-value] {
+	display: inline;
 }
 
 /*
- * The popover, as pi-durable-agent's: on mantle (the surface) with a surface0 edge, where Elanor's popover sits on the
- * canvas; as wide as the room lets it up to 42rem, its height capped with a scroll. The class twice: above Elanor's.
+ * The popover once the rows are in it, as pi-durable-agent's: on mantle (the surface) with a surface0 edge, where
+ * Elanor's popover sits on the canvas; as wide as the room lets it up to 42rem, its height capped with a scroll.
  */
-.popup.popup {
+[data-figure-detail="context"]:has(> [data-vantuh-context]) {
+	--mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
+
 	background: var(--semantic-color-background-surface);
 	border-color: var(--ctp-surface0, var(--semantic-color-border-edge));
 	inline-size: min(42rem, 92vw);
@@ -93,48 +27,33 @@
 	overflow-y: auto;
 }
 
+/* What Pi says there, in the letters of the rows. */
+[data-figure-detail="context"]:has(> [data-vantuh-context]) > section,
+[data-figure-detail="context"]:has(> [data-vantuh-context]) > section :is(h2, h3, [data-figure-headline]) {
+	font: 0.8125rem / 1.5 var(--mono);
+}
+
+/*
+ * Over the middle of the figure, as the other popovers of the row (`../footer`): Pi's stands at its end and takes no
+ * prop. `--anchor-width` is the figure's width (Base UI's), `--vantuh-room` the room right of it (`web.tsx`). A small
+ * window keeps Pi's place: there it was moved into sight already.
+ */
+@media (min-width: 64rem) {
+	[data-align="end"] > [data-figure-detail="context"]:has(> [data-vantuh-context]) {
+		translate: min(50% - var(--anchor-width) / 2, var(--vantuh-room, 0px) - 0.5rem) 0;
+	}
+}
+
 .detail {
 	--accent: var(--ctp-mauve, var(--semantic-color-background-fill-primary));
 
 	display: flex;
 	flex-direction: column;
 	gap: 1rem;
-	font-family: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);
-	font-size: 0.8125rem;
-	line-height: 1.5;
+	margin-block-start: 1rem;
+	font: 0.8125rem / 1.5 var(--mono);
 	color: var(--semantic-color-text-secondary);
 	font-variant-numeric: tabular-nums;
-}
-
-.srOnly {
-	position: absolute;
-	inline-size: 1px;
-	block-size: 1px;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-}
-
-.head {
-	display: grid;
-	grid-template-columns: 5rem 1fr;
-	row-gap: 0.25rem;
-	margin: 0;
-}
-
-.head dt {
-	color: var(--semantic-color-text-tertiary, var(--semantic-color-text-secondary));
-}
-
-.head dd {
-	margin: 0;
-	color: var(--semantic-color-text-primary);
-}
-
-.fill {
-	display: flex;
-	align-items: center;
-	gap: 0.75rem;
 }
 
 .group {
@@ -177,10 +96,30 @@
 	gap: 0.75rem;
 }
 
+/* The place for the whole name for screen readers, or it would stand outside the popover's scroll and lengthen the page. */
 .name {
-	overflow: hidden;
+	position: relative;
+	display: flex;
 	color: var(--semantic-color-text-primary);
+}
+
+/* A name too long is cut at its start, where tools of one plugin are alike: hence right to left, but not its letters. */
+.short {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	direction: rtl;
+	text-align: left;
 	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.srOnly {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
 	white-space: nowrap;
 }
 
@@ -253,6 +192,21 @@
 	gap: 0.25rem;
 	margin-block-start: 0.25rem;
 	padding-inline-start: 1rem;
+}
+
+/* Elanor's button in the voice of the note above it; the class twice: above Elanor's. */
+.link.link,
+.link.link * {
+	color: var(--semantic-color-text-secondary);
+	font: inherit;
+}
+
+.link.link {
+	align-self: flex-start;
+	margin-block-start: -0.75rem;
+	padding-inline: 0;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
 }
 
 .note {

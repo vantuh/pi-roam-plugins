@@ -61,7 +61,7 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 | Plugin, lines | Its job | Verdict and why |
 | --- | --- | --- |
 | [limits](#limits), 1925 | How much of your subscriptions is used | **keep:** both looks are used |
-| [context](#context), 851 | What takes up the context window | **keep:** you look at it |
+| [context](#context), 693 | What takes up the context window | **keep:** you look at it |
 | [speed](#speed), 89 | Tokens per second of the last answer | **keep:** the smallest there can be |
 | [finished](#finished), 335 | A chime and a toast in an open page | **keep:** a line about two windows is missing in its README |
 | [push](#push), 1066 | A notification on your devices | **simplify a little:** the question for a contact could go |
@@ -233,7 +233,8 @@ of `team` would settle it.
 ### context
 
 Pi's Session Info lists the same and more, but you look at this one, so it stays; its `AGENTS.md` says what it gives
-beyond that. Nothing to do.
+beyond that. Since 2026-12-30 it takes its figures from there and puts them into Pi's own popover, so it counts nothing
+itself. After an update of Pi, compare what its `AGENTS.md` lists. Nothing else to do.
 
 ### limits
 

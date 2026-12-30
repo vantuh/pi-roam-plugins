@@ -4,6 +4,6 @@
 	"version": "0.1.0",
 	"title": "Context breakdown",
 	"icon": "info",
-	"description": "Replaces the composer's context figure with one whose popover shows what the context holds: the model, how full the window is, and each system prompt section and tool with its size.",
-	"requires": ["pi.transcript", "pi.sessions", "pi.providers"]
+	"description": "Adds to the popover of the composer's context figure what the context holds: each system prompt section, each tool and the messages, with their sizes as Session Info counts them.",
+	"requires": ["pi.transcript", "pi.sessions", "pi.debug"]
 }

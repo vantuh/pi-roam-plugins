@@ -10,9 +10,9 @@ Each piece has its place, so your eye learns where to look. The cost in dollars 
 
 There is nothing to set up. Turned off, Pi's own row is back, with the cost.
 
-It only arranges. The pieces come from Pi and from [branch](../branch/), [speed](../speed/), [context](../context/) and
-[limits](../limits/), and a missing one leaves the others in place. The usage limits stand here only if you pick
-**Composer meter** in their settings; by default they are rings in the sidebar.
+It only arranges. The pieces come from Pi and from [branch](../branch/), [speed](../speed/) and [limits](../limits/), and a missing
+one leaves the others in place. The usage limits stand here only if you pick **Composer meter** in their settings; by
+default they are rings in the sidebar.
 
 ## Limits
 

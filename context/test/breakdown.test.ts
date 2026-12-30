@@ -1,86 +1,109 @@
-// What a context holds, counted from made-up messages: how full it is after a compaction, by the session's worker and by
-// the page alone.
+// The popover's rows from a made-up answer of Session Info's.
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import {
-	type Agent,
-	type ContextView,
-	type EntryRecord,
-	fauxAssistantMessage,
-	fauxText,
-	type Message,
-} from "@earendil-works/pi-roam/v1/worker";
-import { breakdownOf, fillOf } from "../breakdown.ts";
+import { breakdownOf, type Part } from "../breakdown.ts";
+import type { ConversationDetail } from "../session-info.ts";
 
-const AGENT = { extensions: [], model: { provider: "p", modelId: "m" } } as unknown as Agent;
-const system: Message = { role: "system", content: "", sections: { rules: "r".repeat(400) }, timestamp: 0 };
-const said = (chars: number): Message => ({ role: "user", content: "u".repeat(chars), timestamp: 0 });
+const WORDS = {
+	user: "user",
+	assistant: "assistant",
+	toolResult: "tool results",
+	messages: (count: number) => `${count} messages`,
+	results: (count: number) => `${count} results`,
+};
 
-/** An answer to a prompt of `input` tokens. */
-function answer(input: number): Message {
-	const message = fauxAssistantMessage([fauxText("a".repeat(40))]);
-	return { ...message, usage: { ...message.usage, input, output: 10, cacheRead: 0, cacheWrite: 0 } };
-}
+const tool = (name: string, chars: number) => ({ name, description: "d".repeat(chars - 2), parameters: {} });
+const message = (role: "user" | "assistant" | "toolResult", chars: number, tool?: string, images = 0) => ({
+	role,
+	chars,
+	images,
+	...(tool === undefined ? {} : { tool }),
+});
 
-/** Entries of one message each, their ids from `first` on; `head`: the first is a compaction keeping from `head`. */
-const entriesOf = (messages: readonly Message[], first: number, head?: number) =>
-	messages.map((message, at) => {
-		const marker = at === 0 && head !== undefined ? { head } : {};
-		return { id: first + at, kind: "made-up", model: [message], ...marker } as unknown as EntryRecord;
+const DETAIL: ConversationDetail = {
+	agent: {
+		extensions: [
+			{
+				name: "vantuh.team",
+				namespace: "vantuh__team__team",
+				tools: ["vantuh__team__team__memory", "vantuh__team__team__submit"],
+			},
+			{ name: "pi.handoff", namespace: null, tools: ["handoff"] },
+		],
+	},
+	prompt: {
+		content: "",
+		sections: [{ key: "where", text: "<where>\nYou are\n  here.\n</where>" }],
+		tools: [
+			tool("vantuh__team__team__memory", 100),
+			tool("handoff", 40),
+			tool("vantuh__team__team__submit", 60),
+			tool("pi__terminals__tools__open", 80),
+		],
+		systemEntries: [2],
+	},
+	context: {
+		head: null,
+		messages: [
+			message("user", 10),
+			message("assistant", 20),
+			message("toolResult", 30, "pi__terminals__tools__open"),
+			message("toolResult", 50, "read"),
+			message("toolResult", 5, "pi__things__workspace__open", 1),
+			message("toolResult", 60, "read"),
+			message("assistant", 40),
+		],
+	},
+};
+
+const row = ({ name, short = name, preview, chars }: Part) => [short, preview, chars];
+
+describe("what the context holds", () => {
+	const found = breakdownOf(DETAIL, WORDS)!;
+
+	it("shows a section by its text, without the tag around it", () => {
+		assert.deepEqual(found.sections.map(row), [["where", "You are here.", 32]]);
 	});
 
-/** The context of `kept` entries from before a compaction and `since`, the marker first among them, as Durable reads it. */
-function compacted(kept: readonly EntryRecord[], since: readonly EntryRecord[]): ContextView {
-	const [head, ...rest] = since;
-	const entries = [head!, ...kept, ...rest];
-	const contributions = entries.map((entry) => entry.model ?? []);
-	const messages = contributions.flat();
-	return {
-		head,
-		entries,
-		contributions,
-		messages: [system, ...messages.filter((message) => message !== system)],
-	};
-}
-
-describe("after a compaction", () => {
-	const kept = entriesOf([said(400), answer(150_000)], 5);
-
-	it("doesn't take the size an answer from before it counted", () => {
-		const since = entriesOf([said(800), system, said(40)], 7, 5);
-		const found = breakdownOf(compacted(kept, since), AGENT);
-		// The rules' 100 tokens, then 200 of the summary, 100 and 10 kept, 10 asked.
-		assert.deepEqual([found?.used, found?.estimate, found?.calibrated], [420, true, false]);
-		assert.equal(found?.sections[0]?.tokens, 100, "nor scales the rows by it");
-		assert.equal(fillOf([...kept, ...since]), undefined, "the page can't tell");
+	it("folds the tools of one plugin into a row", () => {
+		assert.deepEqual(
+			found.tools.map((part) => [part.short, part.chars]),
+			[
+				["team", 160],
+				["handoff", 40],
+				["open", 80],
+			],
+		);
+		assert.equal(found.tools[0]?.preview, "memory, submit");
+		assert.deepEqual(
+			found.tools[0]?.parts?.map((part) => [part.name, part.short]),
+			[
+				["vantuh__team__team__memory", "memory"],
+				["vantuh__team__team__submit", "submit"],
+			],
+		);
 	});
 
-	it("takes what the first answer since counted", () => {
-		const since = entriesOf([said(800), system, said(40), answer(500), said(40)], 7, 5);
-		const found = breakdownOf(compacted(kept, since), AGENT);
-		assert.deepEqual([found?.used, found?.estimate], [520, false]);
-		assert.equal(fillOf([...kept, ...since]), 520, "and so does the page");
+	it("sums the messages by who wrote them, the results by tool, the biggest first", () => {
+		assert.equal(found.messageCount, 7);
+		assert.deepEqual(found.messages.map(row), [
+			["user", "1 messages", 10],
+			["assistant", "2 messages", 60],
+			["tool results", "4 results", 4945],
+		]);
+		assert.deepEqual(found.messages[2]?.parts?.map(row), [
+			["things__open", "1 results", 4805],
+			["read", "2 results", 110],
+			["terminals__open", "1 results", 30],
+		]);
 	});
 });
 
-it("scales the rows to what the first answer counted", () => {
-	const entries = entriesOf([system, said(400), answer(400)], 1);
-	const messages = entries.flatMap((entry) => entry.model ?? []);
-	const view = { head: undefined, entries, contributions: messages.map((message) => [message]), messages };
-	const found = breakdownOf(view, AGENT);
-	assert.deepEqual([found?.used, found?.calibrated, found?.sections[0]?.tokens], [410, true, 200]);
-});
-
-it("counts what a mention brought along, which the page gets emptied", () => {
-	const text = (chars: number) => ({ type: "text", text: "", emptied: { type: "text", chars } });
-	const picture = { type: "text", text: "", emptied: { type: "image" } };
-	const mentions = { role: "user", content: [text(4000), picture], timestamp: 0 } as unknown as Message;
-	assert.equal(fillOf(entriesOf([answer(400), mentions], 1)), 410 + 1000 + 1200);
-});
-
-it("leaves an answer that failed out of the page's figure, as Durable does", () => {
-	const failed = { ...answer(900), stopReason: "aborted" } as Message;
-	assert.equal(fillOf(entriesOf([said(400), answer(400), said(40), failed], 1)), 420);
-	assert.equal(fillOf(entriesOf([said(400), failed], 1)), undefined);
+it("has nothing to show before a system prompt was sent, nor after a compaction until it is sent again", () => {
+	const { prompt, context } = DETAIL;
+	assert.equal(breakdownOf({ ...DETAIL, prompt: { ...prompt, systemEntries: [] } }, WORDS), undefined);
+	const compacted = { ...DETAIL, context: { ...context, head: 9 } };
+	assert.equal(breakdownOf(compacted, WORDS), undefined);
+	assert.notEqual(breakdownOf({ ...compacted, prompt: { ...prompt, systemEntries: [2, 10] } }, WORDS), undefined);
 });

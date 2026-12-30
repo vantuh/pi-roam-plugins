@@ -4,21 +4,34 @@ What it does for people is in `README.md`.
 
 **Why it is here beside Pi Roam's Session Info**, which lists the same parts and more: the owner looks at it and wants it
 to stay (decided 2026-12-30). What it gives beyond that pane: one press opens it, the tools are summed up per plugin,
-there are bars, and the sizes are scaled to the model's own count.
+and there are bars.
 
-- **The fill** is the newest priced answer's count (`input + output + cacheRead + cacheWrite`) plus an estimate of what
-  came after it (tool results mid-run). Only an answer since the newest compaction counts: the ones kept from before it
-  measured the longer context. Neither do they scale the rows. The window is the conversation's chosen model's, as the built-in figure finds
-  it.
-- **The rows** (`breakdown.ts`) replay the context's system messages in order (sections set and removed, tools added and
-  removed), so they are what the next request sends, never a fresh render. Sizes are about 4 characters a token, scaled
-  to the model's own count of the first request in context when only system messages and user text preceded it, else raw.
-- **Tools:** two or more tools of one extension fold into a row named after it (its code-mode namespace).
-- **Who counts.** The page finds the fill itself, in the entries it holds (`fillOf`). It asks
-  `vantuh.context.breakdown` on the session's worker (Durable's `Conversation.context` and `agent`, the whole context)
-  only while the popover is open, or while those entries can't tell: before the first answer and after a compaction. That
-  needs Configure, as the Session Info pane does.
-- No system message in context yet answers `null`, and nothing is drawn: normal in a new session, and between a
-  compaction and the next message. Pi Roam's own figure stands there then.
-- `context.module.css` hides the built-in figure only while this one is in the row. `../footer` places it where that
-  figure sat.
+- **It counts nothing itself.** The number under the composer, the count and the cache rate in the popover are Pi's
+  (`transcript/figures.tsx`); the rows' texts and sizes are Session Info's (`debug/`). What is left here is adding up,
+  grouping (`breakdown.ts`) and short names (`names.ts`). Session Info counts characters on the session's worker and
+  divides them by 4 on the page, and so does this.
+- **`SessionDebug` is declared once more** in `session-info.ts`, as Pi exports its answers to nobody. It gives
+  `conversation` to who has Configure. The answer carries the whole prompt, so it is asked only while the popover is open,
+  and at each new entry then.
+- **There is no place for plugins in that popover,** so the rows are put into it by a portal. The part in the composer's
+  footer draws nothing; it finds the figure beside it and watches its `aria-expanded`. Drawing a figure of our own
+  instead, as this plugin did until 2026-12, meant hiding Pi's, counting the context a second time, and no cache rate on
+  a phone.
+- **After a compaction** the context has only leftovers of the system prompt until the next message sends it anew
+  (`prompt.systemEntries` against `context.head`), so there are no rows until then.
+- **On a phone** Pi shows the first two parts of the footer and folds the rest into More, also one that draws nothing.
+  This one is second by name after `branch`. Behind another it would sit in More, and the popover would be Pi's alone.
+- **Tool names** are `<owner>__<plugin>__<kind>__<verb>`. A tool goes by its verb, a group by its plugin, and by more only
+  where two rows would read the same.
+
+## What to compare after an update of Pi
+
+| Of Pi's | Where here | Once it changed |
+| --- | --- | --- |
+| `SessionDebug` in `debug/own.ts`, each member | `session-info.ts` | Pi's popover without rows |
+| `ConversationDetail` in `debug/own.ts` | `session-info.ts` | an error in the console, Pi's popover without rows |
+| `data-composer-footer`, `data-figure="context"`, its `aria-expanded` and `aria-controls` | `web.tsx` | Pi's popover without rows |
+| `data-figure-detail`, the `section`s in it, `data-figure-headline`; `data-align`, `--anchor-width` (Base UI) | `context.module.css` | rows in a narrow popover, in Pi's letters, or not over the middle of the figure |
+| `data-composer-figures`, `data-figure-value` | `context.module.css` | a phone shows the meter without its number, as Pi has it |
+
+`test/meter.test.ts` looks at the first three in a browser, and compares the sizes with the Session Info pane.

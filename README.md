@@ -70,7 +70,7 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | Plugin | What it does |
 | --- | --- |
 | [limits](limits/) | How much of your Anthropic, OpenCode Go and Kiro limits is used |
-| [context](context/) | How full the context window is, and what the system prompt and each tool take |
+| [context](context/) | What the context window is spent on: the system prompt, each tool and the messages |
 | [speed](speed/) | Tokens per second of the last answer |
 | [finished](finished/) | A chime and a toast when a run ends |
 | [push](push/) | A push notification on your phone or computer when a run ends |
