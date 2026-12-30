@@ -14,6 +14,7 @@ import {
 	type OpenedPage,
 	openPage,
 	owner,
+	PHONE,
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
 import { repositoryOf } from "../../projects/test/repository.ts";
@@ -91,6 +92,42 @@ async function hover(selector: string): Promise<void> {
 	await p.browser.call("Input.dispatchMouseEvent", { type: "mouseMoved", x: x + width / 2, y: y + height / 2 });
 	await p.browser.settled(CARD);
 }
+
+/** What stands in the rail's foot, as one sees it: from the left, or in the collapsed rail from above. */
+const footSeen = () =>
+	p.browser.evaluate<string>(`(() => {
+		const foot = document.querySelector("[data-coding-rail-foot]");
+		const side = getComputedStyle(foot).flexDirection === "column" ? "top" : "left";
+		const at = (each) => each.getBoundingClientRect()[side];
+		const names = {
+			"[data-coding-pi-mark]": "mark",
+			"[data-coding-rail-collapse]": "collapse",
+			"[data-vantuh-limits-rings]": "rings",
+			"[data-coding-inbox-entry]": "inbox",
+			"[data-coding-things-switch]": "things",
+			"[data-coding-pi-settings]": "settings",
+		};
+		return [...foot.children]
+			.sort((a, b) => at(a) - at(b))
+			.map((each) => Object.entries(names).find(([mark]) => each.matches(mark))?.[1])
+			.join(" ");
+	})()`);
+
+it(
+	"stands after Pi's mark, on a phone too, and above Inbox in the collapsed rail",
+	{ skip: BROWSER_SKIP },
+	async () => {
+		await openRings();
+		assert.equal(await footSeen(), "mark collapse rings inbox things settings");
+		await p.browser.click("[data-coding-rail-collapse]");
+		await p.browser.settled("[data-coding-sidebar][data-collapsed] [data-vantuh-limits-rings]");
+		assert.equal(await footSeen(), "rings inbox settings collapse mark");
+		await p.browser.size(PHONE);
+		await p.browser.click("[data-coding-rail-open]");
+		await p.browser.settled(RING);
+		assert.equal(await footSeen(), "mark rings inbox things settings");
+	},
+);
 
 it("opens the resets from the card's link", { skip: BROWSER_SKIP }, async () => {
 	await openRings();

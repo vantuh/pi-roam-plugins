@@ -7,7 +7,9 @@ What it does for people is in `README.md`. A token never goes to the page: keep 
 The person's preference `vantuh.limits.look` (`rail` by default, `composer`). The look not picked reads nothing.
 
 - **Rings** (`rings.tsx`). The rail's foot has no slot: a rail section that draws nothing in place portals them into
-  `[data-coding-rail-foot]`, and CSS `order` places them: between Collapse and Inbox, above Inbox in the collapsed rail.
+  `[data-coding-rail-foot]`, and CSS `order` places them: midway between Collapse and Inbox, on a phone, whose drawer has
+  no Collapse, between Pi's mark and Inbox, and above Inbox in the collapsed rail. It leans on `[data-coding-pi-mark]`
+  standing first in a row; without it the rings come before the mark.
   The card is Elanor's popover, not Pi's: Pi's keeps every command key from the view under it while it is open, and this
   one opens at a mere hover. So it closes itself at Back.
 - **Meter** (`web.tsx`). It takes the provider of the conversation's newest answer (`anthropic`, `opencode-go`,

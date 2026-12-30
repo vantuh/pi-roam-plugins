@@ -10,13 +10,11 @@
 	order: -1;
 }
 
-/* In Pi's order the rings come last: what follows Collapse goes after them. */
-[data-coding-sidebar]:not([data-collapsed]) .rings {
-	order: 1;
-}
-
-[data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-collapse] ~ :not(.rings) {
-	order: 2;
+/* A row, the sidebar's or a phone's drawer's, starts with Pi's mark, and Collapse follows it: these stay before the rings.
+ * The collapsed rail's column ends with them. */
+[data-coding-pi-mark]:first-child,
+[data-coding-pi-mark]:first-child + [data-coding-rail-collapse] {
+	order: -2;
 }
 
 [data-coding-sidebar][data-collapsed] .rings {
