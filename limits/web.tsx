@@ -1,8 +1,7 @@
-// The five-hour limit of a conversation's provider as a meter in the session composer's footer (the provider of its
+// The tightest limit of a conversation's provider as a meter in the session composer's footer (the provider of its
 // newest answer), and every provider's windows in a popover above it: each window's share and when it resets, and a
 // link saying how many limit resets Anthropic grants, opening them in a sheet (Use asks again: a spend can't be undone).
 // Owners only: anyone else sees nothing.
-// The page reads every five minutes and when the popover opens; the server keeps a reading four minutes.
 
 import { IconButton, Meter } from "@earendil-works/elanor-react";
 import { defineFacet, type SessionId, Translations } from "@earendil-works/pi-roam/v1";
@@ -14,7 +13,6 @@ import {
 	MonitoringIcon,
 	Popover,
 	RefreshIcon,
-	useAction,
 	useHeld,
 	useMessages,
 	usePopup,
@@ -28,22 +26,16 @@ import {
 	usePreference,
 } from "@earendil-works/pi-roam/v1/web/preferences";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-	type Bucket,
-	Limits,
-	LimitsLook,
-	type Look,
-	type ProviderUsage,
-	readerFor,
-	type UsageResult,
-} from "./contract.ts";
+import { useEffect, useMemo } from "react";
+import { type Bucket, LimitsLook, type Look, type ProviderUsage, readerFor } from "./contract.ts";
 import { keep, kept } from "./kept.ts";
 import styles from "./limits.module.css";
 import { messages, SHORT } from "./messages.ts";
 import { limitsPlugin } from "./plugin.ts";
 import { RESETS, ResetsSheet, resetsLeft } from "./resets.tsx";
 import { Rings } from "./rings.tsx";
+import { useNow, useReadings } from "./use-readings.ts";
+import { tightest, tone, usedNow } from "./windows.ts";
 
 export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "footer", part: limitsPlugin.id("meter"), component: LimitsPart });
@@ -77,8 +69,6 @@ function LookRow(named: PreferenceControlProps) {
 	);
 }
 
-const REFRESH_MS = 5 * 60_000;
-const NO_READ = [] as const;
 const VIEW = ["view"] as const;
 
 /** The meter of the composer's conversation; nothing outside a session's composer, or with the rings picked. */
@@ -98,67 +88,36 @@ function LimitsMeter({
 }) {
 	const { t } = useMessages(messages);
 	const until = useUntil();
-	const hold = useHeld(Limits, {}, NO_READ);
-	const limits = hold.kind === "ready" ? hold.held.plain : undefined;
+	const now = useNow();
+	const { limits, providers, refresh, pending, error } = useReadings();
 	const newest = useNewestProvider(session, conversation);
 	useEffect(() => {
 		if (newest !== undefined) keep({ provider: newest });
 	}, [newest]);
 	const provider = newest ?? kept().provider;
-	const [result, setResult] = useState<UsageResult | undefined>(() => kept().result);
-	const reading = useAction(limits);
-	const { overlap } = reading;
-	const read = useCallback(
-		(fresh: boolean) => {
-			if (limits === undefined) return;
-			void overlap((ctx) => limits.read(fresh ? { fresh } : {}, ctx)).then((answer) => {
-				if (answer.kind !== "done") return;
-				setResult(answer.value);
-				keep({ result: answer.value });
-			});
-		},
-		[limits, overlap],
-	);
-	useEffect(() => {
-		read(false);
-		const timer = setInterval(() => read(false), REFRESH_MS);
-		return () => clearInterval(timer);
-	}, [read]);
 	const popup = usePopup();
 	const sheet = useSheet();
-	const { open, onOpenChange } = popup;
-	const shown = useMemo(
-		() => ({
-			...popup,
-			onOpenChange: (next: boolean) => {
-				// Opening asks the providers again, and only opening.
-				if (next && !open) read(true);
-				onOpenChange(next);
-			},
-		}),
-		[popup, open, onOpenChange, read],
-	);
 	if (limits === undefined) return null;
-	const granting = result?.providers.find((each) => each.resets !== undefined);
+	const granting = providers?.find((each) => each.resets !== undefined);
 	const reader = readerFor(provider);
-	const usage = result?.providers.find((each) => each.id === reader);
-	const bucket = usage?.buckets.find((each) => each.session);
-	const now = result?.at ?? 0;
+	const usage = providers?.find((each) => each.id === reader);
+	const bucket = tightest(usage?.buckets ?? [], now);
+	const used = bucket === undefined ? 0 : usedNow(bucket, now);
 	const name =
 		usage === undefined || bucket === undefined
 			? t("meterNameNone")
-			: t("meterName", usage.name, bucket.label, bucket.pct, until(bucket.resetsAt, now));
+			: t("meterName", usage.name, bucket.label, used, until(bucket.resetsAt, now));
 	return (
 		<span className={styles.part} data-vantuh-limits="">
-			<Popover.Root popup={shown}>
+			<Popover.Root popup={popup}>
 				<Popover.Trigger aria-label={name} className={styles.trigger} title={name}>
 					{bucket === undefined ? (
 						<MonitoringIcon aria-hidden className={styles.icon} />
 					) : (
 						<>
 							<span>{SHORT[bucket.label] ?? bucket.label}</span>
-							<BucketMeter pct={bucket.pct} />
-							<span>{t("percent", bucket.pct)}</span>
+							<BucketMeter used={used} />
+							<span>{t("percent", used)}</span>
 						</>
 					)}
 				</Popover.Trigger>
@@ -167,14 +126,15 @@ function LimitsMeter({
 						<Popover.Popup>
 							<Panel
 								current={reader}
-								error={reading.error}
-								onRefresh={() => read(true)}
+								error={error}
+								now={now}
+								onRefresh={refresh}
 								onResets={() => {
-									onOpenChange(false);
+									popup.onOpenChange(false);
 									sheet.open(RESETS);
 								}}
-								pending={reading.pending}
-								result={result}
+								pending={pending}
+								providers={providers}
 							/>
 						</Popover.Popup>
 					</Popover.Positioner>
@@ -184,9 +144,9 @@ function LimitsMeter({
 				<ResetsSheet
 					grants={granting?.resets ?? []}
 					login={granting?.login}
-					now={result?.at ?? 0}
+					now={now}
 					onClose={sheet.close}
-					onSpent={() => read(true)}
+					onSpent={refresh}
 				/>
 			) : null}
 		</span>
@@ -211,25 +171,26 @@ function useNewestProvider(session: SessionId, conversation: ConversationKey): s
 	}, [entries]);
 }
 
-/** "resets in 2h 3m" from `now`; "" when the provider says no time. */
+/** "resets in 2h 3m" from `now`; "" when the provider says no time, or it started again since it was read. */
 function useUntil(): (resetsAt: number | null, now: number) => string {
 	const { t } = useMessages(messages);
-	return (resetsAt, now) => (resetsAt === null ? "" : t("resetsIn", resetsAt - now));
+	return (resetsAt, now) => (resetsAt === null || resetsAt <= now ? "" : t("resetsIn", resetsAt - now));
 }
 
+const SEMANTIC = { normal: "neutral", warning: "warning", danger: "negative" } as const;
+
 /**
- * A window's share as a meter: warning above 70%, negative above 90%, as the context meter's tones. `wide`: the
- * popover's full-width bar; else the footer's short one.
+ * A window's share as a meter, in the rings' tones. `wide`: the popover's full-width bar; else the footer's short one.
  */
-function BucketMeter({ pct, wide }: { readonly pct: number; readonly wide?: boolean }) {
-	const semantic = pct > 90 ? "negative" : pct > 70 ? "warning" : "neutral";
+function BucketMeter({ used, wide }: { readonly used: number; readonly wide?: boolean }) {
+	const semantic = SEMANTIC[tone(used)];
 	return (
 		<Meter.Root
 			aria-hidden
 			className={wide === true ? styles.wideMeter : styles.meter}
 			render={<span />}
 			semantic={semantic}
-			value={Math.min(100, Math.max(0, pct))}
+			value={Math.min(100, Math.max(0, used))}
 		>
 			<Meter.Track className={wide === true ? styles.wideTrack : styles.track} render={<span />}>
 				<Meter.Indicator className={semantic === "neutral" ? styles.neutral : undefined} render={<span />} />
@@ -239,15 +200,17 @@ function BucketMeter({ pct, wide }: { readonly pct: number; readonly wide?: bool
 }
 
 function Panel({
-	result,
+	providers,
 	current,
+	now,
 	pending,
 	error,
 	onRefresh,
 	onResets,
 }: {
-	readonly result: UsageResult | undefined;
+	readonly providers: readonly ProviderUsage[] | undefined;
 	readonly current: string | undefined;
+	readonly now: number;
 	readonly pending: boolean;
 	readonly error: string | undefined;
 	readonly onRefresh: () => void;
@@ -263,13 +226,13 @@ function Panel({
 				</IconButton>
 			</div>
 			<ErrorLine text={error} />
-			{result === undefined ? <div className={styles.quiet}>{t("loading")}</div> : null}
-			{result?.providers.length === 0 ? <div className={styles.quiet}>{t("none")}</div> : null}
-			{result?.providers.map((provider) => (
+			{providers === undefined ? <div className={styles.quiet}>{t("loading")}</div> : null}
+			{providers?.length === 0 ? <div className={styles.quiet}>{t("none")}</div> : null}
+			{providers?.map((provider) => (
 				<ProviderSection
 					current={provider.id === current}
 					key={provider.id}
-					now={result.at}
+					now={now}
 					onResets={onResets}
 					provider={provider}
 				/>
@@ -314,13 +277,14 @@ function ProviderSection({
 function Window({ bucket, now }: { readonly bucket: Bucket; readonly now: number }) {
 	const { t } = useMessages(messages);
 	const resets = useUntil()(bucket.resetsAt, now);
+	const used = usedNow(bucket, now);
 	return (
 		<div className={styles.window}>
 			<div className={styles.line}>
 				<span>{bucket.label}</span>
-				<span className={styles.figure}>{t("percent", bucket.pct)}</span>
+				<span className={styles.figure}>{t("percent", used)}</span>
 			</div>
-			<BucketMeter pct={bucket.pct} wide />
+			<BucketMeter used={used} wide />
 			{resets === "" ? null : <div className={styles.quiet}>{resets}</div>}
 		</div>
 	);

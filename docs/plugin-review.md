@@ -21,8 +21,6 @@ By use for you against effort. The first needs no decision.
 
 3. **One mistake in a small plugin takes the whole app off the screen.** Fourteen plugins stand in Pi's views without
    our own safety net. About 40 lines: [the safety net](#the-safety-net).
-9. **`limits` has two looks and two sources of sign-ins.** One of each would do: about 590 lines less, after a
-   [decision](#to-decide): [limits](#limits).
 10. **Three plugins about the panes of a session are one job,** and share code already. After a [decision](#to-decide):
     [the panes](#the-panes-three-into-one).
 
@@ -35,8 +33,6 @@ What only the owner knows. The first option is our pick.
 | Question | Options |
 | --- | --- |
 | 1. Merge the three plugins about a session's panes? | **a)** yes, into `panes-as-tabs`; **b)** no, but share the code they have twice; **c)** leave them |
-| 4. `limits`: rings or composer meter? | **a)** rings alone; **b)** meter alone; **c)** both stay. What each gives is under [limits](#limits) |
-| 5. `limits`: do you still use `pi` in a terminal, beside Pi Roam? | **a)** no: read Pi's own logins only; **b)** yes: both stay |
 | 9. A terminal that ended is closed with its output, also after an error and when an agent opened it | **a)** those two stay open, if the page tells them apart; **b)** always closed, as now |
 
 ## Overview
@@ -82,7 +78,7 @@ What only the owner knows. The first option is our pick.
 
 | Plugin, lines | Its job | Verdict and why |
 | --- | --- | --- |
-| [limits](#limits), 2194 | How much of your subscriptions is used | **simplify:** two looks, two sources of sign-ins |
+| [limits](#limits), 1925 | How much of your subscriptions is used | **keep:** both looks are used |
 | [context](#context), 851 | What takes up the context window | **keep:** you look at it |
 | [speed](#speed), 89 | Tokens per second of the last answer | **keep:** the smallest there can be |
 | [finished](#finished), 335 | A chime and a toast in an open page | **keep:** a line about two windows is missing in its README |
@@ -126,7 +122,7 @@ idea to merge them](#the-panes-three-into-one).
 - **Spending a limit reset** (`resets.tsx`, `spends.ts` and parts of four other files, about 300 lines) is another
   matter: it changes something at Anthropic, and can't be undone.
 - Both live on the same reading and the same sign-ins, so a split would copy more than it frees. **Our advice:** don't
-  split; drop one look.
+  split.
 
 ### follow-fix: two fixes
 
@@ -217,7 +213,7 @@ cure: `Guard` in `projects/wrap.tsx`, and `wrapPart` for a component of Pi's tha
 | Where | Plugins | Where it goes in |
 | --- | --- | --- |
 | The composer | `speed`, `branch`, `context`, `limits`, `dictation`, `send-modes`, `follow-fix` | around the component given to `composerPart` |
-| The sidebar | `projects`, `limits` | `projects/web.tsx:22-32`: tile, counts and switcher (the `Guard` around the sidebar falls back to one that draws the same three again); `limits/web.tsx:52`: the rings |
+| The sidebar | `projects`, `limits` | `projects/web.tsx:22-32`: tile, counts and switcher (the `Guard` around the sidebar falls back to one that draws the same three again); `limits/web.tsx:44`: the rings |
 | The session view | `panes-as-tabs`, `terminal-keys`, `changes-key`, `no-share` | around the component given as `commands`; `no-share/web.tsx:11` |
 | Under every answer | `read-aloud` | `web.tsx:43`: `wrapPart` in place of `componentOf`, which also gets along with other plugins of ours there |
 | An edit's card | `side-diff` | around `EditDetail` in `web.tsx:16` |
@@ -320,23 +316,10 @@ beyond that. Nothing to do.
 
 Pi shows no limits of a provider, so the plugin is needed.
 
-1. **Two sources of sign-ins** (`pi-auth.ts`, `pi-login.ts`, `worker.ts`), read. The older one reads the file in which
-   `pi` on this machine keeps its logins, and also renews and rewrites it, under a lock copied from `pi`. The newer one
-   asks Pi for its own login, which could also serve OpenCode Go. Keep that one: about 150 lines less, and no other
-   program's secrets are touched. Lost: fresh figures while no session runs, and logins that exist only in `pi`.
-2. **Two looks.** The composer meter costs about 440 lines, and the only setting is there to choose between the two. It
-   also shows only the five-hour limit (`web.tsx:145`), so at 95% of the week it looks calm, while the ring shows the
-   tightest. And its "resets in" counts from the last reading, not from now (`web.tsx:146`). What it gives in return: it
-   stands in the chat and shows the provider you are talking to, on a phone behind **More**, while the
-   rings are in the closed sidebar.
-3. `rings.tsx:136-139`, read: moving the mouse over a ring asks the providers and starts `kiro-cli`, at most every 30 s.
-   Our guide says that looking starts nothing. 3 lines.
-4. `rings.tsx:6`, read: Elanor's popover and not Pi's, so Back doesn't close it, and no reason given. About 5 lines.
-5. `web.tsx:54-60`, read: who isn't an owner sees a setting that does nothing.
-6. Known: old figures can look fresh, and it calls itself Claude Code at Anthropic, which the README says.
-7. `readers.ts` has no test, and it is the part most likely to break, as those addresses are undocumented.
+1. `web.tsx`, `LookRow`, read: who isn't an owner sees a setting that does nothing.
+2. Known: it calls itself Claude Code at Anthropic, which the README says.
 
-**Could go as well:** Kiro before 3.0 (`readers.ts:265-283`, about 15 lines).
+**Could go as well:** Kiro before 3.0 (`parseKiroReport` in `readers.ts`, about 15 lines).
 
 ### projects
 

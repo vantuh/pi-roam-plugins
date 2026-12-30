@@ -30,7 +30,7 @@ export function ResetsSheet({
 	onSpent,
 }: {
 	readonly grants: readonly ResetGrant[];
-	/** What the grants were read with (`ProviderUsage`'s): spent with the same. */
+	/** What the grants were read with (`ProviderUsage`'s): spent with the same, and only so. */
 	readonly login: string | undefined;
 	readonly now: number;
 	readonly onClose: () => void;
@@ -54,7 +54,7 @@ export function ResetsSheet({
 				{sorted.map((grant) => (
 					<ValueRow
 						control={
-							grant.left === 0 || limits === undefined ? undefined : (
+							grant.left === 0 || limits === undefined || login === undefined ? undefined : (
 								<Button
 									density="compact"
 									disabled={!grant.usable}
@@ -71,14 +71,14 @@ export function ResetsSheet({
 					/>
 				))}
 			</RowList>
-			{asking === undefined || limits === undefined ? null : (
+			{asking === undefined || limits === undefined || login === undefined ? null : (
 				<ConfirmSheet
 					act={t("confirm")}
 					danger={false}
 					onClose={() => setAsking(undefined)}
 					onConfirm={async (ctx) => {
 						try {
-							await limits.spendReset({ grant: asking.id, ...(login === undefined ? {} : { login }) }, ctx);
+							await limits.spendReset({ grant: asking.id, login }, ctx);
 						} finally {
 							// A failed claim may still have gone through: read again either way.
 							onSpent();

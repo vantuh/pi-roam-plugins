@@ -81,7 +81,9 @@ it("carries an owner's click to a session's worker and back", async () => {
 		await Promise.all([answer(), spend()]);
 		await Promise.all([answer("Not reset: used_up"), assert.rejects(spend(), /used_up/)]);
 		await assert.rejects(
-			t.host.root(async (ctx) => (await ctx.get(PiLogin, {})).due({}, ctx), context, { principal: me }),
+			t.host.root(async (ctx) => (await ctx.get(PiLogin, {})).due({ id: "anthropic" }, ctx), context, {
+				principal: me,
+			}),
 			"an owner's page is no worker",
 		);
 	} finally {

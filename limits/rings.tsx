@@ -4,20 +4,18 @@
 // Copied, look and all, from Mayhopar's i-need-to-pi `limits` plugin; the readings are this plugin's (`Limits`).
 
 import { Popover } from "@earendil-works/elanor-react";
-import { ErrorLine, useAction, useHeld, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
+import { ErrorLine, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web";
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
-import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { type Bucket, Limits, LimitsLook, type ProviderUsage, type UsageResult } from "./contract.ts";
-import { keep, kept } from "./kept.ts";
+import { type Bucket, LimitsLook, type ProviderUsage } from "./contract.ts";
 import link from "./limits.module.css";
 import { MARKS, type Mark } from "./marks.ts";
 import { messages } from "./messages.ts";
 import { RESETS, ResetsSheet, resetsLeft } from "./resets.tsx";
 import styles from "./rings.module.css";
-
-const REFRESH_MS = 5 * 60_000;
-const NO_READ = [] as const;
+import { useNow, useReadings } from "./use-readings.ts";
+import { tightest, tone, usedNow } from "./windows.ts";
 
 /** The rings, while the person picked them (`LimitsLook`); else nothing, and no reading. */
 export function Rings() {
@@ -26,26 +24,7 @@ export function Rings() {
 }
 
 function RingsShown() {
-	const hold = useHeld(Limits, {}, NO_READ);
-	const limits = hold.kind === "ready" ? hold.held.plain : undefined;
-	const [result, setResult] = useState<UsageResult | undefined>(() => kept().result);
-	const { overlap } = useAction(limits);
-	const read = useCallback(
-		(fresh: boolean) => {
-			if (limits === undefined) return;
-			void overlap((ctx) => limits.read(fresh ? { fresh } : {}, ctx)).then((answer) => {
-				if (answer.kind !== "done") return;
-				setResult(answer.value);
-				keep({ result: answer.value });
-			});
-		},
-		[limits, overlap],
-	);
-	useEffect(() => {
-		read(false);
-		const timer = setInterval(() => read(false), REFRESH_MS);
-		return () => clearInterval(timer);
-	}, [read]);
+	const { limits, providers: read, refresh } = useReadings();
 	const now = useNow();
 	const sheet = useSheet();
 	const [foot, setFoot] = useState<Element | null>(null);
@@ -53,20 +32,13 @@ function RingsShown() {
 	useLayoutEffect(() => {
 		if (foot?.isConnected !== true) setFoot(document.querySelector("[data-coding-rail-foot]"));
 	});
-	const providers = result?.providers.filter((each) => MARKS[each.id] !== undefined) ?? [];
+	const providers = read?.filter((each) => MARKS[each.id] !== undefined) ?? [];
 	if (limits === undefined || foot === null || providers.length === 0) return null;
 	const granting = providers.find((each) => each.resets !== undefined);
 	const rings = createPortal(
 		<div className={styles.rings} data-vantuh-limits-rings="">
 			{providers.map((provider) => (
-				<Ring
-					at={provider.at ?? result?.at ?? now}
-					key={provider.id}
-					now={now}
-					onOpen={() => read(true)}
-					onResets={() => sheet.open(RESETS)}
-					provider={provider}
-				/>
+				<Ring key={provider.id} now={now} onResets={() => sheet.open(RESETS)} provider={provider} />
 			))}
 		</div>,
 		foot,
@@ -80,84 +52,50 @@ function RingsShown() {
 					login={granting?.login}
 					now={now}
 					onClose={sheet.close}
-					onSpent={() => read(true)}
+					onSpent={refresh}
 				/>
 			) : null}
 		</>
 	);
 }
 
-/** The time, a step a minute. */
-function useNow(): number {
-	const [now, setNow] = useState(Date.now);
-	useEffect(() => {
-		const timer = setInterval(() => setNow(Date.now()), 60_000);
-		return () => clearInterval(timer);
-	}, []);
-	return now;
-}
-
-/** What of `bucket` is used at `now`: nothing once it started again after it was read. */
-const usedNow = (bucket: Bucket, now: number) =>
-	bucket.resetsAt !== null && bucket.resetsAt <= now ? 0 : Math.round(bucket.pct);
-
-/** A single model's window ("7 days Opus"): left out of the ring while the provider has others. */
-const ONE_MODEL = /opus|sonnet/i;
-
-/** What a provider's ring shows: its tightest window. */
-function ringOf(buckets: readonly Bucket[], now: number): number {
-	const wide = buckets.filter(({ label }) => !ONE_MODEL.test(label));
-	return Math.max(0, ...(wide.length > 0 ? wide : buckets).map((bucket) => usedNow(bucket, now)));
-}
-
-const tone = (used: number) => (used >= 90 ? "danger" : used >= 70 ? "warning" : "normal");
-
 function Ring({
 	provider,
 	now,
-	at,
-	onOpen,
 	onResets,
 }: {
 	readonly provider: ProviderUsage;
 	readonly now: number;
-	readonly at: number;
-	readonly onOpen: () => void;
 	readonly onResets: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const [open, setOpen] = useState(false);
+	useEffect(() => {
+		if (!open) return;
+		const close = () => setOpen(false);
+		window.addEventListener("popstate", close);
+		return () => window.removeEventListener("popstate", close);
+	}, [open]);
 	const resets = resetsLeft(provider);
 	const mark = MARKS[provider.id] as Mark;
-	const tightest = ringOf(provider.buckets, now);
+	const top = tightest(provider.buckets, now);
+	const used = top === undefined ? 0 : usedNow(top, now);
 	const summary = provider.buckets.map((bucket) => `${bucket.label} ${usedNow(bucket, now)}%`).join(", ");
 	return (
-		<Popover.Root
-			onOpenChange={(next) => {
-				setOpen(next);
-				if (next) onOpen();
-			}}
-			open={open}
-		>
+		<Popover.Root onOpenChange={setOpen} open={open}>
 			<Popover.Trigger
 				aria-label={t("ringName", provider.name, summary)}
 				className={styles.ring}
 				closeDelay={80}
-				data-tone={tone(tightest)}
+				data-tone={tone(used)}
 				data-vantuh-limits-ring={provider.id}
 				delay={0}
 				openOnHover
 			>
 				<svg aria-hidden="true" className={styles.track} fill="none" viewBox="0 0 28 28">
 					<circle cx={14} cy={14} r={12.75} />
-					{tightest === 0 ? null : (
-						<circle
-							cx={14}
-							cy={14}
-							pathLength={100}
-							r={12.75}
-							strokeDasharray={`${Math.min(100, tightest)} 100`}
-						/>
+					{used === 0 ? null : (
+						<circle cx={14} cy={14} pathLength={100} r={12.75} strokeDasharray={`${Math.min(100, used)} 100`} />
 					)}
 				</svg>
 				<MarkIcon mark={mark} />
@@ -176,7 +114,7 @@ function Ring({
 							))}
 						</div>
 						<div className={styles.foot}>
-							<span>{t("updated", now - at)}</span>
+							<span>{provider.at === undefined ? null : t("updated", now - provider.at)}</span>
 							{resets === 0 ? null : (
 								<button
 									className={link.link}

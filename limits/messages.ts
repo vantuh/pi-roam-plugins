@@ -17,12 +17,12 @@ export const messages = limitsPlugin.messages({
 	en: {
 		title: "Provider usage",
 		refresh: "Refresh",
-		none: "No signed-in provider reports limits. pi's and Kiro's sign-ins on this machine are read.",
+		none: "No limits read yet. A running session reads Anthropic's and OpenCode Go's with Pi's logins; Kiro needs kiro-cli.",
 		loading: "Reading the limits…",
-		percent: (pct: number) => `${Math.round(pct)}%`,
+		percent: (used: number) => `${used}%`,
 		resetsIn: (ms: number) => `resets in ${span(ms)}`,
-		meterName: (provider: string, window: string, pct: number, resets: string) =>
-			`${provider}: ${Math.round(pct)}% used (${window}). ${resets}. Show every provider's limits`,
+		meterName: (provider: string, window: string, used: number, resets: string) =>
+			`${provider}: ${used}% used (${window}${resets === "" ? "" : `, ${resets}`}). Show every provider's limits`,
 		meterNameNone: "Provider usage: show every provider's limits",
 		resets: (left: number) => `Limit resets: ${left}`,
 		resetsTitle: "Limit resets",
@@ -47,4 +47,4 @@ export const messages = limitsPlugin.messages({
 });
 
 /** The footer's short name of a window. */
-export const SHORT: Readonly<Record<string, string>> = { "5 hours": "5h", Credits: "Cred." };
+export const SHORT: Readonly<Record<string, string>> = { "5 hours": "5h", "7 days": "7d", Credits: "Cred." };

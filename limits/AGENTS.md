@@ -8,34 +8,39 @@ The person's preference `vantuh.limits.look` (`rail` by default, `composer`). Th
 
 - **Rings** (`rings.tsx`). The rail's foot has no slot: a rail section that draws nothing in place portals them into
   `[data-coding-rail-foot]`, and CSS `order` places them: between Collapse and Inbox, above Inbox in the collapsed rail.
+  The card is Elanor's popover, not Pi's: Pi's keeps every command key from the view under it while it is open, and this
+  one opens at a mere hover. So it closes itself at Back.
 - **Meter** (`web.tsx`). It takes the provider of the conversation's newest answer (`anthropic`, `opencode-go`,
   `kiro-acp`); before any answer, that of the conversation last shown here with the meter on; for another provider, or
-  before any reading, a gauge icon. What is left is hatched, warning above 70%, negative above 90%.
+  before any reading, a gauge icon. What is left is hatched.
+
+Both say the same (`windows.ts`): the tightest window of now, one that started again since it was read counting as unused,
+a single model's aside; amber from 70%, red from 90%.
 
 ## Reading
 
-- The page shows its last reading at once (kept in `localStorage`, `kept.ts`), reads again as it shows, every five
-  minutes and as the details open.
-- **Anthropic, with Pi Roam's own login**, the one the chat uses. Only a session's worker gets it (`authorize`, the
-  agents' Use tick), so while a session runs it reads the windows and reports the figures alone (`worker.ts`), at most
-  every four minutes for all sessions together (`pi-login.ts`). A page's Refresh doesn't reach it, and a failed read, a
-  429 too, is simply due again after four minutes. With no report for ten minutes, `pi`'s sign-in is read instead; when
-  that fails too, the last figures stay, with their age.
-- **On the server:** OpenCode Go, and Anthropic's fallback. `pi`'s sign-ins, `~/.pi/agent/auth.json`
-  (`$PI_CODING_AGENT_DIR`). pi-ai resolves them with the provider Pi Roam's providers plugin loads, so an expired OAuth
-  token is refreshed as `pi` does and written back under `pi`'s own lock (`pi-auth.ts`). A reading is kept four minutes,
-  a fresh read under 30 s old is skipped, and a provider answering 429 is left alone five minutes.
-- **Kiro:** `kiro-cli` (found through the login shell), its ACP `_kiro/account/getUsage` from 3.0, `/usage` before. Its
-  credits count as the `session` window.
+- **A page** (`use-readings.ts`) asks the server as a look shows and every minute. Opening the details asks nobody:
+  looking starts no program and no request. It shows what it kept (`localStorage`, `kept.ts`) at once, and also while the
+  server has no figures: that one keeps them in memory alone, and after a restart only a session brings new ones. No
+  figure is shown for over a week, as nothing tells that a login is gone.
+- **Anthropic and OpenCode Go** are read with Pi's own logins, the ones the chat uses. Only a session's worker gets those
+  (`authorize`, the agents' Use tick), never the server, so nobody reads while no session runs. The worker reports the
+  figures alone (`worker.ts`), at most every four minutes for all sessions together (`readings.ts`). A page's Refresh
+  doesn't reach it. An API key in Pi for Anthropic, or a login for another address, isn't used.
+- **Kiro** is asked by the server: `kiro-cli` (found through the login shell), its ACP `_kiro/account/getUsage` from 3.0,
+  `/usage` before. At most every four minutes, or 30 s with Refresh.
+- **A reading that failed,** a 429 too, is simply due again after four minutes. The last figures stay with the time they
+  were read (`at`) and the reason.
 - `readers.ts` sends Claude Code's user agent to Anthropic (`CLAUDE_CLI_UA`): it reports limit resets only to it.
 
 ## Spending a reset
 
-A grant is spent with the login it was read with, never another account's. One read with Pi Roam's login goes to a
-running session's worker, the first one holding that login, once and never retried (`spends.ts`). One read with `pi`'s
-sign-in is spent by the server itself.
+A grant is spent with the login it was read with, never another account's. It goes to a running session's worker, the
+first one holding that login, once and never retried (`spends.ts`).
 
 ## Tests
 
-`npm test`; `test/rings.test.ts` runs in a browser, only when asked (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`),
-over made-up figures. No test spends a real reset.
+`npm test`: the readers over made-up answers (`recorded.ts`) and a made-up `kiro-cli` (`fake-kiro.ts`), the age of a
+figure and the tightest window, and a session's worker with made-up logins on a real server. `test/rings.test.ts` runs in
+a browser, only when asked (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). No test asks a real provider or spends a
+real reset.

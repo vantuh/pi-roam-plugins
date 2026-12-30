@@ -20,8 +20,6 @@ import { limitsPlugin } from "./plugin.ts";
 /** One rate-limit window: the share of its limit used (0 to 100) and, when the provider says, when it resets. */
 export const Bucket = obj({
 	label: str(),
-	/** The five-hour window: the one the footer shows. */
-	session: bool(),
 	pct: num(),
 	/** Epoch ms. */
 	resetsAt: union([num(), nul()]),
@@ -40,45 +38,54 @@ export const ResetGrant = obj({
 });
 export type ResetGrant = Static<typeof ResetGrant>;
 
-/** A provider's windows; `error` instead when it could not be read (with its last reading, when there was one). */
+/** The providers read, in the order they are shown. */
+export const PROVIDERS = [
+	{ id: "anthropic", name: "Anthropic" },
+	{ id: "opencode-go", name: "OpenCode Go" },
+	{ id: "kiro", name: "Kiro" },
+] as const;
+export type ProviderKey = (typeof PROVIDERS)[number]["id"];
+
+/** A provider's windows; `error` when it could not be read, then with its last figures, when there are any. */
 export const ProviderUsage = obj({
-	/** `anthropic`, `opencode-go` or `kiro`. */
+	/** One of `PROVIDERS`. */
 	id: str(),
 	name: str(),
 	buckets: arr(Bucket),
 	/** Only a provider granting resets (Anthropic) has the list, empty when there are none. */
 	resets: opt(arr(ResetGrant)),
 	error: opt(str()),
-	/** When it was read, where that isn't the result's `at`: a session's worker read it (`pi-login.ts`). */
+	/** When its figures were read; none where they never were. */
 	at: opt(num()),
-	/** The Pi login it was read with (its model provider's thing id); none: a sign-in of this machine. */
+	/** The Pi login it was read with (its model provider's thing id); none for Kiro's, which is kiro-cli's. */
 	login: opt(str()),
 });
 export type ProviderUsage = Static<typeof ProviderUsage>;
 
-export const UsageResult = obj({ providers: arr(ProviderUsage), at: num() });
+export const UsageResult = obj({ providers: arr(ProviderUsage) });
 export type UsageResult = Static<typeof UsageResult>;
 
 /** Claude Code's own check on a grant id before it claims one. */
 export const GRANT_ID = /^[a-z0-9_-]{1,40}$/;
 
 export const Limits = limitsPlugin.remote("limits", {
-	version: 1,
+	version: 2,
 	params: {},
 	hostAddress: () => Server(),
 	// Owners only (`admitOwner`): the limits are the machine's accounts'.
 	admission: obj({}),
 	state: {},
 	methods: {
-		/** Every signed-in provider's windows; `fresh` reads again unless the last read is under 30 s old. */
+		/**
+		 * Every provider's newest reading. Asks Kiro when its last one is over four minutes old, with `fresh` when it is
+		 * over 30 s; the others are read by the sessions' workers alone (`worker.ts`).
+		 */
 		read: method(obj({ fresh: opt(bool()) }), UsageResult),
 		/**
 		 * Spends one reset of Anthropic grant `grant` with the sign-in it was read with (`login`: `ProviderUsage`'s), so
 		 * never another account's. Irreversible: the page asks first.
 		 */
-		spendReset: method(
-			obj({ grant: str({ min: 1, max: 40, pattern: "^[a-z0-9_-]+$" }), login: opt(str({ max: 200 })) }),
-		),
+		spendReset: method(obj({ grant: str({ min: 1, max: 40, pattern: "^[a-z0-9_-]+$" }), login: str({ max: 200 }) })),
 	},
 });
 

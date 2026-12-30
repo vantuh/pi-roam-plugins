@@ -6,23 +6,14 @@ import { execFile, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline";
 import { stripVTControlCharacters } from "node:util";
-import type { Bucket, ProviderUsage, ResetGrant } from "./contract.ts";
+import { type Bucket, PROVIDERS, type ProviderKey, type ProviderUsage, type ResetGrant } from "./contract.ts";
 import { findProgram } from "./programs.ts";
 
-/** A provider's request auth as pi resolves it from `~/.pi/agent`: an API key, or headers carrying a Bearer. */
+/** A login's auth for one request, as Pi gives it (`authorize`): an API key, or headers carrying a Bearer. */
 export type Auth = { readonly apiKey?: string; readonly headers?: Readonly<Record<string, string | null>> };
 
-/** pi's auth for a provider id; none when it isn't signed in. */
-export type ResolveAuth = (provider: string, signal: AbortSignal) => Promise<Auth | undefined>;
-
-/** The providers read, in the order the popover lists them. */
-export const PROVIDERS = [
-	{ id: "anthropic", name: "Anthropic" },
-	{ id: "opencode-go", name: "OpenCode Go" },
-	{ id: "kiro", name: "Kiro" },
-] as const;
-
 export const ANTHROPIC = "https://api.anthropic.com";
+export const OPENCODE = "https://opencode.ai";
 
 /** Anthropic reports limit resets only to the Claude Code CLI surface. */
 const CLAUDE_CLI_UA = "claude-cli/2.19.1 (external, cli)";
@@ -50,7 +41,7 @@ async function getJson(
 	});
 	if (!response.ok) {
 		await response.body?.cancel();
-		throw new Error(`HTTP ${String(response.status)}`);
+		throw new Error(response.status === 429 ? "Rate limited (HTTP 429)" : `HTTP ${String(response.status)}`);
 	}
 	const body = recordOf(await response.json());
 	if (body === undefined) throw new Error("Unexpected response");
@@ -70,16 +61,16 @@ export function toMs(value: unknown): number | null {
 	return null;
 }
 
-function add(buckets: Bucket[], label: string, session: boolean, pct: unknown, resetsAt: unknown): void {
-	if (typeof pct === "number" && Number.isFinite(pct)) buckets.push({ label, session, pct, resetsAt: toMs(resetsAt) });
+function add(buckets: Bucket[], label: string, pct: unknown, resetsAt: unknown): void {
+	if (typeof pct === "number" && Number.isFinite(pct)) buckets.push({ label, pct, resetsAt: toMs(resetsAt) });
 }
 
 /** The token a request would carry: the Bearer of the headers, else the API key. */
-function tokenOf(auth: Auth | undefined): string | undefined {
-	for (const [key, value] of Object.entries(auth?.headers ?? {})) {
+function tokenOf(auth: Auth): string | undefined {
+	for (const [key, value] of Object.entries(auth.headers ?? {})) {
 		if (key.toLowerCase() === "authorization" && value !== null) return value.replace(/^Bearer\s+/i, "");
 	}
-	return auth?.apiKey;
+	return auth.apiKey;
 }
 
 const ANTHROPIC_WINDOWS: [string, string][] = [
@@ -89,8 +80,8 @@ const ANTHROPIC_WINDOWS: [string, string][] = [
 	["seven_day_sonnet", "7 days Sonnet"],
 ];
 
-export async function readAnthropic(resolveAuth: ResolveAuth, signal: AbortSignal): Promise<ProviderUsage | undefined> {
-	const token = await subscriptionToken(resolveAuth, signal);
+export async function readAnthropic(auth: Auth, signal: AbortSignal): Promise<ProviderUsage | undefined> {
+	const token = subscriptionToken(auth);
 	if (token === undefined) return undefined;
 	const headers = anthropicHeaders(token);
 	const [body, plan] = await Promise.all([
@@ -102,7 +93,7 @@ export async function readAnthropic(resolveAuth: ResolveAuth, signal: AbortSigna
 	const buckets: Bucket[] = [];
 	for (const [id, label] of ANTHROPIC_WINDOWS) {
 		const window = recordOf(body[id]);
-		add(buckets, label, id === "five_hour", window?.utilization, window?.resets_at);
+		add(buckets, label, window?.utilization, window?.resets_at);
 	}
 	return {
 		id: "anthropic",
@@ -116,8 +107,8 @@ function anthropicHeaders(token: string): Record<string, string> {
 	return { authorization: `Bearer ${token}`, "anthropic-beta": "oauth-2025-04-20", "user-agent": CLAUDE_CLI_UA };
 }
 
-async function subscriptionToken(resolveAuth: ResolveAuth, signal: AbortSignal): Promise<string | undefined> {
-	const token = tokenOf(await resolveAuth("anthropic", signal));
+function subscriptionToken(auth: Auth): string | undefined {
+	const token = tokenOf(auth);
 	// Usage limits belong to a subscription: an API key has none.
 	return token?.startsWith("sk-ant-oat") === true ? token : undefined;
 }
@@ -152,12 +143,8 @@ export function resetGrants(value: unknown): ResetGrant[] {
  * Spends one reset of a grant, as Claude Code's `/limit-reset` does. Irreversible: the request id lets the server drop
  * a repeat of this same request, never a second click.
  */
-export async function spendAnthropicReset(
-	resolveAuth: ResolveAuth,
-	signal: AbortSignal,
-	grantId: string,
-): Promise<void> {
-	const token = await subscriptionToken(resolveAuth, signal);
+export async function spendAnthropicReset(auth: Auth, signal: AbortSignal, grantId: string): Promise<void> {
+	const token = subscriptionToken(auth);
 	if (token === undefined) throw new Error("Anthropic is not signed in with a subscription");
 	const headers = anthropicHeaders(token);
 	const profile = await getJson(`${ANTHROPIC}/api/oauth/profile`, headers, signal);
@@ -187,24 +174,16 @@ export function anthropicPlan(profile: Record<string, unknown>): string | undefi
 	return `${kind[0]?.toUpperCase() ?? ""}${kind.slice(1)}${multiplier === undefined ? "" : ` ${multiplier}`}`;
 }
 
-const OPENCODE_WINDOWS: Record<string, [string, boolean]> = {
-	rolling: ["5 hours", true],
-	weekly: ["7 days", false],
-	monthly: ["Month", false],
-};
+const OPENCODE_WINDOWS: Record<string, string> = { rolling: "5 hours", weekly: "7 days", monthly: "Month" };
 
-export async function readOpencodeGo(
-	resolveAuth: ResolveAuth,
-	signal: AbortSignal,
-): Promise<ProviderUsage | undefined> {
-	const token = tokenOf(await resolveAuth("opencode-go", signal));
+export async function readOpencodeGo(auth: Auth, signal: AbortSignal): Promise<ProviderUsage | undefined> {
+	const token = tokenOf(auth);
 	if (token === undefined) return undefined;
-	const body = await getJson("https://opencode.ai/zen/go/v1/usage", { authorization: `Bearer ${token}` }, signal);
+	const body = await getJson(`${OPENCODE}/zen/go/v1/usage`, { authorization: `Bearer ${token}` }, signal);
 	const buckets: Bucket[] = [];
 	for (const [id, value] of Object.entries(recordOf(body.usage) ?? {})) {
-		const [label, session] = OPENCODE_WINDOWS[id] ?? [id, false];
 		const window = recordOf(value);
-		add(buckets, label, session, window?.percent, window?.resetsAt);
+		add(buckets, OPENCODE_WINDOWS[id] ?? id, window?.percent, window?.resetsAt);
 	}
 	return { id: "opencode-go", name: "OpenCode Go", buckets };
 }
@@ -272,7 +251,7 @@ function parseKiroReport(raw: string): ProviderUsage {
 	const pct = /([0-9]+(?:\.[0-9]+)?)\s*%/.exec(text)?.[1];
 	if (header === null || pct === undefined) throw new Error("Unexpected kiro-cli output");
 	const buckets: Bucket[] = [];
-	add(buckets, "Credits", true, Number(pct), header[1]?.trim());
+	add(buckets, "Credits", Number(pct), header[1]?.trim());
 	return { id: "kiro", name: `Kiro (${header[2]?.trim() ?? ""})`, buckets };
 }
 
@@ -296,46 +275,21 @@ export async function readKiro(signal: AbortSignal): Promise<ProviderUsage | und
 		const limit = breakdown?.limit;
 		const label = breakdown?.displayName;
 		if (typeof used === "number" && typeof limit === "number" && limit > 0) {
-			add(
-				buckets,
-				typeof label === "string" ? label : "Credits",
-				true,
-				(used / limit) * 100,
-				data?.billingCycleReset,
-			);
+			add(buckets, typeof label === "string" ? label : "Credits", (used / limit) * 100, data?.billingCycleReset);
 		}
 	}
 	return { id: "kiro", name: `Kiro (${plan})`, buckets };
 }
 
-/** Every provider this machine is signed in to, but `skip`; one that fails is a row with an error. */
-export async function collect(
-	resolveAuth: ResolveAuth,
-	signal: AbortSignal,
-	skip: readonly string[],
-): Promise<ProviderUsage[]> {
-	const readers: Record<string, () => Promise<ProviderUsage | undefined>> = {
-		anthropic: () => readAnthropic(resolveAuth, signal),
-		"opencode-go": () => readOpencodeGo(resolveAuth, signal),
-		kiro: () => readKiro(signal),
-	};
-	const jobs = PROVIDERS.filter((each) => !skip.includes(each.id)).map(
-		(each) => [each.id, each.name, readers[each.id]?.() ?? Promise.resolve(undefined)] as const,
-	);
-	const settled = await Promise.allSettled(jobs.map(([, , job]) => job));
-	const out: ProviderUsage[] = [];
-	settled.forEach((result, index) => {
-		const [id, name] = jobs[index] ?? ["", ""];
-		if (result.status === "fulfilled") {
-			if (result.value !== undefined) out.push(result.value);
-		} else {
-			out.push({
-				id,
-				name,
-				buckets: [],
-				error: result.reason instanceof Error ? result.reason.message : "Unavailable",
-			});
-		}
-	});
-	return out;
+/** What `read` answers for provider `id`; when it fails, a reading with the reason and no figures. */
+export async function tried(
+	id: ProviderKey,
+	read: () => Promise<ProviderUsage | undefined>,
+): Promise<ProviderUsage | undefined> {
+	try {
+		return await read();
+	} catch (error) {
+		const name = PROVIDERS.find((each) => each.id === id)?.name ?? id;
+		return { id, name, buckets: [], error: error instanceof Error ? error.message : "Unavailable" };
+	}
 }
