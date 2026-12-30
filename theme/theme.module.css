@@ -348,6 +348,22 @@ html aside[class*="_coding_sidebar"] {
 }
 
 /*
+ * A session's tabs start at the top of the page. In a browser Pi's top row is a large control high, 4px more than a tab;
+ * here it is a tab high (the sum is `--tab-height`'s, pane-splits.module.css, set too deep in the page to be read here).
+ * An app's title bar keeps its own height. Pi lifts ⋯ by those 4px to stand level with the account, so it needs none.
+ */
+html:root [data-bar="row"] {
+	--row-height: var(
+		--titlebar-area-height,
+		calc(var(--semantic-dimension-size-large) - var(--semantic-dimension-space-padding-x-small))
+	);
+}
+
+html:root [data-title-row="up"] [data-pane-tabs][data-top-band] > [data-pane-group-menu] {
+	margin-block-end: 0;
+}
+
+/*
  * The conversation fills its view instead of a centred 832px column (transcript's column.module.css); the column's
  * own padding stays, so texts keep their keylines and the composer still hangs.
  * shortcut: matches Chord's generated class name; switch to a token if Roam gives the column width its own.

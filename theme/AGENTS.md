@@ -35,6 +35,12 @@ are Catppuccin's.
   Pi's comet, 11px in all: one mauve, the one before it at 50%, two at 30%, turned by a quarter four times a second; still
   with reduced motion. They hang on Pi's `data-session-mark="working"` (gone, Pi's comet shows) and on
   `data-vantuh-working`, which `../projects` puts on a project's count. `test/working.test.ts` looks at both.
+- In a browser a session's tabs start at the page's top: Pi's top row is a tab high instead of 4px more. The row gets
+  lower, so that a tab keeps Pi's height and whatever is placed by `--title-row-block-size` follows. The sidebar's New and
+  Search stay 4px down, which is closer to level with the tabs' words. It hangs on `data-bar="row"` and its `--row-height`
+  (gone, the gap is back), on Pi's sum for `--tab-height` (another one, a gap or tabs over the pane's top), and on
+  `data-pane-group-menu` in `data-top-band` (gone, ⋯ stands 2px too high). An app's title bar
+  (`--titlebar-area-height`) and a phone's keep Pi's sizes. `test/tabs.test.ts` measures it.
 - The rail has a rule on its side, titles in full ink, the open one on surface0.
 - Every segmented control is a grey frame, the picked one filled mauve.
 - Elanor's data-viz colours (the cache and context popovers' bars and dots) are Catppuccin hues.
