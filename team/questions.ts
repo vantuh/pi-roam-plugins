@@ -13,6 +13,12 @@ export type Answer = Static<typeof Answer>;
 /** How many files or commits a question lists at most. */
 export const MOST_LISTED = 60;
 
+/**
+ * What the Changes pane's answer names as its source while it shows just the commit a person is asked about
+ * (`tasks/asked-change.ts`). The card offers the pane only then.
+ */
+export const ASKED_CHANGE = teamPlugin.id("asked-change");
+
 export const LandInput = obj({
 	title: str(),
 	target: str(),

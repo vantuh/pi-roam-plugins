@@ -6,8 +6,10 @@ import { Markdown } from "@earendil-works/elanor-markdown/react";
 import { Button, TextArea } from "@earendil-works/elanor-react";
 import { type RequestFormProps, useMessages, useRequest } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
+import { Guard } from "../../projects/wrap.tsx";
 import { messages } from "../messages.ts";
 import type { Answer, LandInput, MergeRequestInput } from "../questions.ts";
+import { OpenChanges } from "./open-changes.tsx";
 import styles from "./team.module.css";
 
 type FormProps<I> = RequestFormProps<I, Answer>;
@@ -52,6 +54,11 @@ export function LandForm(form: FormProps<LandInput>) {
 						<pre className={styles.pre}>{checks.join("\n")}</pre>
 					</details>
 				)}
+				{form.status === "open" && form.session !== undefined ? (
+					<Guard fallback={null} what="team: Open changes">
+						<OpenChanges session={form.session} />
+					</Guard>
+				) : null}
 			</div>
 		</Question>
 	);

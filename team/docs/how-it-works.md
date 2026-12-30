@@ -42,6 +42,7 @@ stateDiagram-v2
   queued --> working: an error
   checking --> working: conflict, failed check or error
   checking --> asking: checks passed
+  asking --> queued: submitted anew
   asking --> working: the person says Not yet
   asking --> approved: the person says Merge
   approved --> landed: on the target
@@ -58,7 +59,8 @@ stateDiagram-v2
    `landing/lander.ts` makes it one commit on top of the target, in a worktree of the lander's own, and runs the project's
    checks there. When something fails, `sendBack` gives it back to the coordinator with the reason.
 4. **`asking`.** `askToLand` in `tasks/ask-to-land.ts` puts the question to people and reads the answer. `LandForm` in
-   `page/questions.tsx` draws it.
+   `page/questions.tsx` draws it, and `page/open-changes.tsx` in it the way to the code. If the coordinator submits again
+   meanwhile, the question is withdrawn and the new work starts at step 3.
 5. **`approved`.** `moveTarget` in `landing/lander.ts` moves the target branch to the commit. If something else landed there
    meanwhile, the checks run again first, without a second question.
 6. **`landed`.** Main is told. `cleanUp` in `tasks/clean-up.ts` removes the worktree and the task's branch, unless work
@@ -72,8 +74,8 @@ When its session is deleted, `sessionGone` in `store/store.ts` does it. `landed`
 
 The top folder also holds what several parts share: `contract.ts` (the data's shapes, and what can be called),
 `questions.ts` (what is asked of a person before a landing and before a merge request, and what they can answer),
-`messages.ts` (the words people see), `memory-text.ts` (a memory as text, for agents and for people) and `plugin.ts` (makes
-the plugin's names).
+`messages.ts` (the words people see), `beside-chat.ts` (opens a tab beside a session's chat), `memory-text.ts` (a memory
+as text, for agents and for people) and `plugin.ts` (makes the plugin's names).
 
 ### `store/`: what is remembered
 
@@ -101,6 +103,7 @@ agent's tool only writes down what is wanted, and the engine does it a moment la
 | `review-and-submit.ts` | Records a review, and takes finished work in | `verdict` → `recordReview`, `submit` | |
 | `land.ts` | Takes tasks through the lander, one by one | | `landTasks` |
 | `ask-to-land.ts` | Asks a person whether to merge | | `askToLand` |
+| `asked-change.ts` | Has Pi Roam's Changes pane show the commit a person is asked about. Pi Roam calls it | | |
 | `clean-up.ts` | Removes a finished task's worktree and branch, and archives its session | | `cleanUp`, `archiveSession` |
 | `close.ts` | Ends a task that won't land | `conclude` | |
 | `propose-merge-request.ts` | Asks a person about a feature's merge request, and has it made | `propose_mr` → `proposeMergeRequest` | `followMergeRequest` |
@@ -151,8 +154,8 @@ They draw what the server says and call its methods. They must not guard anythin
 
 - `page/screen.tsx`: the Team page, made of four parts: `page/tasks.tsx`, `page/memories.tsx`,
   `page/landing-settings.tsx` (how work lands) and `page/models.tsx` (the model of each role). `page/part.tsx`: the frame around each.
-- `page/questions.tsx`: how a person sees the two questions. `page/team.module.css`: the styles of the page and the
-  questions.
+- `page/questions.tsx`: how a person sees the two questions. `page/open-changes.tsx`: the link from there to the code.
+  `page/team.module.css`: the styles of the page and the questions.
 - `sidebar/tree.ts`: which session stands in which group. `sidebar/rail.tsx`: makes the tree of it, and draws the groups.
 - `sidebar/members.tsx`: the rows of Main, coordinators and subagents. `sidebar/rail.module.css`: the sidebar's styles.
 - `sidebar/teams.ts`: reads every team the person may see, for `rail.tsx`, `mains.tsx` and `silent.tsx`.
@@ -176,9 +179,9 @@ web.tsx   ─→ page/
 ```
 
 All use the shared files at the top, and no arrow goes back. `server.ts` also uses `sessions/` itself. `store/` serves
-`server.ts`, `tasks/` and `sessions/` (`landing/` takes only its types). The sidebar, `sessions/cards.ts`, `tasks/follow-card.ts`, `server.ts`
-and `web.tsx` use files of three other plugins: `projects` (the projects dashboard), `kanban` (the board) and `panes-as-tabs`
-(a session's parts as tabs).
+`server.ts`, `tasks/` and `sessions/` (`landing/` takes only its types). The sidebar, `page/`, `beside-chat.ts`,
+`sessions/cards.ts`, `tasks/follow-card.ts`, `server.ts` and `web.tsx` use files of three other plugins: `projects` (the
+projects dashboard), `kanban` (the board) and `panes-as-tabs` (a session's parts as tabs).
 
 ## The few ideas to know
 
@@ -206,6 +209,7 @@ and `web.tsx` use files of three other plugins: `projects` (the projects dashboa
 | work can't be handed in | `submit` and `reviewGate` in `tasks/review-and-submit.ts`: each refusal says why |
 | a coordinator should be told something else | `COORDINATOR_PROMPT`, `REVIEW_RULE` and `coordinatorText` in `agents/prompts.ts`. What it hears on the way is in `tasks/`, a tool's description in the `…-tools.ts` files of `agents/` |
 | the sidebar shows something wrong | A session in the wrong group: `sidebar/tree.ts`. A group: `sidebar/rail.tsx`. An icon, a mark or a subagent: `sidebar/members.tsx` |
+| the Changes pane shows the wrong code for a question | `serveAskedChange` in `tasks/asked-change.ts` |
 | the question should show something else | Its fields in `questions.ts`, filled in by `askToLand` in `tasks/ask-to-land.ts`, drawn in `page/questions.tsx` |
 | an agent runs on another model than expected | `models` in the settings, on the Team page. `role` in `agents/shared-tools.ts` hands it to a helper, `sessions/` to a new coordinator or Main; it never changes one that is there |
 | a word on the page should change | `messages.ts`; the line that asks a question is in `questions.ts` |

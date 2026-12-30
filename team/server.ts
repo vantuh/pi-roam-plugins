@@ -37,6 +37,7 @@ import { ensureMain } from "./sessions/main-session.ts";
 import { stopRun, thingsIn } from "./sessions/sessions.ts";
 import { serveStore, TeamStore } from "./store/store.ts";
 import type { TaskRow, TeamRow } from "./store/tables.ts";
+import { serveAskedChange } from "./tasks/asked-change.ts";
 import { type AgentCall, requireMain, teamOf } from "./tasks/caller.ts";
 import { closeTask, conclude } from "./tasks/close.ts";
 import { serveEngine } from "./tasks/engine.ts";
@@ -67,6 +68,7 @@ function callingSession(caller: Caller): SessionId {
 export default defineFacet((host, self) => {
 	serveStore(host);
 	serveEngine(host);
+	serveAskedChange(host);
 	serveRequestTypes(self, [LandQuestion, MergeRequestQuestion]);
 	serveSelections(host, [AllTeams]);
 	self.contribute(CardTakers, giveToMain);

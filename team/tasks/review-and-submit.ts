@@ -4,6 +4,7 @@
 
 import { FINAL_STATES, type Finding } from "../contract.ts";
 import { changesOf, checkedOutBranch, commitOf, fingerprintOf, uncommittedFiles } from "../landing/git.ts";
+import { answerTo, withdrawQuestion } from "../sessions/sessions.ts";
 import type { Review } from "../store/tables.ts";
 import { type AgentCall, refusedCall, requireOwnTask } from "./caller.ts";
 
@@ -51,8 +52,10 @@ export async function submit(
 	{ message, summary, note = "" }: { message: string; summary: string; note?: string },
 ): Promise<string> {
 	const row = await requireOwnTask(call);
-	const { task, state, worktree, target, gitBranch } = row;
-	if (state !== "working") throw refusedCall(`this task is ${state}: there is nothing to submit now`);
+	const { task, state, worktree, target, gitBranch, session, request } = row;
+	// While a person is asked, a new submission takes the place of the one they are asked about.
+	const isAsked = state === "asking" && request !== "";
+	if (state !== "working" && !isAsked) throw refusedCall(`this task is ${state}: there is nothing to submit now`);
 	const currentBranch = await checkedOutBranch(worktree);
 	if (currentBranch !== gitBranch) throw refusedCall(`your worktree is on ${currentBranch}, not on ${gitBranch}`);
 	const uncommitted = await uncommittedFiles(worktree);
@@ -68,9 +71,19 @@ export async function submit(
 		await call.store.reviews({ task }, call.root),
 	);
 	if (refusal !== "") throw refusedCall(refusal);
+	if (isAsked) {
+		// Taken back first: from then on nobody can answer it, and an answer that came before counts. If this is cut off
+		// here, the task's job asks again.
+		await withdrawQuestion(session, request, call.host, call.root);
+		if ((await answerTo(request, call.root)) !== "nobody")
+			throw refusedCall("the person has just answered the question: end your turn, you hear what they said");
+	}
 	const set = {
 		state: "queued" as const,
 		commit,
+		merged: "",
+		mergedOn: "",
+		request: "",
 		message: message.trim(),
 		summary,
 		note,
@@ -78,7 +91,8 @@ export async function submit(
 		stopped: "",
 		waitsFor: "",
 	};
-	await call.store.patch({ task, from: ["working"], set }, call.root);
+	const { done } = await call.store.patch({ task, from: [state], set }, call.root);
+	if (done === 0) throw refusedCall("this task went on meanwhile: look at how it stands before you submit");
 	return `Handed to the lander: it merges ${commit.slice(0, 10)} into ${target}, runs the checks, and then asks the person here. End your turn; you hear if it doesn't land.`;
 }
 

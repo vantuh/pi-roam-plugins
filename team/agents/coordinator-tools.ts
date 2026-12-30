@@ -18,7 +18,8 @@ export function submitTool(team: TeamId) {
 		scope: "main",
 		description:
 			"Hands this task's committed work to the lander: it becomes one commit on the target, the checks run on it, and then " +
-			"the person is asked. Refused while something isn't committed, or code isn't reviewed as it is now.",
+			"the person is asked. While they are, a new submission replaces the question. Refused while something isn't " +
+			"committed, or code isn't reviewed as it is now.",
 		parameters: obj({
 			message: described(
 				str({ min: 1, max: 4_000 }),

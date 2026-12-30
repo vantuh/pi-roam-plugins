@@ -12,7 +12,6 @@ import {
 	CallSplitIcon,
 	KeyboardArrowDownIcon,
 	plugin,
-	type StoredSlotValue,
 	slotOf,
 	useHost,
 	useLinks,
@@ -22,15 +21,16 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel, RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { useDrawnPage } from "@earendil-works/pi-roam/v1/web/kit";
-import { applyPaneEdit, groupOf, type PaneId, type PaneNode, panesOf } from "@earendil-works/pi-roam/v1/web/layout";
+import type { PaneId } from "@earendil-works/pi-roam/v1/web/layout";
 import { markOf, SessionMark, TimeAgo, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { SubagentPane } from "@earendil-works/pi-roam/v1/web/subagents";
 import { type ComponentType, type CSSProperties, createContext, type ReactNode, useContext, useMemo } from "react";
-import { type Area, Areas, TRANSCRIPT } from "../../panes-as-tabs/area.ts";
+import { type Area, Areas } from "../../panes-as-tabs/area.ts";
 import { WaitingNumber } from "../../projects/asking.tsx";
 import rowEnd from "../../projects/row-end.module.css";
 import { useWaiting, type Waiting } from "../../projects/waiting.ts";
 import type { Around } from "../../projects/wrap.tsx";
+import { withTabBesideChat } from "../beside-chat.ts";
 import { messages } from "../messages.ts";
 import styles from "./rail.module.css";
 import type { NotLanded } from "./tree.ts";
@@ -262,7 +262,7 @@ function SubagentLine({ session, row, selected }: SubagentLineProps) {
 				data-vantuh-helper={`${session}:${conversation}`}
 				href={links.href({ kind: "workspace", workspace: session }, { kind: "piece", piece })}
 				// This runs before the link opens the tab. Once the tab has its place, it stays there.
-				onClick={() => slotOf(host, Areas, session).set((area) => withTabBesideChat(area, conversation))}
+				onClick={() => slotOf(host, Areas, session).set((area) => withSubagentTab(area, conversation))}
 				title={name}
 			>
 				<span className={styles.icon}>
@@ -300,26 +300,13 @@ function subagentStatus({ run, lastActivityAt }: SubagentRow) {
 const SUBAGENT_PANE = `side:${SubagentPane.part}/`;
 
 /**
- * The layout of a session's page (`area`) with the subagent's tab in the same group as the chat, as wide as that. Pi
- * Roam itself would open it in a split. Subagents that are in a split already move along, as the chat's group takes the
- * whole width only once no split is left.
+ * The layout of a session's page with the subagent's tab beside the chat. Subagents that are in a split already move
+ * along, as the chat's group takes the whole width only once no split is left.
  */
-function withTabBesideChat(area: Area, conversation: string): Area {
-	const tree = area.tree as unknown as PaneNode;
-	const chat = groupOf(tree, TRANSCRIPT)?.paneGroup;
-	if (chat === undefined) return area;
-	const pane = `${SUBAGENT_PANE}${encodeURIComponent(conversation)}` as PaneId;
-	let next = groupOf(tree, pane) === undefined ? addTab(tree, chat, pane) : tree;
-	for (const each of panesOf(next))
-		if (each.startsWith(SUBAGENT_PANE) && groupOf(next, each)?.paneGroup !== chat)
-			next = applyPaneEdit(next, { kind: "move", pane: each, paneGroup: chat, before: null });
-	const view = { kind: "part", part: SubagentPane.part, tabs: "each", piece: [conversation] };
-	const views = { ...(area.views as Record<string, StoredSlotValue>), [pane]: view };
-	return { ...area, tree: next as unknown as StoredSlotValue, views };
-}
-
-/** The layout with one more tab in the group `group`; a split holds groups or further splits. */
-function addTab(node: PaneNode, group: string, pane: PaneId): PaneNode {
-	if (node.kind === "split") return { ...node, children: node.children.map((child) => addTab(child, group, pane)) };
-	return node.paneGroup === group ? { ...node, tabs: [...node.tabs, pane] } : node;
-}
+const withSubagentTab = (area: Area, conversation: string): Area =>
+	withTabBesideChat(
+		area,
+		`${SUBAGENT_PANE}${encodeURIComponent(conversation)}` as PaneId,
+		{ kind: "part", part: SubagentPane.part, tabs: "each", piece: [conversation] },
+		(pane) => pane.startsWith(SUBAGENT_PANE),
+	);

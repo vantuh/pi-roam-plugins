@@ -247,6 +247,13 @@
 	transform: rotate(90deg);
 }
 
+/* The link to the code, as quiet as the facts it stands beside, and as high as what unfolds there. */
+.facts .changes {
+	block-size: auto;
+	font: var(--semantic-typography-ui-secondary);
+	min-block-size: 2rem;
+}
+
 .files li {
 	font: var(--semantic-typography-ui-tertiary);
 	overflow-wrap: anywhere;

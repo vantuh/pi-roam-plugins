@@ -73,6 +73,10 @@ Other sessions           ›
   blocking, the coordinator stops and asks you.
 - **Checks come before the question,** so you are asked only about what passed. The question folds up what changed and the
   commands that passed; once answered, it says who said what and when. **Not yet** sends your words back to the coordinator.
+- **Open changes** in the question shows the code in Pi's Changes pane, from the Inbox too: the one commit that would land,
+  against its target, without what others landed or what isn't pushed yet. Comment on its lines and **Send** if you like:
+  they reach the coordinator and answer nothing. It can hand in a new version, which replaces the question; until then
+  **Merge** lands what you were shown, and **Not yet** stops it. Once answered, the link is gone.
 - **What landed meanwhile** is merged in and checked again after your yes, without asking twice.
 - **Merge requests** are opened by `gh` (GitHub) or `glab` (anything else), signed in as you. Without them the branch is
   pushed and you open it on the site. Only the commits you were shown are pushed.
@@ -119,6 +123,9 @@ should run on it fails at its start with the reason, and such a helper isn't sta
 - **Your own uncommitted files:** if one is in the way of a landing, git refuses, your file stays, and the task goes back.
 - A finished task's chat can be read for two days, then it is archived. Archiving a coordinator's session yourself ends its
   task; what it committed stays.
+- **Open changes** needs Pi's Version control and Git plugins and the right to read the task's files, else it isn't there.
+  Before and after the question the Changes pane is Pi's own again: it compares with `origin/main`, so what others haven't
+  pushed shows too. For what has landed, the command below the files shows it.
 - Hooks of the repository run for the coordinators' own commits, not for the lander's.
 - Sessions on this device only. [finished](../finished/) and [push](../push/) tell you of each of the coordinators' runs.
 - Somebody invited to the project alone, not to all of Pi, sees its sessions in one list without the tree.

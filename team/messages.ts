@@ -98,6 +98,7 @@ export const messages = teamPlugin.messages({
 		untested: "No checks are set, so nothing was tested",
 		commitMessage: "Commit message",
 		diff: "See the whole change",
+		openChanges: "Open changes",
 		mrTitle: "Merge request",
 		mrMake: "Push and open it",
 		noFolder: "Choose the repository folder first.",

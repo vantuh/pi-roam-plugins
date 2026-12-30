@@ -33,6 +33,17 @@ What it does for people is in `README.md`; how the code hangs together, with eve
   the buttons by `data-team-question`, `data-team-keys` and `data-team-given`. The answer's line reads the request once
   more (`useRequest`) for who and when, and then hides Pi Roam's own "Answered by …" (`data-request-settled`, right before
   the form); if Pi Roam changes that, the name stands there twice.
+- **"Open changes" shows the checked commit, not the branch:** Pi Roam's git backend compares with `origin/main` and takes a
+  range from the commit before its first, so it would show unpushed commits and what a merge brought. `tasks/asked-change.ts`
+  is a backend beside it (`VcsBackends`), of a higher priority, for the worktrees of tasks that are asked about: it names
+  `merged` as the only revision and leaves the reading to the backend called `git`. The page offers the link only when
+  the pane's own answer (`Vcs.stack`) names ours as its `backend`; that covers rights and plugins that are off. If Pi
+  Roam changes any of this, the link is gone and the question works on.
+- **The Changes pane is read once and kept,** so the link first presses its Refresh (`data-vcs-refresh` in
+  `data-coding-session`). Without those marks a pane that was open before shows what it read then. With panes-as-tabs on
+  (its entry in `SessionParts`) it also puts the pane beside the chat, by `beside-chat.ts` as for a subagent.
+- **`submit` while a person is asked** takes the question back first and then looks whether it was answered: a yes given in
+  that moment wins.
 - **The memory's list carries lines, never texts:** every agent and page holds it. The page reads a text when it is unfolded
   or copied, and again when its line's `updated` changes.
 - **A model on the Team page is saved at once,** apart from the landing settings, whose form keeps what is typed: it starts
@@ -73,18 +84,20 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 - **A row's end** is laid out by `../projects/row-end.module.css`, never by a rule of its own, or it leaves the column of
   Pi Roam's rows.
 - **A subagent opens by its address** (`~side/pi.subagents.pane/<conversation>`), and just before by a write to the
-  session's stored area (`../panes-as-tabs/area.ts`) that puts its tab into the chat's group. Without that write Pi Roam
-  makes a split, which is what a new name of the slot would leave; a new version must be followed there.
+  session's stored area (`beside-chat.ts`, `../panes-as-tabs/area.ts`) that puts its tab into the chat's group. Without
+  that write Pi Roam makes a split, which is what a new name of the slot would leave; a new version must be followed
+  there.
 - `data-vantuh-helper` (`<session>:<conversation>`) is read by `../rail-keys`.
 - **Never replace a rail token directly:** `../projects/wrap.tsx` draws every plugin of ours around it, in plugin order.
 - Texts from Ultimate keep its words where the plugin works the same, so that a newer version can be compared.
 
 ## Tests
 
-`test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/limits.test.ts` moves the clock
-on for the time limits of commands; `test/agents.test.ts` has scripted models go the whole way through the real tools
-and prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too; `test/store.test.ts` opens an
-older store; `test/models.test.ts` chooses the roles' models, in a browser too; `test/page.test.ts` presses Merge, reads
-Main's chat and the memory in a browser, `test/rail.test.ts` looks at the sidebar with this plugin alone and beside
-projects, panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the
-worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of the last three.
+`test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/limits.test.ts` moves the clock on
+for the time limits of commands; `test/agents.test.ts` has scripted models go the whole way through the real tools and
+prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too; `test/store.test.ts` opens an older
+store; `test/models.test.ts` chooses the roles' models, in a browser too; `test/page.test.ts` presses Merge, reads
+Main's chat and the memory in a browser, `test/open-changes.test.ts` looks at the asked commit in the Changes pane, with
+real git and in a browser; `test/rail.test.ts` looks at the sidebar with this plugin alone and beside projects,
+panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the worktrees
+elsewhere, `TEAM_PICTURES` names a folder for pictures of those in a browser.
