@@ -42,14 +42,12 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | [theme](theme/) | Catppuccin Mocha and Latte, square corners, calm type |
 | [footer](footer/) | Puts the row under the composer in order and hides the cost |
 | [side-diff](side-diff/) | Shows an agent's edits side by side |
-| [no-share](no-share/) | Hides Share and Invite, for a Pi used alone |
 
 ### Finding your way
 
 | Plugin | What it does |
 | --- | --- |
 | [projects](projects/) | The project you are in at the top of the sidebar, a search over all of them, a colour for each, a page of all with what goes on in them |
-| [unread](unread/) | Marks a new session's first answer as unread too |
 | [auto-session-name](auto-session-name/) | Names a session by what it was about |
 | [panes-as-tabs](panes-as-tabs/) | Opens Terminals, Steps and Changes as full-width tabs |
 | [rail-keys](rail-keys/) | Steps through the sidebar's sessions with the arrow keys |
@@ -68,7 +66,6 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | [branch](branch/) | Shows, switches and creates git branches from the composer |
 | [web-search](web-search/) | Gives agents `web_search` and `web_fetch`, no account needed |
 | [bash-timeout](bash-timeout/) | Stops an agent's command that hangs |
-| [follow-fix](follow-fix/) | Takes the chat to its end when you send and keeps it following; temporary, until Pi Roam fixes it |
 
 ### Knowing what goes on
 
@@ -79,6 +76,14 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | [speed](speed/) | Tokens per second of the last answer |
 | [finished](finished/) | A chime and a toast when a run ends |
 | [push](push/) | A push notification on your phone or computer when a run ends |
+
+### Small fixes
+
+| Plugin | What it does |
+| --- | --- |
+| [unread](unread/) | Marks a new session's first answer as unread too |
+| [follow-fix](follow-fix/) | Takes the chat to its end when you send and keeps it following; temporary, until Pi Roam fixes it |
+| [no-share](no-share/) | Hides Share and Invite, for a Pi used alone |
 | [pwa-sign-in](pwa-sign-in/) | Sign in to Pi added to an iPhone's Home Screen |
 
 ![The kanban board of a project: To do, In progress, Review and Done](docs/board.png)

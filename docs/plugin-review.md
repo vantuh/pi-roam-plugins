@@ -17,16 +17,10 @@ job](#more-than-one-job) · [Ideas for merging](#ideas-for-merging) · [Per plug
 
 ## What to do first
 
-By use for you against effort. Those before 8 need no decision.
+By use for you against effort. The first needs no decision.
 
 3. **One mistake in a small plugin takes the whole app off the screen.** Fourteen plugins stand in Pi's views without
    our own safety net. About 40 lines: [the safety net](#the-safety-net).
-4. **A side-by-side edit can open the wrong line.** Tried. About 5 lines: [side-diff](#side-diff).
-6. **Interrupt doesn't say that it waits, or that it failed.** About 15 lines: [send-modes](#send-modes).
-7. **Naming a session reads the whole chat again after every run,** also when the name was settled long ago. The fix
-   takes about 6 lines; two more steps make the plugin 175 lines smaller: [auto-session-name](#auto-session-name).
-8. **Pi shows by now what `context` shows,** and more. Up to 740 lines less, after a [decision](#to-decide):
-   [context](#context).
 9. **`limits` has two looks and two sources of sign-ins.** One of each would do: about 590 lines less, after a
    [decision](#to-decide): [limits](#limits).
 10. **Three plugins about the panes of a session are one job,** and share code already. After a [decision](#to-decide):
@@ -41,16 +35,9 @@ What only the owner knows. The first option is our pick.
 | Question | Options |
 | --- | --- |
 | 1. Merge the three plugins about a session's panes? | **a)** yes, into `panes-as-tabs`; **b)** no, but share the code they have twice; **c)** leave them |
-| 2. Merge the small fixes? | **a)** no, only list them together in the root README; **b)** yes, `unread` and `follow-fix`; **c)** yes, all four |
-| 3. `context`: do you look at it, and at what? | **a)** delete it, with a button that opens Pi's pane; **b)** delete it whole; **c)** keep it, and fix its figure |
 | 4. `limits`: rings or composer meter? | **a)** rings alone; **b)** meter alone; **c)** both stay. What each gives is under [limits](#limits) |
 | 5. `limits`: do you still use `pi` in a terminal, beside Pi Roam? | **a)** no: read Pi's own logins only; **b)** yes: both stay |
-| 6. The dashboard of `projects`: do you open it? | **a)** yes: it stays; **b)** no: delete it, about 770 lines |
-| 7. `team`: do you use feature branches with merge requests? | **a)** yes: it stays; **b)** no: delete that part, over 156 lines |
-| 8. `kanban`: do you attach files to tasks? | **a)** yes: it stays; **b)** no: delete that part, about 620 lines |
 | 9. A terminal that ended is closed with its output, also after an error and when an agent opened it | **a)** those two stay open, if the page tells them apart; **b)** always closed, as now |
-
-For 6 to 8 our pick is only a guess at what you use.
 
 ## Overview
 
@@ -62,16 +49,16 @@ For 6 to 8 our pick is only a guess at what you use.
 | --- | --- | --- |
 | [theme](#theme), 1425 | Catppuccin colours and a calmer page | **simplify:** each palette stands there twice |
 | [footer](#footer), 139 | Puts the row under the composer in order | **keep:** Pi has no other way to place these pieces |
-| [side-diff](#side-diff), 480 | An edit in Steps with old and new side by side | **simplify:** wrong links, copied words that have drifted |
+| [side-diff](#side-diff), 539 | An edit in Steps with old and new side by side | **simplify:** copied words that have drifted |
 | [no-share](#no-share), 43 | Hides Share and Invite | **keep:** hide two rows properly |
 
 ### Finding your way
 
 | Plugin, lines | Its job | Verdict and why |
 | --- | --- | --- |
-| [projects](#projects), 2181 | Shows the project you are in and takes you to any other | **simplify; delete the dashboard?** Four jobs in one |
+| [projects](#projects), 2181 | Shows the project you are in and takes you to any other | **simplify:** four jobs in one, and small faults |
 | [unread](#unread), 76 | A new session's first answer is unread too | **keep:** Pi leaves it out on purpose |
-| [auto-session-name](#auto-session-name), 431 | Names a session by what it was about | **simplify:** 175 lines too many |
+| [auto-session-name](#auto-session-name), 283 | Names a session by what it was about | **keep:** Pi's own name is only your first words |
 | [panes-as-tabs](#panes-as-tabs), 257 | Terminals, Steps and Changes at full width | **merge? takes in the next two** |
 | [terminal-keys](#terminal-keys), 217 | A key into the terminal and back | **merge? into panes-as-tabs** |
 | [changes-key](#changes-key), 144 | A key into the changes and back | **merge? into panes-as-tabs** |
@@ -83,7 +70,7 @@ For 6 to 8 our pick is only a guess at what you use.
 | --- | --- | --- |
 | [kanban](#kanban), 2876 | A board that people and agents share | **keep:** no part of it works alone |
 | [team](#team), 6238 | Hands work to other sessions and lands it after your yes | **keep whole:** decided on 2026-12-29, and nothing speaks strongly against it |
-| [send-modes](#send-modes), 294 | Steer, queue or interrupt, in sight beside Send | **keep:** Interrupt needs repair |
+| [send-modes](#send-modes), 405 | Steer, queue or interrupt, in sight beside Send | **keep:** its README should name what Pi has |
 | [dictation](#dictation), 1264 | Speech into text on your machine | **keep:** a failed take is lost |
 | [read-aloud](#read-aloud), 1351 | Reads an answer to you | **keep:** only its safety net is missing |
 | [branch](#branch), 644 | Shows and switches the git branch | **keep:** Pi can't switch it |
@@ -96,7 +83,7 @@ For 6 to 8 our pick is only a guess at what you use.
 | Plugin, lines | Its job | Verdict and why |
 | --- | --- | --- |
 | [limits](#limits), 2194 | How much of your subscriptions is used | **simplify:** two looks, two sources of sign-ins |
-| [context](#context), 779 | What takes up the context window | **delete?** Pi's Session Info shows more |
+| [context](#context), 851 | What takes up the context window | **keep:** you look at it |
 | [speed](#speed), 89 | Tokens per second of the last answer | **keep:** the smallest there can be |
 | [finished](#finished), 335 | A chime and a toast in an open page | **keep:** a line about two windows is missing in its README |
 | [push](#push), 1066 | A notification on your devices | **simplify a little:** the question for a contact could go |
@@ -118,10 +105,9 @@ A second job is one that you could want, or turn off, alone.
 - **What ties them:** all four read one list of every project and session, held once for the page (`lists.ts`), and draw
   the same coloured tile. `team` takes six files from here, the amber number among them.
 - **To split the dashboard** gains a switch for it and costs a second read of that list. While it is closed it draws
-  nothing, so nobody would notice the split. The question is rather **whether you use it**. Only there you see failed
-  sessions of every project, and which session is meant; the rest the switcher's list and Pi's Inbox have too.
+  nothing, so nobody would notice the split.
 - **To split the amber number** would make `team` depend on one more plugin. Not worth it.
-- **Our advice:** don't split. Keep or delete the dashboard.
+- **Our advice:** don't split.
 
 ### The panes: each has a second job
 
@@ -175,9 +161,9 @@ has to make one job, not a drawer.
   `vantuh.terminal-keys.terminal`. Pi doesn't check whose name a command carries (`docs/plugins.md`, "Names"). It would
   look odd in the code, so the other way is to change those lines in your `keybindings.json` once. An id that no plugin
   has is kept and ignored (`plugins/commands/README.md`, "Rules").
-- **Nothing else is lost** with the panes and the small fixes: none of them keeps a setting, a table or a thing under
-  its own name (searched in the code). `panes-as-tabs` writes only to Pi's own page slot, which stays. `push` does keep
-  something: its keys and devices, and each device's sign-up, so its name should stay.
+- **Nothing else is lost** with the panes: none of them keeps a setting, a table or a thing under its own name (searched
+  in the code). `panes-as-tabs` writes only to Pi's own page slot, which stays. `push` does keep something: its keys and
+  devices, and each device's sign-up, so its name should stay.
 - **A switch you had turned off** stays with the old name, so the merged plugin starts on.
 
 ### The panes: three into one
@@ -215,27 +201,6 @@ lines and settles nothing.
 It is a keyboard plugin too, but it works in the sidebar, on other marks, and shares no code with the three. "Everything
 with keys" is a kind of code, not a job. Together with the panes it would save a manifest and a README and nothing else.
 **Our advice: leave it.**
-
-### The small fixes
-
-`unread`, `follow-fix`, `no-share` and `pwa-sign-in`: together 311 lines.
-
-**For:** one row in place of four on the Plugins page, three manifests and READMEs less, about 40 lines.
-
-**Against**
-
-- They share no code. One runs on the server's signed-out page, one in the sidebar, one in the chat.
-- They end on different days. `follow-fix` goes when Pi scrolls right. `unread` works against a rule Pi states on
-  purpose (`docs/sessions.md`, "Read marks"), so it may stay for good. `no-share` is your taste, no fix.
-- Turned off for a check after an update, as the README of `follow-fix` asks, the drawer takes the others along.
-  Switches inside it would cost more lines than the merge saves.
-- `pwa-sign-in` is how the phone gets in. Next to an experiment is a bad place for it.
-
-**A middle way:** one heading "Small fixes" in the root README. A shared folder `fixes/` with a plugin in each subfolder
-is possible too (names come from `plugin.json`, not from the folder), but it changes nothing on the Plugins page.
-
-**Our advice: don't merge.** List them together. Question for you: is it the number of rows on the Plugins page that
-bothers you, or the number of folders?
 
 ### theme and footer
 
@@ -302,15 +267,9 @@ so first see that the fallback catches those.
 Pi has two diffs, one in the Changes pane and one in the edit's own card, but hands out neither
 (`plugins/vcs/diff-lines.tsx`, `plugins/tools/diff-lines.tsx`). So the plugin has to draw its own.
 
-1. `side-diff.tsx:126`, `:184`, `:189`, **tried** on a made-up diff: a line number on the left opens the file at the old
-   number. If the edit added three lines above, you land three lines too high. Pi corrects this in its own card. About 5
-   lines. Until then `README.md:6` promises too much.
-2. `side-diff.module.css:33`, read: always two halves, on a phone too, where each is a few words wide. Below a width
-   show Pi's own card, or one half under the other. About 15 lines.
 3. `web.tsx:20-42`, read: the card's words are a copy that has drifted. Pi now says "no permission" or "is a folder";
    ours shows the raw line. Take Pi's card from the registry and change only what it shows inside, if that works for a
    card (a guess). About 30 lines less.
-4. No tests.
 
 ### finished
 
@@ -336,52 +295,26 @@ didn't check whether Apple takes a push without it.
 Pi has Steer on Enter, Queue on Alt+Enter, and both in a menu behind a right-click on Send
 (`plugins/transcript/send-menu.tsx`). New here are Interrupt, a Queue that stays picked, and that you can see it.
 
-1. `web.tsx:102-106`, read: Interrupt stops the run and sends once it has stopped, which can take a while. Meanwhile
-   nothing shows that it waits. The button is back on Steer, so a second Enter goes to the old run, and what you type
-   next is sent half written. Show it as waiting, and send only what stood there. About 10 lines.
-2. `web.tsx:105`, read: if the stop fails, the message steers the very run you wanted to end, and nobody says so. About
-   5 lines.
 3. The README reads as if Pi could only guess. It should name Pi's right-click, and what this adds.
-4. Interrupt and the Enter key have no test.
 
 ### auto-session-name
 
 Pi names a session by its first 100 characters. Agents have a `rename` tool as well, but see its advice to name the
 session only if they look the tool up.
 
-1. `worker.ts:105-109`, read: after **every** run of every session the whole conversation is read, and only then the
-   name is compared. For a Main that never ends this grows and grows. Read the first page, compare, stop. About 6 lines.
-2. `own.ts`, `server.ts`, read: 95 lines rename as the server. The session's worker may do it itself, as Pi's own tool
-   does (`plugins/harness/rename-tool.ts`). No reason is given for the detour. About 85 lines less.
-3. `title.ts:6-67`, read: an extract with a head, a tail and a gap between. The first message and the last answer would
-   do for a name: about 70 lines less. With the handling of JSON and Japanese quotes, another 20.
-4. No tests, though it copies how Pi makes a name (`title.ts:115`). If Pi changes that, naming ends without an error.
+4. It copies how Pi makes a name (`title.ts:38`), and no test compares the two. If Pi changes that, naming ends without
+   an error.
 
 **Does it clash with `team`?** (There is a card for that.) No. It renames only while the name is still the beginning of
-the session's first message, and checks that twice (`worker.ts:109`, `server.ts:66`). Main and a coordinator have their
+the session's first message, and checks that twice (`worker.ts:112`, `:120`). Main and a coordinator have their
 names before the first message comes, and it never touches helpers. What can change such a name is Pi's `rename` tool,
 which every agent has; `team` works by ids, so only the words in the sidebar would change. One sentence in the prompts
 of `team` would settle it.
 
 ### context
 
-**Pi has it by now.** Session Info, in a session's **+** menu, lists every part of the prompt and every tool with its
-size and full text, and also what the messages take, which ours leaves out (`plugins/debug/README.md`,
-`prompt-section.tsx:45-101`, `context-section.tsx`). Our `AGENTS.md` names that pane, but gives no reason for a second
-one.
-
-- **What would be lost:** the tools summed up per plugin, the bars, sizes scaled to the model's own count, and that one
-  press opens it.
-- **What would come back:** the cache figure on a phone, which ours hides, and Pi's own context figure.
-- **A button in place of it,** opening Pi's pane at that section, keeps the one press for about 40 lines. The call
-  exists (`SessionInfoPane` in `plugins/debug/contract.web.ts`); we didn't try it from the composer.
-
-If it stays:
-
-1. `breakdown.ts:165`, `:177`, tried with made-up messages: after a compaction the figure can go on showing the size
-   from before, until the next answer. Pi's own figure looks out for that. About 8 lines.
-2. `web.tsx:54-69`, read: at each step of the agent the whole context is measured, also while nobody looks.
-3. No tests.
+Pi's Session Info lists the same and more, but you look at this one, so it stays; its `AGENTS.md` says what it gives
+beyond that. Nothing to do.
 
 ### limits
 
@@ -413,7 +346,7 @@ session there. The README should say so.
 
 1. The missing safety net, [above](#the-safety-net).
 2. `counts.ts:38-42`, tried: a failed session isn't counted. In a folded project, or one the sidebar doesn't show, a
-   failed run leaves no sign outside the dashboard. More so if that goes. About 8 lines.
+   failed run leaves no sign outside the dashboard. About 8 lines.
 3. `search.ts:121-132`, tried: a question from a session in no project isn't in the amber number on the closed row. A
    test says it is meant so; ask yourself whether you would miss it.
 4. `dashboard.tsx:303-333`, read: Escape is a listener on the whole window, a copy of the one in `panes-as-tabs` and
@@ -488,7 +421,7 @@ There is no setting for this in Pi.
 
 Pi lets a plugin replace this row (`ComposerFooterView`), but without the pieces that other plugins add to it, and with
 all figures in one piece (`plugins/transcript/composer.tsx:421`). So a stylesheet is right. `AGENTS.md` should say so in
-a line. If `context` or the composer meter goes, their rules here go too.
+a line. If the composer meter goes, its rules here go too.
 
 ### kanban
 

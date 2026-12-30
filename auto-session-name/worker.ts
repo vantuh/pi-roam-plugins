@@ -1,18 +1,25 @@
 // The naming on a session's worker, adapted from pi-durable-agent's `auto-session-name`: when a run of the main
 // conversation ends while the session still has the name its first message gave it (Pi Roam's "no name yet"), the
-// run's own model is asked for a title and the server renames the session to it (`Namer`, compare-and-set). A name set
-// by hand, or one this plugin set, differs from the first message's, so it is never replaced: naming happens once. A
-// failed call changes nothing, and the next run's end tries again. Nothing is durable: a worker stopping mid-request
+// run's own model is asked for a title and the session renamed to it, as its agents, if it still has that name. A name
+// set by hand, or one this plugin set, differs from the first message's, so it is never replaced: naming happens once.
+// A failed call changes nothing, and the next run's end tries again. Nothing is durable: a worker stopping mid-request
 // names nothing, and the next run's end tries again.
 
 import { randomUUID } from "node:crypto";
-import { type Context, contribute, defineFacet, reportError, type SessionId } from "@earendil-works/pi-roam/v1";
-import { conversationId, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
+import {
+	type Context,
+	contribute,
+	defineFacet,
+	reportError,
+	type SessionId,
+	Workspace,
+	withTicks,
+} from "@earendil-works/pi-roam/v1";
+import { conversationId } from "@earendil-works/pi-roam/v1/harness";
 import {
 	type Api,
 	chord,
 	defineExtension,
-	type EntryRecord,
 	GenerationTask,
 	getSupportedThinkingLevels,
 	hook,
@@ -29,9 +36,9 @@ import {
 	SessionHarness,
 	SessionSettings,
 } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Namer } from "./own.ts";
+import { firstSaid, lastAnswer } from "./conversation.ts";
 import { autoNamePlugin } from "./plugin.ts";
-import { buildTitleTranscript, firstMessageName, parseGeneratedSessionTitle, type Turn } from "./title.ts";
+import { firstMessageName, titleFrom, titleTranscript } from "./title.ts";
 
 const TITLE_TIMEOUT_MS = 90_000;
 /** A reasoning model shares this budget between thinking and the title. */
@@ -47,9 +54,6 @@ Requirements:
 - Use 4-12 words for space-separated languages, or 8-24 characters for CJK text when practical.
 - Do not call any tools.
 - Return only the title as plain text, with no quotes, label, markdown, or explanation.`;
-
-/** Entries read per page of the conversation. */
-const PAGE = 100;
 
 export default defineFacet((host) => {
 	contribute(host, autoNamePlugin.id("worker"), (self) => {
@@ -102,59 +106,32 @@ async function autoName(
 	models: Models,
 	context: Context,
 ): Promise<void> {
-	const current = await chord(async (ctx) => (await ctx.get(Namer, { session })).name({}, ctx), context);
-	const { first, turns } = await readConversation(api, context);
-	const expected = firstMessageName(first ?? "");
+	const said = await firstSaid(api, context);
+	const standIn = firstMessageName(said);
 	// Named by hand or already by us, or the first message's name hasn't landed yet: nothing to do now.
-	if (expected === "" || current !== expected) return;
+	if (standIn === "" || !(await whileNamed(session, standIn, undefined, context))) return;
 	// The conversation's agent's model, as the harness asks `Models` for it: under its model provider's id (an
 	// answer's `provider` is pi-ai's provider, such as `anthropic`, which `Models` doesn't know).
 	const ref = (await (await harness?.durable.conversation(api.conversationId, context))?.agent(context))?.model;
 	if (ref === undefined) throw new Error("the conversation has no model");
 	const model = models.getModel(ref.provider, ref.modelId);
 	if (model === undefined) throw new Error(`no model ${ref.provider}/${ref.modelId} in the session's models`);
-	const transcript = buildTitleTranscript(turns);
-	if (transcript.trim() === "") return;
-	const title = await generateTitle(models, model, transcript);
-	await chord(async (ctx) => (await ctx.get(Namer, { session })).rename({ from: expected, to: title }, ctx), context);
+	const title = await generateTitle(models, model, titleTranscript(said, await lastAnswer(api, context)));
+	await whileNamed(session, standIn, title, context);
 }
 
-/** The conversation's turns oldest first, and its first input's said text. */
-async function readConversation(
-	api: RunEndApi,
-	context: Context,
-): Promise<{ first: string | undefined; turns: Turn[] }> {
-	let first: string | undefined;
-	const turns: Turn[] = [];
-	let cursor: Parameters<RunEndApi["entries"]>[2];
-	do {
-		const page = await api.entries({ order: "ascending" }, PAGE, cursor, context);
-		for (const entry of page.items) {
-			if (inputAuthor(entry) !== undefined) {
-				const said = saidOf(entry);
-				first ??= said;
-				turns.push({ role: "user", text: said });
-				continue;
-			}
-			for (const message of entry.model ?? []) {
-				if (message.role !== "assistant") continue;
-				const text = message.content
-					.filter((block) => block.type === "text")
-					.map((block) => block.text)
-					.join("\n");
-				turns.push({ role: "assistant", text });
-			}
-		}
-		cursor = page.next;
-	} while (cursor !== undefined);
-	return { first, turns };
-}
-
-/** Input entry `entry`'s said text: its user message's said block (as the sessions plugin reads it). */
-function saidOf(entry: EntryRecord): string {
-	const content = entry.model?.[0]?.content;
-	if (content === undefined || typeof content === "string") return "";
-	return saidParts<{ readonly type: string; readonly text?: string }>(content, entry)[0]?.text ?? "";
+/**
+ * Whether `session` is still named `name` and its agents may rename it, as Pi Roam's `rename` tool does; renamed to
+ * `to` then, if given.
+ */
+function whileNamed(session: SessionId, name: string, to: string | undefined, context: Context): Promise<boolean> {
+	return chord(async (ctx) => {
+		const place = await ctx.get(Workspace, { workspace: session });
+		const rename = withTicks(place, "rename");
+		if (rename === undefined || place.info.value.name !== name) return false;
+		if (to !== undefined) await rename.setName({ name: to }, ctx);
+		return true;
+	}, context);
 }
 
 /** Asks `model` for a title of `transcript`, or throws: there is no fallback name. */
@@ -190,7 +167,7 @@ async function generateTitle(models: Models, model: Model<Api>, transcript: stri
 		.join("\n")
 		.trim();
 	if (text === "") throw new Error("The model did not return a session title");
-	return parseGeneratedSessionTitle(text);
+	return titleFrom(text);
 }
 
 /**

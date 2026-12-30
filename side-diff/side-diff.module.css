@@ -2,10 +2,12 @@
  * An edit's Changes side by side, with the look of pi.tools' code block (`code-block.module.css`): a label's row with
  * Copy, then one grid of four columns (old number, old code, new number, new code); each side's code wraps in its half.
  * Removed lines on the negative fill, added on the positive, a side with no partner line left blank on a quiet fill.
+ * Too narrow for two halves (a phone, a side pane), it is one column, as Pi Roam's own diff.
  * Elanor's tokens only.
  */
 
 .section {
+	container-type: inline-size;
 	display: flex;
 	flex-direction: column;
 	min-inline-size: 0;
@@ -86,6 +88,36 @@
 	grid-column: 1 / -1;
 	padding-inline: var(--semantic-dimension-space-padding-x-small);
 	color: var(--semantic-color-text-secondary);
+}
+
+@container (inline-size < 36rem) {
+	.grid {
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+
+	.number,
+	.code,
+	.gap {
+		order: var(--place);
+	}
+
+	/* A line both sides have shows once, as it is now. */
+	[data-diff="empty"],
+	[data-diff="same"][data-side="old"] {
+		display: none;
+	}
+
+	.code + .number {
+		border-inline-start: 0;
+	}
+
+	.number[data-diff="remove"]::before {
+		content: "-";
+	}
+
+	.number[data-diff="add"]::before {
+		content: "+";
+	}
 }
 
 .lineLink {

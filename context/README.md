@@ -6,7 +6,7 @@ see on what: how full the model's window is, and how much each part of the syste
 - The bars are relative to the biggest row, so a small tool stays visible beside a huge prompt. Several tools of one
   plugin share a row.
 - The meter turns to a warning from 80% and red from 95%.
-- Before the first answer the numbers are an estimate, marked `≈`.
+- Before the first answer, and after a compaction until the next one, the numbers are an estimate, marked `≈`.
 
 It is a good way to find a plugin or an instruction file that costs more than it gives.
 

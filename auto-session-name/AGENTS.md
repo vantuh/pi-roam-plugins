@@ -8,8 +8,9 @@ What it does for people is in `README.md`.
   answer's `provider` is pi-ai's, which `Models` doesn't know. Its cheapest thinking level (Gemini's unsupported
   `minimal` skipped), 512 output tokens shared with reasoning, no prompt cache, a fresh session id, a 90-second abort,
   its own system prompt and one user message.
-- **The transcript** (`title.ts`). 800 characters of each person's text, 300 of an intermediate reply and 600 of the
-  newest, 6000 in all with 40% kept for the opening turns; tool calls and results dropped, the middle elided.
-- **The rename** happens on the server (`server.ts`, `Namer`, for the session's own worker only) and checks the name
-  again, so a rename by hand meanwhile wins.
+- **What it reads** (`conversation.ts`). After every run the first page of the chat, for the stand-in name, and nothing
+  more once that isn't the session's name. For a title also the last answer; the turns between don't make a better one
+  (compared on made-up chats with the extract of the whole that was here before).
+- **The rename** is the worker's, as its agents: Pi Roam's own `rename` tool does the same. It compares the name again
+  right before, so a rename by hand while the title was written wins.
 - No "Generate name" menu item: Pi Roam gives a worker the session's models only inside a run's hooks and tools.

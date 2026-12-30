@@ -16,14 +16,23 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { FileLinks, useFileLink } from "@earendil-works/pi-roam/v1/web/files";
 import type { CardCall, ToolCall } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import styles from "./side-diff.module.css";
 
 /** The rows a closed block shows. */
 const SHOWN = 12;
 
-/** One side of a row: its line number (none in a replacement), its code, its index in its side's text. */
-type Cell = { readonly at?: number; readonly code: string; readonly index: number };
+/**
+ * One side of a row: its line number and that line's number in the file as the edit left it (none in a replacement),
+ * its code, its index in its side's text, and its place where the two sides stand below each other.
+ */
+type Cell = {
+	readonly at?: number;
+	readonly now?: number;
+	readonly code: string;
+	readonly index: number;
+	readonly place: number;
+};
 
 /** A row: a gap between hunks, or a line on either side (context on both, a change on one or both). */
 /** `id`: its place among the diff's rows, which never move. */
@@ -83,7 +92,11 @@ function SideBySide(props: {
 				{rows.flatMap((row) =>
 					row.kind === "gap"
 						? [
-								<div key={`${row.id}g`} className={styles.gap}>
+								<div
+									key={`${row.id}g`}
+									className={styles.gap}
+									style={{ "--place": 2 * row.id } as CSSProperties}
+								>
 									⋯
 								</div>,
 							]
@@ -120,24 +133,35 @@ function Side(props: {
 	const { cell, side, row, colors, file } = props;
 	const state = cell === undefined ? "empty" : row === "same" ? "same" : side === "old" ? "remove" : "add";
 	const tokens = cell === undefined ? undefined : colors.lines[cell.index - colors.from];
+	const place = { "--place": cell?.place } as CSSProperties;
 	return (
 		<>
-			<span className={styles.number} data-diff={state}>
-				{cell?.at === undefined ? null : file === undefined ? cell.at : <LineLink at={cell.at} file={file} />}
+			<span className={styles.number} data-diff={state} data-side={side} style={place}>
+				{cell?.at === undefined ? null : file === undefined ? (
+					cell.at
+				) : (
+					<LineLink at={cell.at} file={file} now={cell.now ?? cell.at} />
+				)}
 			</span>
-			<code className={styles.code} data-diff={state}>
+			<code className={styles.code} data-diff={state} data-side={side} style={place}>
 				{cell === undefined ? null : tokens === undefined ? cell.code : <HighlightedCode lines={[tokens]} />}
 			</code>
 		</>
 	);
 }
 
-/** Line `at` of `file`, a link opening it there once the file links. */
-function LineLink({ at, file }: { readonly at: number; readonly file: string }): ReactNode {
+/** Line `at` of its side, a link opening `file` where that line is `now`, once the file links. */
+function LineLink(props: { readonly at: number; readonly now: number; readonly file: string }): ReactNode {
+	const { at, now, file } = props;
 	const open = useFileLink(file);
 	if (open === undefined) return at;
 	return (
-		<button className={styles.lineLink} type="button" onClick={(event) => open(at, event.currentTarget)}>
+		<button
+			className={styles.lineLink}
+			data-vantuh-line={at}
+			type="button"
+			onClick={(event) => open(now, event.currentTarget)}
+		>
 			{at}
 		</button>
 	);
@@ -181,10 +205,10 @@ function numbered(lines: readonly string[]): Diff {
 		const [, sign, , number, code] = parts as unknown as [string, string, string, string, string];
 		const at = Number(number);
 		if (sign === "-") {
-			diff.remove(code, at);
+			diff.remove(code, at, at + moved);
 			moved--;
 		} else if (sign === "+") {
-			diff.add(code, at);
+			diff.add(code, at, at);
 			moved++;
 		} else diff.same(code, at, at + moved);
 	}
@@ -210,14 +234,14 @@ class Builder {
 	#removed: Cell[] = [];
 	#added: Cell[] = [];
 
-	remove(code: string, at?: number): void {
+	remove(code: string, at?: number, now?: number): void {
 		// A removal after additions starts a change of its own.
 		if (this.#added.length > 0) this.#flush();
-		this.#removed.push(this.#cell(this.#old, code, at));
+		this.#removed.push(this.#cell(this.#old, code, at, now));
 	}
 
-	add(code: string, at?: number): void {
-		this.#added.push(this.#cell(this.#new, code, at));
+	add(code: string, at?: number, now?: number): void {
+		this.#added.push(this.#cell(this.#new, code, at, now));
 	}
 
 	same(code: string, oldAt: number, newAt: number): void {
@@ -225,8 +249,8 @@ class Builder {
 		this.#rows.push({
 			id: this.#rows.length,
 			kind: "same",
-			old: this.#cell(this.#old, code, oldAt),
-			new: this.#cell(this.#new, code, newAt),
+			old: this.#cell(this.#old, code, oldAt, newAt),
+			new: this.#cell(this.#new, code, newAt, newAt),
 		});
 	}
 
@@ -242,9 +266,9 @@ class Builder {
 		return { rows: this.#rows, old: this.#old.join("\n"), new: this.#new.join("\n") };
 	}
 
-	#cell(side: string[], code: string, at: number | undefined): Cell {
-		const index = side.push(code) - 1;
-		return at === undefined ? { code, index } : { code, index, at };
+	#cell(side: string[], code: string, at: number | undefined, now: number | undefined): Cell {
+		const cell = { code, index: side.push(code) - 1, place: 2 * this.#rows.length };
+		return at === undefined || now === undefined ? cell : { ...cell, at, now };
 	}
 
 	#flush(): void {
@@ -255,8 +279,9 @@ class Builder {
 			this.#rows.push({
 				id: this.#rows.length,
 				kind: "change",
-				...(old === undefined ? {} : { old }),
-				...(added === undefined ? {} : { new: added }),
+				// Below each other, every removed line comes before every added one.
+				...(old === undefined ? {} : { old: { ...old, place: old.place + index } }),
+				...(added === undefined ? {} : { new: { ...added, place: added.place + count + index } }),
 			});
 		}
 		this.#removed = [];

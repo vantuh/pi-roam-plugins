@@ -20,7 +20,7 @@ export default defineFacet((host) => {
 					const found = await open.durable.conversation(conversationId(conversation), ctx);
 					if (found === undefined) throw invalid("args", `context: no conversation ${conversation} here`);
 					const [view, agent] = [await found.context(ctx), await found.agent(ctx)];
-					return breakdownOf(view.messages, agent);
+					return breakdownOf(view, agent);
 				},
 			};
 		},
