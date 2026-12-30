@@ -2,10 +2,11 @@
 
 What it does for people is in `README.md`.
 
-- A page hold follows the Selection of sessions whose agent works (`WorkingSessions`, `attention("working")`, anywhere
-  in Pi). A session that leaves it and stays out for three seconds finished: a parent's report arrives a moment after
-  its subagents end.
-- It failed if it is then in the Selection of failed sessions (`FailedSessions`), the mark the rail shows. A stopped run
-  is no failure there.
-- Both Selections are read a first page only.
+- `run-ends.ts` alone decides whether a run ended, and how; the server of [push](../push/) uses it too, so that a page
+  and a phone never disagree. It reads the summary Pi's sessions plugin keeps on each row: `busy`, how many of the
+  session's agents work, and `run`, how its main conversation's last run stands (`idle`, `failed`, `stopped`). Should
+  Pi rename them, no run ends any longer: neither sound nor push.
+- It waits three seconds, as a parent's report arrives a moment after its subagents end.
+- The Selection is read a first page only, fifty rows. Those at work come first, so what ends was on it.
+- `test/run-ends.test.ts` has the rules.
 - `test/toast.test.ts` runs in a browser, only when asked (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`).

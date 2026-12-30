@@ -1,21 +1,8 @@
-// The plugin's names shared by its facets: `Push {}` for the owners' pages (this device's subscription, and "I saw that
-// session finish"), `RunEnds { session }` for a session's own worker (its main conversation's run ended), the
-// Selection of working sessions the page follows, and the service worker's address.
+// The plugin's names shared by its facets: `Push {}` for the owners' pages (this device's subscription, and whether
+// somebody is at Pi), the Selection of sessions the server follows, and the service worker's address.
 
-import {
-	attention,
-	bool,
-	method,
-	nul,
-	obj,
-	oneOf,
-	Server,
-	SessionId,
-	type Static,
-	str,
-	union,
-} from "@earendil-works/pi-roam/v1";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { bool, method, nul, obj, Server, str, union } from "@earendil-works/pi-roam/v1";
+import { sessionsFor } from "../finished/run-ends.ts";
 import { pushPlugin } from "./plugin.ts";
 
 /** The service worker's script; its scope is its folder, so it never takes the page from Pi Roam's own worker. */
@@ -35,6 +22,9 @@ export const OPEN_KEY = pushPlugin.route("open");
 
 /** A push service's address, as the browser gives it. */
 const Endpoint = str({ min: 1, max: 2048 });
+
+/** What `Push.asked` carries: nothing but that it was asked. */
+export const Asked = obj({});
 
 export const Push = pushPlugin.remote("push", {
 	// The page and the server reload together.
@@ -58,32 +48,14 @@ export const Push = pushPlugin.remote("push", {
 		),
 		/** Forgets the device with `endpoint`. */
 		unsubscribe: method(obj({ endpoint: Endpoint })),
-		/** A page on screen and in focus showed `session` when it stopped working: nobody needs a push for it. */
-		seen: method(obj({ session: SessionId })),
+		/** The answer to `asked`: somebody is at this page now. */
+		here: method(),
+	},
+	events: {
+		/** A run ended: a page somebody is at says so at once (`here`), and nothing is sent. */
+		asked: Asked,
 	},
 });
 
-/** How a run of the main conversation ended, as far as a push tells it. */
-export const Outcome = oneOf("finished", "failed");
-export type Outcome = Static<typeof Outcome>;
-
-export const RunEnds = pushPlugin.remote("run-ends", {
-	// The worker and the server restart together.
-	version: 1,
-	params: { session: SessionId },
-	hostAddress: () => Server(),
-	admission: obj({}),
-	state: {},
-	methods: {
-		/** The main conversation's run ended a moment ago: push unless someone saw it or the session works again. */
-		ended: method(obj({ outcome: Outcome })),
-	},
-});
-
-/** The sessions anywhere in Pi whose agent works now: one leaving the list stopped working. */
-export const WorkingSessions = pushPlugin.selection("working", {
-	kinds: [SessionWorkspace],
-	depth: "below",
-	where: attention("working"),
-	sort: [{ by: "touchedAt", dir: "desc" }],
-});
+/** The sessions anywhere in Pi, as the server follows them. */
+export const Sessions = sessionsFor(pushPlugin);

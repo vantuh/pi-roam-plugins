@@ -3,7 +3,7 @@
 	"name": "vantuh.push",
 	"version": "0.1.0",
 	"title": "Push notifications",
-	"description": "Sends a Web Push notification to your phone, tablet or computer when a session's agent finishes, unless you watched it finish.",
+	"description": "Sends a Web Push notification to your phone, tablet or computer when a session's agent finishes, unless you are at a page of Pi then.",
 	"icon": "inbox",
-	"requires": ["pi.sessions", "pi.harness", "pi.preferences"]
+	"requires": ["pi.sessions", "pi.preferences"]
 }

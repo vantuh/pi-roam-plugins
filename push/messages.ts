@@ -6,7 +6,7 @@ export const messages = pushPlugin.messages({
 	en: {
 		section: "Notifications",
 		thisDevice: "Notify this device",
-		on: "A notification comes when a session's agent finishes, unless you watched it finish on a screen.",
+		on: "A notification comes when a session's agent finishes, unless you are at Pi then, on any device.",
 		off: "Get a notification on this device when a session's agent finishes.",
 		contact: "Contact",
 		contactLine: "For the push services to reach this Pi's owner: an email, or an https address on a public name.",

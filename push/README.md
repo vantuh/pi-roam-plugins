@@ -1,7 +1,7 @@
 # Push notifications
 
 Start an agent, leave the desk, and your phone tells you when it is done, even with Pi closed. Your computer can tell
-you too. If you watched it finish, they stay quiet.
+you too. While you are at a page of Pi, on any device, they stay quiet.
 
 ## What it needs
 
@@ -22,15 +22,22 @@ Turning it off forgets this device only.
 The notification has the session's name and "Finished" or "Stopped with an error", nothing of the conversation. A press
 opens the session. A session's next one replaces the one before and alerts again.
 
-It is sent when a session's own run ends, not when you stop it and not while subagents still work. If you were looking
-at the session as it ended, nothing is sent.
+It is sent when a session's run ends: not when you stop it, and not while its subagents still work.
+
+**At Pi** means that on some device a page of Pi, whichever, is open in the window in front, and was touched in the last
+two minutes: a key, the mouse, a finger. There [Finished runs](../finished/) tells you, so nothing is sent. With Pi
+behind another window, in another tab, closed, or on a locked phone, you get the notification. When Pi can't tell, it
+sends.
 
 ## Limits
 
 - Pi's own Mac app gets no notifications: its web view has no Web Push.
 - On a computer the browser has to be running, though Pi's window may be closed.
 - With Pi open in several windows of one browser, a press takes all of them to the session.
-- Every device gets every session's notifications.
-- A device that is offline for more than an hour may never get it. A failed one isn't sent again, and a restart of Pi
-  can lose one.
+- If you leave the desk with Pi in front, a run that ends in the first two minutes counts as seen. If you only read for
+  longer than that, or work inside a widget, you get a notification though you are there.
+- Every device gets every session's notifications, and any owner who is at Pi keeps all of them quiet.
+- With Finished runs turned off nothing tells you of a run that ends while you are at Pi.
+- A device that is offline for more than an hour may never get it. A failed one isn't sent again, only written to Pi's
+  log, and a restart of Pi can lose one.
 - Someone who isn't an owner sees an empty Notifications page in their settings.

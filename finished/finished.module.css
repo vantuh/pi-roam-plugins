@@ -33,6 +33,12 @@
 	}
 }
 
+@media (prefers-reduced-motion: reduce) {
+	.toast {
+		animation: none;
+	}
+}
+
 .icon {
 	flex: none;
 	inline-size: 1rem;

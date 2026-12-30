@@ -1,8 +1,6 @@
-// Finished runs on the page: a page hold following the sessions whose agent works (`WorkingSessions`, page-wide). A
-// session that leaves the list and stays out of it for three seconds finished (a parent's report arrives a moment after
-// its subagents end, and a session working again within that time did not finish): two falling notes, and a toast at the
-// top right when it isn't the session on screen, saying whether the run finished or failed (`FailedSessions`), a press
-// anywhere on it opening the session.
+// Finished runs on the page: a page hold that follows the sessions and, as a run ends (`RunEnds`), plays two falling
+// notes and shows a toast at the top right when it isn't the session on screen, saying whether the run finished or
+// failed, a press anywhere on it opening the session.
 
 import { defineFacet, PI_WORKSPACE, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
@@ -19,15 +17,13 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import styles from "./finished.module.css";
 import { messages } from "./messages.ts";
-import { FailedSessions, WorkingSessions } from "./working.ts";
+import { type Outcome, RunEnds } from "./run-ends.ts";
+import { Sessions } from "./sessions.ts";
 
 export default defineFacet((_host, self) => {
 	pageHold(self, FinishedHold);
 	self.contribute(Translations, messages.translations);
 });
-
-/** How long a session must stay idle to count as finished. */
-const SETTLE_MS = 3000;
 
 /** How long a toast stays. */
 const TOAST_MS = 8000;
@@ -35,60 +31,33 @@ const TOAST_MS = 8000;
 /** The page's own list: one hold serves it across navigations. */
 const PAGE_SCREEN = { screen: "pi.page" } as const;
 
-type Toast = { readonly session: WorkspaceId; readonly name: string; readonly failed: boolean };
+type Toast = { readonly session: WorkspaceId; readonly name: string; readonly outcome: Outcome };
 
 function FinishedHold() {
-	const list = useSelection(WorkingSessions, { workspace: PI_WORKSPACE, ...PAGE_SCREEN });
+	const list = useSelection(Sessions, { workspace: PI_WORKSPACE, ...PAGE_SCREEN });
 	const rows = list.kind === "ready" ? list.rows : undefined;
-	const failures = useSelection(FailedSessions, { workspace: PI_WORKSPACE, ...PAGE_SCREEN });
 	const route = useRoute();
 	const shown = route.kind === "target" || route.kind === "at" ? route.target : undefined;
 	const onScreen = shown?.kind === "workspace" ? shown.workspace : undefined;
 	const [toasts, setToasts] = useState<readonly Toast[]>([]);
-	/** The working sessions last seen, with their names; none before the list's first answer. */
-	const working = useRef<Map<WorkspaceId, string> | undefined>(undefined);
-	/** The sessions that left the list, waiting to settle. */
-	const pending = useRef(new Map<WorkspaceId, ReturnType<typeof setTimeout>>());
+	const runs = useRef<RunEnds>(undefined);
 
-	const finish = useEffectEvent((session: WorkspaceId, name: string) => {
-		pending.current.delete(session);
+	const ended = useEffectEvent((session: WorkspaceId, name: string, outcome: Outcome) => {
 		chime();
 		if (session === onScreen && document.visibilityState === "visible") return;
-		const failed = failures.kind === "ready" && failures.rows.some((each) => each.row === session);
-		setToasts((before) => [...before.filter((each) => each.session !== session), { session, name, failed }]);
-		setTimeout(() => setToasts((before) => before.filter((each) => each.session !== session)), TOAST_MS);
+		const toast = { session, name, outcome };
+		setToasts((before) => [...before.filter((each) => each.session !== session), toast]);
+		// This one alone: the session's next toast stays as long.
+		setTimeout(() => setToasts((before) => before.filter((each) => each !== toast)), TOAST_MS);
 	});
 
 	useEffect(() => {
 		if (rows === undefined) return;
-		const now = new Map(rows.map((row) => [row.row as WorkspaceId, row.name]));
-		const before = working.current;
-		working.current = now;
-		for (const session of now.keys()) {
-			// Working again: it did not finish.
-			const timer = pending.current.get(session);
-			if (timer !== undefined) {
-				clearTimeout(timer);
-				pending.current.delete(session);
-			}
-		}
-		// The first answer only says what works now: nothing finished yet.
-		if (before === undefined) return;
-		for (const [session, name] of before) {
-			if (now.has(session) || pending.current.has(session)) continue;
-			pending.current.set(
-				session,
-				setTimeout(() => finish(session, name), SETTLE_MS),
-			);
-		}
+		runs.current ??= new RunEnds((session, name, outcome) => ended(session, name, outcome));
+		runs.current.follow(rows);
 	}, [rows]);
 
-	useEffect(() => {
-		const timers = pending.current;
-		return () => {
-			for (const timer of timers.values()) clearTimeout(timer);
-		};
-	}, []);
+	useEffect(() => () => runs.current?.close(), []);
 
 	if (toasts.length === 0) return null;
 	return createPortal(
@@ -114,10 +83,10 @@ function Toasts({
 			{toasts.map((toast) => (
 				<div
 					className={styles.toast}
-					data-vantuh-finished-failed={toast.failed ? "" : undefined}
+					data-vantuh-finished-failed={toast.outcome === "failed" ? "" : undefined}
 					key={toast.session}
 				>
-					{toast.failed ? (
+					{toast.outcome === "failed" ? (
 						<ErrorIcon aria-hidden className={`${styles.icon} ${styles.failed}`} />
 					) : (
 						<TaskAltIcon aria-hidden className={styles.icon} />
@@ -132,7 +101,7 @@ function Toasts({
 						type="button"
 					>
 						<span className={styles.name}>{toast.name}</span>
-						<span className={styles.line}>{t(toast.failed ? "failed" : "finished")}</span>
+						<span className={styles.line}>{t(toast.outcome)}</span>
 					</button>
 					<button
 						aria-label={t("dismiss")}

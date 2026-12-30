@@ -1,11 +1,10 @@
-// Push on the page, for the Pi's owners. A page hold says "I saw it" when the session on screen, in a visible and
-// focused page, stops working (`Push.seen`), so a session watched to its end sends no push; it shows the session a
-// pressed notification names (the service worker asks over `OPEN_CHANNEL`). Notifications in the person's settings turns
-// pushes on for this device: the permission (asked first, in the press: Safari drops the gesture after an await), the
-// plugin's own service worker under its folder, the Pi's VAPID key and the browser's subscription, kept on the server;
-// off forgets it on both sides.
+// Push on the page, for the Pi's owners. A page hold answers the server, which asks as a run ends, that somebody is at
+// this page (`Push.here`), so nothing is sent; it shows the session a pressed notification names (the service worker
+// asks over `OPEN_CHANNEL`). Notifications in the person's settings turns pushes on for this device: the permission
+// (asked first, in the press: Safari drops the gesture after an await), the plugin's own service worker under its
+// folder, the Pi's VAPID key and the browser's subscription, kept on the server; off forgets it on both sides.
 
-import { defineFacet, PI_WORKSPACE, type SessionId, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { defineFacet, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	ErrorLine,
 	InboxIcon,
@@ -15,15 +14,14 @@ import {
 	RowNote,
 	SwitchRow,
 	useAction,
+	useEvents,
 	useHeld,
 	useLinks,
 	useMessages,
-	useSelection,
 } from "@earendil-works/pi-roam/v1/web";
-import { useRoute } from "@earendil-works/pi-roam/v1/web/kit";
 import { preferenceSection } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
-import { OPEN_CACHE, OPEN_CHANNEL, OPEN_KEY, Push, WORKER_SCOPE, WORKER_URL, WorkingSessions } from "./contract.ts";
+import { OPEN_CACHE, OPEN_CHANNEL, OPEN_KEY, Push, WORKER_SCOPE, WORKER_URL } from "./contract.ts";
 import { messages } from "./messages.ts";
 
 export default defineFacet((_host, self) => {
@@ -39,35 +37,34 @@ export default defineFacet((_host, self) => {
 
 const NO_READ = [] as const;
 
-/** The page's own list: one hold serves it across navigations. */
-const PAGE_SCREEN = { screen: "pi.page" } as const;
+/** How long a page in front may go untouched until whoever opened it counts as gone. */
+const AWAY_MS = 2 * 60_000;
+
+/** What a person does on a page. */
+const TOUCHES = ["pointerdown", "pointermove", "wheel", "touchmove", "keydown"] as const;
 
 function PushHold() {
 	const hold = useHeld(Push, {}, NO_READ);
 	const push = hold.kind === "ready" ? hold.held.plain : undefined;
 	const { overlap } = useAction(push);
 	const links = useLinks();
-	const list = useSelection(WorkingSessions, { workspace: PI_WORKSPACE, ...PAGE_SCREEN });
-	const rows = list.kind === "ready" ? list.rows : undefined;
-	const route = useRoute();
-	const shown = route.kind === "target" || route.kind === "at" ? route.target : undefined;
-	const onScreen = shown?.kind === "workspace" ? shown.workspace : undefined;
-	/** The working sessions last seen; none before the list's first answer. */
-	const working = useRef<ReadonlySet<WorkspaceId> | undefined>(undefined);
 
-	const saw = useEffectEvent((session: WorkspaceId) => {
-		if (push === undefined || session !== onScreen) return;
-		if (document.visibilityState !== "visible" || !document.hasFocus()) return;
-		void overlap((ctx) => push.seen({ session: session as SessionId }, ctx));
-	});
-
+	/** When somebody last touched this page; opening it is the first time. */
+	const touched = useRef(performance.timeOrigin);
 	useEffect(() => {
-		if (rows === undefined) return;
-		const now = new Set(rows.map((row) => row.row as WorkspaceId));
-		const before = working.current;
-		working.current = now;
-		for (const session of before ?? []) if (!now.has(session)) saw(session);
-	}, [rows]);
+		const touch = () => {
+			touched.current = Date.now();
+		};
+		for (const type of TOUCHES) window.addEventListener(type, touch, { capture: true, passive: true });
+		return () => {
+			for (const type of TOUCHES) window.removeEventListener(type, touch, { capture: true });
+		};
+	}, []);
+
+	useEvents(push?.asked, () => {
+		if (push === undefined || document.visibilityState !== "visible" || !document.hasFocus()) return;
+		if (Date.now() - touched.current < AWAY_MS) void overlap((ctx) => push.here(ctx));
+	});
 
 	/** The press this page followed last (its `at`): the channel and the cache may both bring it. */
 	const pressed = useRef<number | undefined>(undefined);

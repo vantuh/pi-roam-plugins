@@ -17,13 +17,11 @@ job](#more-than-one-job) · [Ideas for merging](#ideas-for-merging) · [Per plug
 
 ## What to do first
 
-By use for you against effort. The first five need no decision.
+By use for you against effort. Those before 8 need no decision.
 
 3. **One mistake in a small plugin takes the whole app off the screen.** Fourteen plugins stand in Pi's views without
    our own safety net. About 40 lines: [the safety net](#the-safety-net).
 4. **A side-by-side edit can open the wrong line.** Tried. About 5 lines: [side-diff](#side-diff).
-5. **"Finished" isn't always true.** It also says so of a run you stopped, and the phone then stays silent. About 20
-   lines: [finished](#finished).
 6. **Interrupt doesn't say that it waits, or that it failed.** About 15 lines: [send-modes](#send-modes).
 7. **Naming a session reads the whole chat again after every run,** also when the name was settled long ago. The fix
    takes about 6 lines; two more steps make the plugin 175 lines smaller: [auto-session-name](#auto-session-name).
@@ -51,7 +49,6 @@ What only the owner knows. The first option is our pick.
 | 7. `team`: do you use feature branches with merge requests? | **a)** yes: it stays; **b)** no: delete that part, over 156 lines |
 | 8. `kanban`: do you attach files to tasks? | **a)** yes: it stays; **b)** no: delete that part, about 620 lines |
 | 9. A terminal that ended is closed with its output, also after an error and when an agent opened it | **a)** those two stay open, if the page tells them apart; **b)** always closed, as now |
-| 10. When does your phone stay quiet as a run ends? | **a)** while you are at any page of Pi, as the toast tells you there; **b)** only while you look at that session, as now |
 
 For 6 to 8 our pick is only a guess at what you use.
 
@@ -101,8 +98,8 @@ For 6 to 8 our pick is only a guess at what you use.
 | [limits](#limits), 2194 | How much of your subscriptions is used | **simplify:** two looks, two sources of sign-ins |
 | [context](#context), 779 | What takes up the context window | **delete?** Pi's Session Info shows more |
 | [speed](#speed), 89 | Tokens per second of the last answer | **keep:** the smallest there can be |
-| [finished](#finished), 335 | A chime and a toast in an open page | **keep:** decide from the run's own outcome |
-| [push](#push), 1066 | A notification on your devices | **simplify a little:** and say when sending fails |
+| [finished](#finished), 335 | A chime and a toast in an open page | **keep:** a line about two windows is missing in its README |
+| [push](#push), 1066 | A notification on your devices | **simplify a little:** the question for a contact could go |
 | [pwa-sign-in](#pwa-sign-in), 82 | Sign in to Pi on an iPhone's Home Screen | **keep:** Pi's signed-out page has no such field |
 
 ## More than one job
@@ -164,8 +161,8 @@ them apart. Good as it is.
   `takers.web.ts`), and each works with the other off.
 - **web-search.** Two tools, each with its own switch already.
 - **theme.** It also redraws the Changes pane and the card that asks: still only the look.
-- **finished and push.** Two plugins, two jobs: one needs an open page, the other a device and https. But they answer
-  the same question, "has this run ended?", in two ways, and contradict each other: see [finished](#finished).
+- **finished and push.** Two plugins, two jobs: one needs an open page, the other a device and https. They share one
+  answer to "has this run ended?" (`finished/run-ends.ts`).
 
 ## Ideas for merging
 
@@ -239,12 +236,6 @@ is possible too (names come from `plugin.json`, not from the folder), but it cha
 
 **Our advice: don't merge.** List them together. Question for you: is it the number of rows on the Plugins page that
 bothers you, or the number of folders?
-
-### finished and push
-
-**Our advice: two plugins, one answer.** What they share is only when a run has ended and which session is on the
-screen: about 25 lines for one small file. A merge would tie the chime, which works at once and for anyone, to https and
-an owner.
 
 ### theme and footer
 
@@ -325,32 +316,13 @@ Pi has two diffs, one in the Changes pane and one in the edit's own card, but ha
 
 Pi has no sound, no toast and no notification, so both this and `push` are needed.
 
-1. `web.tsx:57`, `working.ts`, read: that a run ended is guessed from a session leaving one list and perhaps standing in
-   another. So a run you stop says "Finished" (its README admits it), and perhaps a crashed one, if the lists change at
-   different moments (a guess). Each row carries the run's own outcome (`summary.run`: idle, busy, failed, stopped;
-   `plugins/sessions/contract.ts:367`). Follow that. About 20 lines changed, none added.
-2. Where it contradicts `push`, read:
-
-   | | finished | push |
-   | --- | --- | --- |
-   | You pressed Stop | chimes, says "Finished" | silent |
-   | It waits | 3 s | 5 s |
-   | You look at another session on the same computer | chime and toast | a notification as well |
-   | The last helper ends after its parent | chimes then | tells nothing |
-
-   Use one wait, and treat a stop alike. The third row is decision 10.
-3. `web.tsx:59`, read: if the same session ends twice within 8 s, the first timer takes the second toast away early. 3
-   lines.
-4. `finished.module.css:26`, read: the toast slides in also for those who asked for less motion. 3 lines.
-5. Two open windows both chime. The README should say so.
+1. Two open windows both chime. The README should say so.
 
 ### push
 
-1. `server.ts:185-189`, read: only 404 and 410 are looked at. Refused or timed out, a push vanishes without a trace: the
-   switch says on, and nothing ever comes. Report it. About 5 lines.
-2. `web.tsx:142-147`, `:158`, read: if the first question to the server fails, the Notifications page stays empty and
+1. `web.tsx:139-144`, `:155`, read: if the first question to the server fails, the Notifications page stays empty and
    doesn't say why. About 4 lines. (Known: it is empty for those who aren't owners, too.)
-3. `web.tsx:175-181`, read: turning it on takes an old subscription without comparing its key. After the file with the
+2. `web.tsx:172-178`, read: turning it on takes an old subscription without comparing its key. After the file with the
    keys was lost it says on and stays silent. Rare. About 5 lines.
 
 **Could go:** the question for a contact, about 50 lines. The standard makes it optional ([RFC

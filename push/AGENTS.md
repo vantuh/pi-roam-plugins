@@ -2,13 +2,14 @@
 
 What it does for people is in `README.md`.
 
-- **When.** A run of a session's main conversation ends with an answer, or fails on its own: a model error, no model, a
-  fault, the turn or restart limit. A Stop, a reset or nothing to answer sends nothing. The session's worker
-  (`worker.ts`) waits 5 seconds, then the server (`server.ts`) decides; a session still working then sends nothing, its
-  last run's end does.
-- **Seen.** A page that shows the session, visible and in focus, when it stops working tells the server (`Push.seen`);
-  for 15 seconds after that the session sends nothing. It is kept in the server's memory: an Apply or a restart forgets
-  it.
+- **When.** The server follows the sessions itself and asks [`finished/run-ends.ts`](../finished/run-ends.ts) whether a
+  run ended and how, as the page of `finished` does. An Apply or a restart forgets the ends it was waiting on.
+- **At Pi.** As a run ends the server asks all open pages (the event `Push.asked`). One that is visible, in focus and
+  was touched in the last two minutes answers (`Push.here`); without an answer within two seconds the push goes. Asked,
+  not kept: a page that crashed, sleeps or lost its link says nothing, so it can't silence a phone.
+- **The listeners on the window** (`TOUCHES` in `web.tsx`) only note the time. A browser says nothing of a person who
+  left: `document.hasFocus()` stays true at an empty desk, and the Idle Detection API is Chrome's alone and asks for a
+  permission.
 - **The service worker** (`sw.ts`, served at `/x/vantuh.push/sw.js`, scope `/x/vantuh.push/`) only shows pushes and
   opens them. Pi Roam's own worker (`/sw.js`, scope `/`) keeps the app; this one never controls a page, so a press asks
   the open page to move over a `BroadcastChannel`. It also leaves the press in Cache Storage (`vantuh.push.open`), which
@@ -19,6 +20,7 @@ What it does for people is in `README.md`.
   can't be read is never replaced.
 - **Sending** (`web-push.ts`). Endpoints are accepted only on the browsers' push services (FCM, Mozilla, Windows,
   Apple). Signing (VAPID, ES256) and encryption (RFC 8291, `aes128gcm`) are Node's crypto alone. A push lives an hour at
-  the push service (`TTL_SECONDS`). A device is forgotten when its service says it is gone (404, 410).
-- `test/run-end.test.ts` lets a faux model's run end and checks the push to a made-up device; its `fetch` is a
-  stand-in, so nothing leaves the machine.
+  the push service (`TTL_SECONDS`). A device is forgotten when its service says it is gone (404, 410); any
+  other failure goes to `reportError` with the service's host alone, never the endpoint.
+- `test/run-end.test.ts` lets the runs of real sessions end on a faux model and reads the push a made-up device gets;
+  its `fetch` is a stand-in, so nothing leaves the machine. The page in front, behind and closed is a browser test.
