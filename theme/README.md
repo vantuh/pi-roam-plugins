@@ -19,8 +19,9 @@ nothing else to set up. Turned off, Pi's own look is back.
 | pink | a thought |
 | red | failed, or a removed line |
 
-A session's status is a small square; the mauve one breathes while its agent works. A band of light glides under the
-composer meanwhile, but not while you write, and not if your device asks for less motion.
+A session's status is a small square. While its agent works it is four smaller ones in mauve instead, and the light goes
+round from one to the next. A band of light glides under the composer meanwhile, but not while you write. If your device
+asks for less motion, there is no band, and the four squares stand still, one of them lit.
 
 ## The rest
 

@@ -805,11 +805,9 @@ html [class*="segmented-control-module_root"] > [class*="segmented-control-modul
 
 /*
  * A session's status (the rail, its header, a project's row, the dashboard) as one square in the state's colour, as
- * everything here is square: green for an answer not read yet, red for a failed run, and in the place of Pi's comet a
- * mauve one that breathes while its agent works.
+ * everything here is square: green for an answer not read yet, red for a failed run.
  */
-html [data-session-mark]:is([data-session-mark="unread"], [data-session-mark="failed"]) > span,
-html [data-session-mark="working"]::before {
+html [data-session-mark]:is([data-session-mark="unread"], [data-session-mark="failed"]) > span {
 	inline-size: 0.625rem;
 	block-size: 0.625rem;
 	border-radius: 0;
@@ -819,32 +817,45 @@ html [data-session-mark][data-session-mark="unread"] > span {
 	background: var(--ctp-green);
 }
 
-html [data-session-mark="working"]::before {
-	flex: none;
-	background: var(--ctp-mauve);
-	content: "";
-}
-
+/*
+ * While its agent works, four small squares in the place of Pi's comet, and before a project's count (`../projects`):
+ * the lit one goes round, the one behind it half as bright. They are drawn once and turned by a quarter, which
+ * costs no paint (by `transform`; with `rotate` Chromium paints them anew). The margin makes the box even: centred, it
+ * stands on whole pixels.
+ */
 html [data-session-mark][data-session-mark="working"] > span {
 	display: none;
 }
 
+html :is([data-session-mark="working"], [data-vantuh-working])::before {
+	--dim: color-mix(in srgb, var(--ctp-mauve) 30%, transparent);
+	flex: none;
+	inline-size: 11px;
+	block-size: 11px;
+	margin: 0 1px 1px 0;
+	background:
+		linear-gradient(var(--ctp-mauve) 0 0) 0 0,
+		linear-gradient(color-mix(in srgb, var(--ctp-mauve) 50%, transparent) 0 0) 0 100%,
+		linear-gradient(var(--dim) 0 0) 100% 0,
+		linear-gradient(var(--dim) 0 0) 100% 100%;
+	background-repeat: no-repeat;
+	background-size: 5px 5px;
+	content: "";
+}
+
+/* Closer to its number than Pi's square, so that both fit into the column of the rows' signs. */
+html [data-vantuh-working] {
+	gap: 1px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-	html [data-session-mark="working"]::before {
-		animation: working-breath 1.2s ease-in-out infinite;
+	html :is([data-session-mark="working"], [data-vantuh-working])::before {
+		animation: working-round 1s steps(4) infinite;
 	}
 }
 
-@keyframes working-breath {
-	50% {
-		opacity: 0.35;
-	}
-}
-
-/* Still, it is a frame: so it isn't taken for a square that says something is there to read. */
-@media (prefers-reduced-motion: reduce) {
-	html [data-session-mark="working"]::before {
-		background: none;
-		box-shadow: inset 0 0 0 2px var(--ctp-mauve);
+@keyframes working-round {
+	to {
+		transform: rotate(1turn);
 	}
 }

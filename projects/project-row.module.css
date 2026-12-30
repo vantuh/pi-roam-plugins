@@ -39,7 +39,7 @@
 	line-height: 1;
 }
 
-/* A square is somebody at work now. */
+/* A square is somebody at work now; `../theme` draws its own sign in its place (`data-vantuh-working`). */
 .working {
 	display: inline-flex;
 	justify-content: center;
@@ -53,7 +53,7 @@
 	content: "";
 	inline-size: 0.5rem;
 	block-size: 0.5rem;
-	background: var(--ctp-mauve, var(--semantic-color-background-fill-primary));
+	background: var(--semantic-color-background-fill-primary);
 }
 
 /* Unfolded, the project's own rows say it. The fold is the row's lead (`data-coding-fold`, the coding app's). */

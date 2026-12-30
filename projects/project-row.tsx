@@ -65,7 +65,7 @@ export function ProjectCounts({
 	return (
 		<span className={`${rowEnd.signs} ${styles.counts}`} data-vantuh-project-counts="">
 			{here.working > 0 ? (
-				<span className={styles.working} title={t("working", here.working)}>
+				<span className={styles.working} data-vantuh-working="" title={t("working", here.working)}>
 					{here.working}
 				</span>
 			) : null}

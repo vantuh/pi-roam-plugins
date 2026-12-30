@@ -51,7 +51,7 @@ the seventh. Deleting or archiving an older project can change the others'.
 
 At the row's end stands what goes on anywhere below it:
 
-- a square and how many agents work;
+- a square and how many agents work: with [theme](../theme/) four small ones, as at a session at work;
 - an amber number: how many questions wait for you;
 - a square, while it is folded, for an answer you haven't read: green with [theme](../theme/), else in Pi's own blue.
 
