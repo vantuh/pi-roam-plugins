@@ -78,6 +78,27 @@
 }
 
 /*
+ * A narrow composer (40rem, where Elanor and Pi switch theirs) keeps one line, whatever the names are. Pi's row wraps by
+ * what its items ask for, so the names ask for little (the branch for "main") and grow into the room there is, up to
+ * their own length: the pickers first, so the branch's name is the first cut. An error message still wraps below, in a
+ * line of its own. No container name: scoping would rename it.
+ */
+@container (inline-size <= 40rem) {
+	[data-composer-footer] > div:has([data-providers-picker]) {
+		flex: 1000 1 6rem;
+		max-inline-size: max-content;
+	}
+
+	/* Flex: its button is cut with it. */
+	[data-composer-footer] [data-vantuh-branch] {
+		display: flex;
+		flex: 1 1 4rem;
+		min-inline-size: 0;
+		max-inline-size: max-content;
+	}
+}
+
+/*
  * A wide composer: the middle stands at the row's very centre, whatever the start and the end hold (the automatic
  * margins only centre it between them, so a long model name pushed it aside). The cache figure takes a fixed width
  * (seven digits' room, "CH 100%") centred on the row; tok/s ends a gap before it, the context starts a gap after it.

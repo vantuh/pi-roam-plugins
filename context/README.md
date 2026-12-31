@@ -2,7 +2,8 @@
 
 The context is a budget, and some of it is spent before you say a word. Press the context figure under the composer to
 see on what: below Pi's own count of how full the window is, this plugin adds how much each part of the system prompt,
-each tool and the conversation itself take.
+each tool and the conversation itself take. A narrow composer, as on a phone, shows the figure's meter alone; press that,
+the numbers are in the popover.
 
 - **System prompt:** each section.
 - **Tools:** several tools of one plugin share a row; press it to see them. Names are short, `submit` instead of

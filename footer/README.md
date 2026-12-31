@@ -14,6 +14,12 @@ It only arranges. The pieces come from Pi and from [branch](../branch/), [speed]
 one leaves the others in place. The usage limits stand here only if you pick **Composer meter** in their settings; by
 default they are rings in the sidebar.
 
+In a narrow composer, as on a phone, the row is one line. A name too long for it ends in an ellipsis, the branch's first,
+then the model's.
+
 ## Limits
 
 - In a narrow composer, as on a phone, the context can stand right after the start while there is no tok/s to show.
+- A narrow pane on a computer that shows tok/s and the usage limits too can be too small for one line: what doesn't fit
+  goes below. A phone keeps those two in its More menu, unless Git branch or Context breakdown is off: then the limits, if
+  you show them here, stand in the row and can take a second line.

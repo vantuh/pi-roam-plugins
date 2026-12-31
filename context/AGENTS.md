@@ -32,6 +32,5 @@ and there are bars.
 | `ConversationDetail` in `debug/own.ts` | `session-info.ts` | an error in the console, Pi's popover without rows |
 | `data-composer-footer`, `data-figure="context"`, its `aria-expanded` and `aria-controls` | `web.tsx` | Pi's popover without rows |
 | `data-figure-detail`, the `section`s in it, `data-figure-headline`; `data-align`, `--anchor-width` (Base UI) | `context.module.css` | rows in a narrow popover, in Pi's letters, or not over the middle of the figure |
-| `data-composer-figures`, `data-figure-value` | `context.module.css` | a phone shows the meter without its number, as Pi has it |
 
 `test/meter.test.ts` looks at the first three in a browser, and compares the sizes with the Session Info pane.

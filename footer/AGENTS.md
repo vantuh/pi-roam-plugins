@@ -11,7 +11,14 @@ What it does for people is in `README.md`.
 - In a composer wider than 64rem the middle stands at the row's very centre, whatever the start and the end hold: the
   cache figure takes a fixed width centred on the row, tok/s ends a gap before it and the context starts a gap after it
   (out of the flow, so nothing else moves). Narrower, the middle could reach the start, so the automatic margins stay.
-- Up to 40rem Pi hides the cache figure; with no tok/s either, nothing carries the middle's margin.
+- Up to 40rem the row still wraps, as Pi's does, so an error message (`data-error-line`, all the row wide) gets a line of
+  its own. One line comes from what the names ask for: a line breaks by an item's `flex-basis`, so theirs is small and
+  they grow, the pickers a thousand times faster, up to their own length. With `nowrap` the message would stand beside
+  the icon. `test/narrow.test.ts` looks at it in a browser.
+- That container query has no name: a CSS module's scoping renames `composer`, as Pi's own stylesheets say. The one for
+  more than 64rem has the name, so today it never applies and the automatic margins hold there too.
+- Up to 40rem Pi hides the cache figure and the context's number; with no tok/s either, nothing carries the middle's
+  margin.
 - With a phone's More button in the row (`data-composer-more`), the row is centred instead of on its baseline: the icon
   has none, and its dots hung above the words.
 - With no limits in the row (a phone keeps them in More), the computer icon (`data-sessions-location`) ends it and gets
