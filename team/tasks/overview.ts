@@ -6,6 +6,7 @@ import { baseRefOf, branchRef, commitsAhead } from "../landing/git.ts";
 import { hasOpenQuestion } from "../sessions/sessions.ts";
 import type { TaskRow } from "../store/tables.ts";
 import { type AgentCall, requireMain, tasksOf } from "./caller.ts";
+import { talksWithPerson } from "./watch-stops.ts";
 
 /** How many of the finished tasks Main is told of. */
 const FINISHED_TOLD = 4;
@@ -63,11 +64,12 @@ export async function projectOverview(call: AgentCall): Promise<string> {
 
 /** What an unfinished task does now, in words. Of several things that are true at once, the first one below counts. */
 async function whatItDoes(call: AgentCall, row: TaskRow, tasks: readonly TaskRow[]): Promise<string> {
-	const { state, session, stopped, waitsFor, detail } = row;
+	const { task, state, session, stopped, waitsFor, detail } = row;
 	if (state === "asking") return "passed its checks; a person is asked whether to merge";
 	if (state === "working" && session !== "" && (await hasOpenQuestion(session, call.host, call.root)))
 		return "asks a person something";
 	if (waitsFor !== "") return `waits for "${tasks.find((each) => each.task === waitsFor)?.title ?? "another task"}"`;
 	if (stopped !== "") return `stopped: ${stopped}. Yours to settle now`;
+	if (state === "working" && talksWithPerson(task)) return "talks with a person in its chat: leave it to them";
 	return [state, detail].filter(Boolean).join(", ");
 }

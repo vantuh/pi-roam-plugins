@@ -11,6 +11,7 @@ import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
 	type FolderPath,
+	type JsonValue,
 	type PiRoamPrincipal,
 	Request,
 	RequestInbox,
@@ -51,6 +52,8 @@ export function commit(cwd: string, file: string, text: string, message = `chang
 }
 
 type Scripts = { readonly main?: string[]; readonly coordinator?: string[]; readonly reviewer?: string[] };
+
+type Asked = { readonly type: string; readonly input: Record<string, unknown> };
 
 export class World {
 	readonly base = realpathSync(mkdtempSync(join(tmpdir(), "team-")));
@@ -190,13 +193,18 @@ export class World {
 	}
 
 	/** Answers the question that waits for the person, as soon as there is one; what it asked. */
-	async answer(yes: boolean, note = ""): Promise<{ type: string; input: Record<string, unknown> }> {
+	answer(yes: boolean, note = ""): Promise<Asked> {
+		return this.reply({ yes, note });
+	}
+
+	/** The same for a question of an agent's own, whose answer has another shape. */
+	async reply(answer: JsonValue): Promise<Asked> {
 		for (let tries = 0; tries < 300; tries++) {
 			const found = await this.server.host.root(
 				async (ctx) => {
 					const [row] = (await (await ctx.get(RequestInbox, {})).actionablePage({ limit: 5 }, ctx)).rows;
 					if (row === undefined) return undefined;
-					await (await ctx.get(Request, { request: row.request })).answer!({ answer: { yes, note } }, ctx);
+					await (await ctx.get(Request, { request: row.request })).answer!({ answer }, ctx);
 					return { type: row.type, input: row.input as Record<string, unknown> };
 				},
 				context,

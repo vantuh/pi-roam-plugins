@@ -20,8 +20,14 @@ What it does for people is in `README.md`; how the code hangs together, with eve
   `docs/how-it-works.md`. Older words live on where they are stored or where agents and a version before read them: tables
   and columns, methods of `TeamKind` and `TeamStore`, message keys, page slots, tools' names. Those are never renamed.
 - **A task's state is the only truth.** A job reads its row, does a step that can be repeated, and writes the next state
-  with the one it expects. A crash or a reload runs the step again; never keep progress in memory. `restingSince` is the
-  exception: it only delays telling Main of a stop.
+  with the one it expects. A crash or a reload runs the step again; never keep progress in memory. `restingSince` and
+  `talks` are the exceptions: without them Main hears of a stop later, and a chat is read once more.
+- **Whether a coordinator talks with a person** is read off its chat (`wasAskedByPerson`), which starts its worker, so once
+  for each of its answers. The last input counts. A helper's report is passed over, as it goes on with what was asked
+  before it: after a person's message it is a talk still, after the brief it is none. A question card that was
+  withdrawn or ran out is passed over too (`status` in the entry's data). The answer to one has no author in Pi Roam's
+  entries; if it gets the person's, such a coordinator would no longer count as stopped. A chat that can't be read counts
+  as no talk: better told of a talk than never of a stop.
 - **What a session is told** goes into `reports` with the state change, in one transaction, and is sent from there under a
   stable id, so nothing is lost or said twice.
 - **The review is tied to the code, not the commit:** `fingerprintOf` is git's patch id of what the branch changes outside
@@ -104,7 +110,8 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 ## Tests
 
 `test/landing.test.ts` and `test/safety.test.ts` run the server with real git; `test/limits.test.ts` moves the clock on
-for the time limits of commands; `test/agents.test.ts` has scripted models go the whole way through the real tools and
+for the time limits of commands, and looks at pipes; `test/stops.test.ts` moves it on for coordinators that stopped or talk
+with a person; `test/agents.test.ts` has scripted models go the whole way through the real tools and
 prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too; `test/store.test.ts` opens an older
 store; `test/models.test.ts` chooses the roles' models, in a browser too; `test/page.test.ts` presses Merge, reads
 Main's chat and finds the memory's row in a browser; `test/memory.test.ts` has this plugin beside `../memory` and without

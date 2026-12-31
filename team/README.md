@@ -6,7 +6,8 @@ give a team.
 
 - **Main** answers, plans and hands out work. It changes no files itself.
 - **A coordinator** does one task from start to finish: a session of its own, in a git worktree of its own. Open it, read
-  along, write to it. Several work at once.
+  along, write to it. Several work at once. If one stops, Main is told and sees to it. One that answered you in its own
+  chat hasn't stopped: it waits for you, and Main leaves it alone, unless its run failed or its work didn't land.
 - **Helpers** are its subagents: reviewer, tester, scout, worker, designer.
 - **The lander** is code, no agent. It merges a finished task with its target, runs your checks on the result and asks you.
   Nothing lands without your yes.
@@ -85,6 +86,11 @@ subagents stand one step in, along a thin line.
 Checks run with the environment Pi was started with: a tool of another version than your terminal's may answer. Put the
 right one first in the command, such as `PATH="$HOME/.nvm/current/bin:$PATH" npm test`. The lander has one worktree for
 all tasks and sets it up once, so where tasks change dependencies, let the first check install them.
+
+A command that ends in a pipe, such as `npm test | tail`, fails if a part before the pipe fails. This holds for the last pipe
+alone: in `npm test | tail && npm run lint` failing tests still pass, so give each its own line. For a part that may fail
+write `{ npm audit || true; } | tail`. A part that `head` cuts off, as in `yes | head -1`, doesn't count as failed, but some
+programs, such as `curl`, report that as an error of their own and need the same form.
 
 ## Memory
 

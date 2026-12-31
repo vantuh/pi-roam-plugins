@@ -98,7 +98,7 @@ agent's tool only writes down what is wanted, and the engine does it a moment la
 | `engine.ts` | Looks each second at what is to do and has it done. Delivers what sessions are to be told | | |
 | `start.ts` | Starts a task | `start` → `createTask` | `startTask` |
 | `wait.ts` | Has a task wait until another is over | `wait` → `waitFor` | `endWaits` |
-| `watch-stops.ts` | Notices a coordinator that stopped, and tells Main | | `watchStops` |
+| `watch-stops.ts` | Notices a coordinator that stopped, and tells Main; not one that waits for a person who wrote to it | | `watchStops` |
 | `review-and-submit.ts` | Records a review, and takes finished work in | `verdict` → `recordReview`, `submit` | |
 | `land.ts` | Takes tasks through the lander, one by one | | `landTasks` |
 | `ask-to-land.ts` | Asks a person whether to merge | | `askToLand` |
@@ -119,7 +119,7 @@ Works on the repository and answers what came of it. It must not change a task's
 
 - `lander.ts`: one task as one commit, the checks on it, the files it changes, moving the target.
 - `git.ts`: the single git steps: worktrees, branches, what changed.
-- `run.ts`: runs git, and the project's commands with time limits.
+- `run.ts`: runs git, and the project's commands with time limits; one fails also by a part before a pipe.
 - `merge-request.ts`: pushes a feature branch and opens its merge request.
 - `places.ts`: where worktrees are kept, and how branches are named.
 
@@ -127,8 +127,8 @@ Works on the repository and answers what came of it. It must not change a task's
 
 The means only. It must not decide when a coordinator is told something: that is up to `tasks/`.
 
-- `sessions.ts`: how a session stands; telling it something, asking its people and reading their answer, stopping and
-  archiving it.
+- `sessions.ts`: how a session stands, and whether a person wrote to it last; telling it something, asking its people and
+  reading their answer, stopping and archiving it.
 - `main-session.ts`: makes Main's session, once.
 - `coordinator-session.ts`: makes a coordinator's session, in its task's worktree.
 - `cards.ts`: the project's kanban board: gives Main a card, finds the card a task is for, and says what Main and a
@@ -204,7 +204,7 @@ keeps what the project's agents have to remember: `server.ts` tells it that Main
 
 | … | Look at |
 | --- | --- |
-| a task is stuck | Its state on the Team page, then that step above. `watchStops` in `tasks/watch-stops.ts` notices a coordinator that stopped. A failed job is in the server's log (`pi-roam paths` says where) as `team: …; tried again` |
+| a task is stuck | Its state on the Team page, then that step above. `watchStops` in `tasks/watch-stops.ts` notices a coordinator that stopped; with one that talks with a person nothing happens until they write. A failed job is in the server's log (`pi-roam paths` says where) as `team: …; tried again` |
 | a card on the board doesn't move | `followCard` in `tasks/follow-card.ts`: it leaves a card alone that somebody moved since, and goes to `review` only from `doing` |
 | a check fails | `mergeAndCheck` in `landing/lander.ts` runs it, `runCommand` in `landing/run.ts` has the time limits. The commands are set on the Team page |
 | work can't be handed in | `submit` and `reviewGate` in `tasks/review-and-submit.ts`: each refusal says why |

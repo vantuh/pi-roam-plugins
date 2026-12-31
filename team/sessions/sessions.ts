@@ -4,6 +4,7 @@
 // card in the chat and can be withdrawn. That follows `asking.ts` of Ultimate (MIT, https://github.com/HazAT/ultimate).
 
 import {
+	CompactionEntry,
 	type Ctx,
 	idOf,
 	isChordError,
@@ -12,16 +13,20 @@ import {
 	type NativeWatchable,
 	type PiRoamPrincipal,
 	type RequestId,
+	ResetEntry,
 	type SessionId,
 	SessionRequests,
 	SessionRequestWrites,
 	ThingsList,
 	Workspace,
 	type WorkspaceId,
+	withAbortSignal,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
+import { type ConversationKey, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import { RequestOutcomeOf, type ServerRuntime, Things } from "@earendil-works/pi-roam/v1/server";
-import { AgentKind, SessionControl, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentConversation, AgentKind, SessionControl, type SessionSummary } from "@earendil-works/pi-roam/v1/sessions";
+import type { EntryRecord } from "@earendil-works/pi-roam/v1/web";
 import { teamPlugin } from "../plugin.ts";
 import type { Answer } from "../questions.ts";
 
@@ -97,6 +102,39 @@ export function hasOpenQuestion(session: SessionId, host: Host, root: Root): Pro
 		root,
 		{ principal: { kind: "worker", session } },
 	);
+}
+
+/** How long reading a session's chat may take, in milliseconds: its worker may have to start for that. */
+const READ_LIMIT = 60_000;
+
+/**
+ * Whether the last thing said to a session's agent in `conversation` is a person's message, typed in its chat. A report
+ * of its own helper is passed over: that only goes on with what was asked before.
+ */
+export async function wasAskedByPerson(
+	session: SessionId,
+	conversation: ConversationKey,
+	root: Root,
+): Promise<boolean> {
+	const limited = withAbortSignal(AbortSignal.timeout(READ_LIMIT), root);
+	// Never missing: the server has every right.
+	const chat = withTicks(await root.get(AgentConversation, { session, conversation }), "read")!;
+	for (let before = {}; ; ) {
+		const page = await chat.entries({ ...before, limit: 100 }, limited);
+		const entries = page.items as readonly EntryRecord[];
+		for (const entry of entries.toReversed()) {
+			const author = inputAuthor(entry);
+			if (author?.kind === "subagent" || author?.kind === "conversation") continue;
+			if (author !== undefined) return author.kind === "person";
+			// Without an author: the answer to a question card. A summary and a handoff look the same and are none, and a
+			// card that was withdrawn or ran out got no answer.
+			if (entry.model?.[0]?.role !== "user" || CompactionEntry.is(entry) || ResetEntry.is(entry)) continue;
+			const { status } = (entry.data ?? {}) as { readonly status?: string };
+			if (status !== "closed" && status !== "expired") return false;
+		}
+		if (!page.more) return false;
+		before = { maxEntry: entries[0]!.id - 1 };
+	}
 }
 
 /**

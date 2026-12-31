@@ -179,6 +179,23 @@ const SILENCE_LIMIT = 10 * 60_000;
 /** How many characters of a command's output an agent gets to read, from the end. */
 const OUTPUT_SHOWN = 4_000;
 
+/**
+ * Runs after a command that would succeed: fails it when its last pipeline had a part before the last one that failed,
+ * as in `npm test | tail`. Bash goes by the last part alone. Not `pipefail`: with that `yes | head -1` fails too, as
+ * `yes` is ended by SIGPIPE (141) when `head` has read enough. Where the last part failed as well, an `if` or a `!` made
+ * a success of that, and it is one. Written for the bash 3.2 of a Mac.
+ */
+const CHECK_PIPE = `
+s=("$?" "\${PIPESTATUS[@]}")
+[ "$s" = 0 ] || exit "$s"
+[ "\${s[@]: -1}" = 0 ] || exit 0
+for c in "\${s[@]}"; do
+	[ "$c" = 0 ] || [ "$c" = 141 ] || {
+		echo "A part before a pipe failed (exit $c), so this command fails. If that part may fail: { ... || true; } | ..."
+		exit "$c"
+	}
+done`;
+
 export type CommandResult = { readonly ok: boolean; readonly why: string; readonly output: string };
 
 /** Runs one of the project's own commands, a check or a setup command, in bash. */
@@ -195,7 +212,7 @@ export async function runCommand(
 		...(env && { env }),
 	};
 	// `exec 2>&1` puts errors among the other output, in the order they came.
-	const { code, out, why } = await run("bash", ["-c", `exec 2>&1\n${command}`], limits);
+	const { code, out, why } = await run("bash", ["-c", `exec 2>&1\n${command}${CHECK_PIPE}`], limits);
 	const output = out.slice(-OUTPUT_SHOWN);
 	return code === 0 && why === "" ? { ok: true, why: "", output } : { ok: false, why: why || `exit ${code}`, output };
 }
