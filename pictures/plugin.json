@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.pictures",
+	"version": "0.1.0",
+	"title": "Pictures",
+	"icon": "visibility",
+	"description": "The pictures an agent looked at while it worked, as a row of small ones under its answer. A press opens one large, and you can step through all of them.",
+	"requires": ["pi.transcript", "pi.sessions"]
+}

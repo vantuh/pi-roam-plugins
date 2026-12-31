@@ -61,6 +61,7 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | [send-modes](send-modes/) | Steer, queue or interrupt while the agent works |
 | [dictation](dictation/) | Speak instead of typing, transcribed on your machine |
 | [read-aloud](read-aloud/) | Reads an answer to you in Ukrainian or English, voiced on your machine |
+| [pictures](pictures/) | The pictures an agent looked at, small under its answer; a press opens them large |
 | [branch](branch/) | Shows, switches and creates git branches from the composer |
 | [web-search](web-search/) | Gives agents `web_search` and `web_fetch`, no account needed |
 | [bash-timeout](bash-timeout/) | Stops an agent's command that hangs |

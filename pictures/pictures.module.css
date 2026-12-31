@@ -1,0 +1,124 @@
+/*
+ * Every picture is as high as the others and keeps its own proportions, so a phone's screenshot can be told from a
+ * desktop's at a glance; a tall one is cut to a width a finger can press, from the top, where a page begins. The place
+ * is kept from the sizes the page knows before the bytes come, so nothing moves.
+ */
+.row {
+	--high: 4.5rem;
+	container: pictures / inline-size;
+	margin-block: var(--semantic-dimension-space-gap-medium) var(--semantic-dimension-space-gap-small);
+
+	&[data-lone] {
+		--high: 8.25rem;
+	}
+}
+
+.line {
+	display: flex;
+	gap: 0.375rem;
+}
+
+.thumb,
+.more {
+	flex: none;
+	box-sizing: border-box;
+	block-size: var(--high);
+	margin: 0;
+	padding: 0;
+	border: 1px solid var(--semantic-color-border-edge);
+	border-radius: var(--semantic-dimension-radius-default);
+	background: var(--semantic-color-background-media);
+	cursor: zoom-in;
+	overflow: hidden;
+
+	&:focus-visible {
+		outline: 2px solid var(--semantic-color-focus-ring);
+		outline-offset: 2px;
+	}
+}
+
+.thumb {
+	flex: 0 1 auto;
+	display: grid;
+	place-items: center;
+	min-inline-size: 2.75rem;
+	max-inline-size: 8rem;
+	color: var(--semantic-color-icon-secondary);
+
+	[data-lone] & {
+		max-inline-size: min(15rem, 100%);
+	}
+
+	& img {
+		grid-area: 1 / 1;
+		inline-size: 100%;
+		block-size: 100%;
+		min-block-size: 0;
+		object-fit: cover;
+		object-position: top;
+	}
+}
+
+.more {
+	inline-size: 2.75rem;
+	border-color: var(--semantic-color-border-secondary);
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	font-family: var(--semantic-font-family-code);
+}
+
+@media (hover: hover) {
+	.thumb:hover,
+	.more:hover {
+		border-color: var(--semantic-color-border-primary);
+	}
+}
+
+/* Narrow: the last three. What isn't drawn isn't read either. */
+.narrow {
+	display: none;
+}
+
+@container pictures (width < 34rem) {
+	.row:not([data-lone]) .line {
+		--high: 4rem;
+	}
+
+	.thumb:nth-last-child(n + 4),
+	.wide {
+		display: none;
+	}
+
+	.narrow {
+		display: block;
+	}
+}
+
+/* With the row below it, once the answer's last letter stands. */
+@media (prefers-reduced-motion: no-preference) {
+	.row[data-arrived] {
+		animation: arrive var(--semantic-transition-fade-content-duration)
+			var(--semantic-transition-fade-content-timing-function) backwards;
+	}
+}
+
+@keyframes arrive {
+	from {
+		opacity: 0;
+	}
+}
+
+.large {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: contain;
+}
+
+.failed {
+	margin: 0;
+	color: var(--semantic-color-text-on-media);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: center;
+}
