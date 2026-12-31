@@ -88,5 +88,5 @@ where it is made.
 The server, dispatch and harness tests run a real test server, the last two with a faux model; `test/harness.test.ts`
 covers the agents' tools and prompt section, `test/attach.test.ts` what gets onto a task from an agent's machine, and
 that an older store opens. `test/unsaved.test.ts` is a browser test: two writers, refusals, an apply, a reload. A board beside a team is tested in `../team/test/cards.test.ts`. The mic is
-`../dictation`'s component token (`contract.web.ts`) and the amber number `../projects/asking.tsx`, so this plugin
+`../dictation`'s component token (`contract.web.ts`), what waits for it goes along with a new task (`takes.ts`), and the amber number `../projects/asking.tsx`, so this plugin
 builds only within the repository.

@@ -280,12 +280,18 @@ a.workLine:focus-visible {
 
 /* What saves stays in sight while the rest scrolls (on a phone over the keyboard); the rule runs across the sheet. */
 .foot {
+	/* What the mic says of a recording that waits takes a row of its own on a phone. */
+	flex-wrap: wrap;
 	background: var(--semantic-color-background-canvas);
 	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 	inset-block-end: 0;
 	margin-inline: calc(-1 * var(--sheet-gutter, 0px));
 	padding: var(--semantic-dimension-space-padding-small) var(--sheet-gutter, 0px) 0;
 	position: sticky;
+}
+
+.foot > :last-child {
+	margin-inline-start: auto;
 }
 
 /* A title kept beside another's, and the way to give it up. */

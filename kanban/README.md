@@ -41,7 +41,8 @@ Also good to know:
   text.
 - If handing a task over fails, press the button again: nobody gets the message twice.
 - **Copy link** opens that task over the board.
-- With [dictation](../dictation/) on, the mic is there while you write a description.
+- With [dictation](../dictation/) on, the mic is there while you write a description. What waits for the connection waits
+  for its own task: press Edit there to see it.
 
 ## Limits
 

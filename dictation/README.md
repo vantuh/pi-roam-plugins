@@ -36,19 +36,41 @@ said by macOS's own voice, so take that row as a hint.</sub>
 - Press the mic to record (a rising tone), again to stop (a falling tone). It turns yellow while it transcribes, then
   the words stand at your cursor, for you to send.
 - It is yellow too while the browser hasn't given it the microphone yet. A press then calls it off.
-- The microphone goes off when you leave the chat, and what you said is dropped. On a phone another tab over the chat
-  ends the recording as a press does, and the words wait in the field.
+- Leaving the chat ends the recording as a press does, and its words come when you are back there. On a phone another
+  tab over the chat ends it too, and the words wait in the field.
+- One recording lasts 15 minutes at most. Then it stops by itself, says so, and what you said goes on to its words.
 - The screen stays on while it records, so a phone doesn't lock in the middle of a long take.
 - Rather not press Send? Turn on **Send by itself** in the settings below, and stopping the mic also sends the message,
-  with whatever else stands in the field. If it heard no words, or you opened another chat or a phone's tab meanwhile,
-  nothing is sent.
-- If something fails, the reason shows above the mic for a few seconds.
+  with whatever else stands in the field. Nothing is sent if it heard no words, if the recording stopped without your
+  press, if you opened another chat or a phone's tab meanwhile, or if the words came late.
+- If the microphone fails, the reason shows above the mic for a few seconds.
 - **Your settings → Preferences → Dictation** has the language you speak (Ukrainian, English or Detect), the model and
   **Send by itself** (off by default). The language starts as Ukrainian: change it if you speak something else.
 - A task on the [kanban](../kanban/) board has the same mic. There it only writes.
 
+## When the connection breaks
+
+What you said stays in this browser until its words stand in the field, also over a reload.
+
+- **You can go on recording,** and even start, while you are offline.
+- **It goes out by itself** once Pi is connected again. Until then the mic is a crossed-out cloud, and beside it stands
+  "Saved. Goes out when you are online." What had arrived isn't sent again.
+- **If it can't be transcribed,** or no words were heard, the reason stands there instead, and it waits for you.
+- **Two small buttons** try it again now, or throw it away. Nothing is thrown away without that press, but a tap of
+  under half a second.
+- It belongs to the chat or the task you said it for, and waits for you there. It never goes to another. What you said
+  for a new chat or a new task goes along when you send or add that; Cancel in a new task throws it away too.
+
 ## Limits
 
+- While a recording waits, that mic can't record another one.
+- If the phone or the browser ends the whole page in the middle of a recording, that recording is lost. What you had
+  stopped is safe.
+- A browser that refuses to store anything, such as some private windows, keeps it only while the chat is open. The mic
+  says so.
+- A recording that still waits for a chat you delete stays in the browser until you clear Pi's data there.
 - Under a dialog, a phone's sidebar or another tab of the browser it goes on recording until you come back and press.
 - The model takes about 900 MB of memory while it is loaded. It goes ten minutes after your last dictation, so the first
   one after a pause waits for it to load.
+- A new chat's screen, and a board's new task, is one place for all windows of a browser. With it open in two windows at
+  once, or if you open an older chat in the moment after Send, what still waits may end up in the next new one.

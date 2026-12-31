@@ -1,6 +1,6 @@
 // The composer's mic in a browser, with a tone for a voice and a stand-in for the transcriber: its words wait in the
-// field until "Send by itself" is on, then they go as the message, and while the agent works as send-modes says. The
-// screen stays on while it records. Words said before another tab hid the chat on a phone wait too.
+// field until "Send by itself" is on, then they go as the message, and while the agent works as send-modes says. Words
+// that a broken connection held up wait. The screen stays on while it records. Words said before another tab hid the chat on a phone wait too.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -21,6 +21,7 @@ import {
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
 import { repositoryOf } from "../../projects/test/repository.ts";
+import { NETWORK } from "./network.ts";
 import { hearsAlways } from "./transcriber.ts";
 
 const FIELD = "[data-composer-field] [data-message]";
@@ -36,6 +37,7 @@ it("sends a dictation by itself only once that is on", { skip: BROWSER_SKIP }, a
 	const repository = await repositoryOf(["dictation", "read-aloud", "send-modes"]);
 	const p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP }, context);
 	try {
+		await p.browser.call("Page.addScriptToEvaluateOnNewDocument", { source: NETWORK });
 		const things = await thingsStore(p.server.host, context);
 		const by = { kind: "person", person: p.as.person } as const;
 		const provider = await testModelProvider(
@@ -100,6 +102,31 @@ it("sends a dictation by itself only once that is on", { skip: BROWSER_SKIP }, a
 		await p.browser.wait(`document.querySelector('[data-vantuh-send-modes="followUp"]') !== null`);
 		await dictate();
 		await p.browser.wait(`document.body.textContent.includes("Queued (follow-up)")`);
+
+		// Words that a broken connection held up wait: the person may be writing something else by then.
+		await p.browser.click(`${MIC} button`);
+		await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "recording"`);
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		await p.browser.evaluate("void net.cut(1)");
+		await p.browser.click(`${MIC} button`);
+		await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "offline"`);
+		await p.browser.evaluate("void net.up()");
+		await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "idle"`);
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+		assert.match(await p.browser.text(FIELD), /Fix the login/, "late words wait in the field");
+
+		// Another window has put them in: what stands here isn't sent without them.
+		await p.browser.click(`${MIC} button`);
+		await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "recording"`);
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		await p.browser.click(`${MIC} button`);
+		await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "transcribing"`);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		await p.browser.evaluate(`void (indexedDB.open("vantuh.dictation").onsuccess = ({ target }) =>
+			target.result.transaction("takes", "readwrite").objectStore("takes").clear())`);
+		await p.browser.wait(`document.querySelector('${MIC}').dataset.vantuhDictation === "idle"`);
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+		assert.match(await p.browser.text(FIELD), /^Fix the login\s*$/, "the words of before, still there");
 
 		// A phone's tab over the chat ends the take: its words wait, also for somebody who is back before they come.
 		await p.browser.size(PHONE);

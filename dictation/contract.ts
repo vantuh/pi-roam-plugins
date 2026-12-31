@@ -25,6 +25,9 @@ export const RATE = 16_000;
 /** Bytes of PCM in one part: as base64 well under a message's bound. */
 export const PART_BYTES = 150_000;
 
+/** The longest recording, in seconds: the mic stops by itself then. The server takes a little more (32 MiB). */
+export const MAX_SECONDS = 15 * 60;
+
 /** The recording id the page makes (`crypto.randomUUID()`). */
 const RecordingId = str({ min: 8, max: 64, pattern: "^[A-Za-z0-9-]+$" });
 
@@ -60,16 +63,27 @@ export const Dictation = dictationPlugin.remote("dictation", {
 	methods: {
 		/** Loads `model` (none: the first found) now, so it is ready when the person stops speaking. */
 		warm: method(obj({ model: opt(union([str({ max: 4096 }), nul()])) })),
-		/** One part of recording `id`, number `seq`, as base64; answers the recording's size so far in bytes. */
+		/** Which of its `parts` parts the server still needs of recording `id`: none once it heard it. */
+		missing: method(
+			obj({ id: RecordingId, parts: int({ min: 1, max: 10_000 }) }),
+			obj({ parts: arr(int({ min: 0, max: 10_000 })) }),
+		),
+		/** One part of recording `id`, number `seq`, as base64; the same one twice is one. */
 		audio: method(
 			obj({ id: RecordingId, seq: int({ min: 0, max: 10_000 }), pcm: str({ min: 1, max: 4 * PART_BYTES }) }),
-			obj({ bytes: num() }),
 		),
-		/** Recording `id` whole, as text said in `language`; the parts are forgotten. */
+		/** Recording `id` whole, all its `parts` parts, as text said in `language`; asked again, the same for a while. */
 		transcribe: method(
-			obj({ id: RecordingId, language: Language, model: opt(union([str({ max: 4096 }), nul()])) }),
+			obj({
+				id: RecordingId,
+				parts: int({ min: 1, max: 10_000 }),
+				language: Language,
+				model: opt(union([str({ max: 4096 }), nul()])),
+			}),
 			obj({ text: str() }),
 		),
+		/** Drops recording `id`, which was thrown away. */
+		forget: method(obj({ id: RecordingId })),
 		/** Reads which models are there again: Handy or `hf` may have brought one. */
 		look: method(),
 		/** Downloads a model that is offered. Answers at once; `offers` tells how far it is. */

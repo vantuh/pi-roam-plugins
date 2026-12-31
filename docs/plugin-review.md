@@ -48,7 +48,7 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 | [kanban](#kanban), 2876 | A board that people and agents share | **keep:** no part of it works alone |
 | [team](#team), 6238 | Hands work to other sessions and lands it after your yes | **keep whole:** decided on 2026-12-29, and nothing speaks strongly against it |
 | [send-modes](#send-modes), 405 | Steer, queue or interrupt, in sight beside Send | **keep:** its README should name what Pi has |
-| [dictation](#dictation), 1264 | Speech into text on your machine | **keep:** a failed take is lost |
+| [dictation](#dictation), 1264 | Speech into text on your machine | **keep:** Pi has no speech of its own |
 | [read-aloud](#read-aloud), 1351 | Reads an answer to you | **keep:** Pi has nothing like it |
 | [branch](#branch), 644 | Shows and switches the git branch | **keep:** Pi can't switch it |
 | [web-search](#web-search), 1896 | Lets agents search the web and read pages | **keep:** Pi has neither tool |
@@ -143,17 +143,6 @@ Serious things first. Where there is no line about the README, it says what the 
 ### dictation
 
 Pi has a place for a mic, but no speech of its own.
-
-2. `web.tsx:182-195`, read: if sending or transcribing fails, the recording is thrown away and you have to say it all
-   again. Keep it and offer "Try again". About 20 lines.
-3. `server.ts:24`, `:92`, read: a take over 32 MiB, about 17 minutes, is refused at its end and lost. Stop by itself at
-   the limit, and say it in the README. About 6 lines.
-4. `server.ts:159`, read: the transcriber gets Pi's whole environment, with any key in it. `read-aloud` passes on two
-   variables. 2 lines.
-5. `server.ts:76`, read: when the chosen model's file is gone, dictation fails until you pick another. Take the first
-   one there is. 2 lines.
-6. `server.ts:123`, read: the recording lies in the temp folder until the transcriber deletes it; if that one doesn't
-   start, it stays. 2 lines.
 
 **Could go:** `programs.ts` (45 lines) is the same file as `limits/programs.ts`; one should import the other.
 

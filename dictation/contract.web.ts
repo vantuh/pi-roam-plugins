@@ -5,8 +5,12 @@ import { plugin } from "@earendil-works/pi-roam/v1/web";
 
 const dictationWeb = plugin("vantuh.dictation");
 
-/** What a mic does with its field: put the words in at the caret, and give it the keyboard back. */
+/**
+ * What a mic does with its field: put the words in at the caret, and give it the keyboard back. `place` names the field
+ * for good: a recording whose words didn't come yet waits in the browser for the mic of its own place.
+ */
 export type DictationMicProps = {
+	readonly place: string;
 	readonly insert: (text: string) => void;
 	readonly focus: () => void;
 };

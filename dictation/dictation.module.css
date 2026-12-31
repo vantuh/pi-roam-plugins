@@ -1,8 +1,10 @@
-/* The mic beside Send: its states and the line saying why a take failed. */
+/* The mic beside Send: its states and the words beside it: a failure, or what waits. */
 
 .wrap {
 	position: relative;
 	display: inline-flex;
+	align-items: center;
+	min-inline-size: 0;
 	/* A little air before Send, as pi-durable-agent's mic has (mr-1). */
 	margin-inline-end: 0.25rem;
 }
@@ -42,6 +44,25 @@
 	color: var(--semantic-color-text-negative, var(--ctp-red, #d20f39));
 	font: var(--semantic-typography-ui-tertiary);
 	white-space: normal;
+}
+
+/* What was said and waits, with its two buttons: in the row, as it may stay long and the person writes on above it. */
+.kept {
+	display: flex;
+	align-items: center;
+	min-inline-size: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	white-space: normal;
+}
+
+.kept > output {
+	margin-inline-end: 0.25rem;
+	overflow-wrap: anywhere;
+}
+
+.kept > button {
+	flex: none;
 }
 
 /* How far a model's download is, in the row's end. */

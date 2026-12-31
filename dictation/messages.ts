@@ -1,4 +1,4 @@
-// The plugin's texts: the mic's names and refusals, and the rows in "Your settings".
+// The plugin's texts: the mic's names and refusals, what a recording waits for, and the rows in "Your settings".
 
 import { dictationPlugin } from "./plugin.ts";
 
@@ -12,6 +12,13 @@ export const messages = dictationPlugin.messages({
 		unsupported: "Recording needs a secure page (HTTPS or localhost) and a browser with a microphone.",
 		nothing: "Nothing was recorded.",
 		tooShort: "Too short to transcribe.",
+		tooLong: (minutes: number) => `${minutes} minutes is the most at once. What you said goes on to its words.`,
+		offline: "Saved. Goes out when you are online.",
+		offlineUnsaved: "Not sent yet. Keep this page open until you are online.",
+		offlineName: "A recording waits until you are online",
+		failed: (why: string) => `Not transcribed: ${why}`,
+		failedName: "A recording wasn't transcribed",
+		throwAway: "Throw the recording away",
 		noMic: (why: string) => `No microphone: ${why}`,
 		group: "Dictation",
 		language: "Language you speak",

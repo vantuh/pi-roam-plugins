@@ -3,8 +3,8 @@
 
 import { PART_BYTES, RATE } from "./contract.ts";
 
-/** Shorter than this is a tap, not a word. */
-export const MIN_SECONDS = 0.35;
+/** Shorter than this is a tap, not a word; the server refuses it too. */
+export const MIN_SECONDS = 0.5;
 
 /** A recorder's type, in the order the browsers name them: Chrome and Safari differ. */
 const TYPES = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg;codecs=opus"];

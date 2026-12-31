@@ -8,7 +8,15 @@
 
 import { Markdown, type MarkdownTasks } from "@earendil-works/elanor-markdown/react";
 import { Button, Card, CopyButton, IconButton, Input, TextArea } from "@earendil-works/elanor-react";
-import { defineFacet, invalid, ThingPlace, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import {
+	BACKGROUND_CONTEXT,
+	defineFacet,
+	invalid,
+	reportError,
+	ThingPlace,
+	Translations,
+	type WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import {
 	AddIcon,
@@ -39,6 +47,7 @@ import { useDrawingApp } from "@earendil-works/pi-roam/v1/web/kit";
 import { thingMention } from "@earendil-works/pi-roam/v1/web/mentions";
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { DictationMic } from "../dictation/contract.web.ts";
+import { endPlace } from "../dictation/takes.ts";
 import { guarded, Stopped } from "../projects/wrap.tsx";
 import { AttachButton, Attachments, filesTaken } from "./attached-files.tsx";
 import styles from "./board.module.css";
@@ -121,6 +130,8 @@ function BoardScreen({
 	const [dragged, setDragged] = useState<string | undefined>(undefined);
 	const [over, setOver] = useState<Column | undefined>(undefined);
 	const writing = useFresh(thing);
+	/** What stands for a task's id while it has none. */
+	const newTask = `new in ${thing}`;
 	const drafts = useDrafts(thing);
 	const narrow = useNarrowViewport();
 	const columns = useRef<HTMLDivElement>(null);
@@ -160,6 +171,7 @@ function BoardScreen({
 		picked === undefined ? null : picked.kind === "new" ? (
 			write === undefined ? null : (
 				<NewTask
+					onCancel={() => endMic(newTask)}
 					onClose={close}
 					onFiles={onFiles}
 					onMade={(task, sent) => {
@@ -176,9 +188,11 @@ function BoardScreen({
 									: null,
 							},
 						);
+						endMic(newTask, task);
 						writing.clear();
 						setPicked({ kind: "task", task });
 					}}
+					place={micPlace(newTask)}
 					write={write}
 					writing={writing}
 				/>
@@ -386,8 +400,17 @@ function FileCount({ count }: { readonly count: number }) {
 	);
 }
 
+/** The name of a task's description for the mic: what was said for it waits under that. */
+const micPlace = (task: string) => `kanban ${task}`;
+
+/** What was said for `from` and isn't in words yet goes along to the task `to`, or away with a new one nobody wants. */
+const endMic = (from: string, to?: string) =>
+	void endPlace(micPlace(from), to && micPlace(to)).catch((error) =>
+		reportError("kanban: what was said for a new task", error, BACKGROUND_CONTEXT),
+	);
+
 /** The dictation plugin's mic for `field`; nothing where that plugin is off or the person may not dictate. */
-function FieldMic({ field }: { readonly field: RefObject<HTMLTextAreaElement | null> }) {
+function FieldMic({ field, place }: { readonly field: RefObject<HTMLTextAreaElement | null>; readonly place: string }) {
 	// A field nobody clicked has its caret at the start: words said there go after what it holds.
 	useEffect(() => {
 		const end = field.current?.value.length ?? 0;
@@ -399,20 +422,27 @@ function FieldMic({ field }: { readonly field: RefObject<HTMLTextAreaElement | n
 			insert={(text) => {
 				if (field.current !== null) insertAtCaret(field.current, text);
 			}}
+			place={place}
 		/>
 	);
 }
 
 /** A new task's title, column, description and files. The sheet around it has the head. */
 function NewTask({
+	place,
 	write,
 	writing,
+	onCancel,
 	onClose,
 	onFiles,
 	onMade,
 }: {
+	/** The mic's (`micPlace`). */
+	readonly place: string;
 	readonly write: Write;
 	readonly writing: ReturnType<typeof useFresh>;
+	/** Thrown away, not only closed. */
+	readonly onCancel: () => void;
 	readonly onClose: () => void;
 	readonly onFiles: ((files: readonly File[]) => void) | undefined;
 	/** The task, and what was sent for it: more may be written by now. */
@@ -504,6 +534,7 @@ function NewTask({
 					hierarchy="tertiary"
 					onClick={() => {
 						writing.clear();
+						onCancel();
 						onClose();
 					}}
 				>
@@ -511,7 +542,7 @@ function NewTask({
 				</Button>
 				<span className={styles.spacer} />
 				{onFiles === undefined ? null : <AttachButton onFiles={onFiles} />}
-				<FieldMic field={descriptionField} />
+				<FieldMic field={descriptionField} place={place} />
 			</div>
 		</aside>
 	);
@@ -786,7 +817,7 @@ function TaskDetails({
 					) : null}
 					<span className={styles.spacer} />
 					{onFiles === undefined ? null : <AttachButton onFiles={onFiles} />}
-					{writing ? <FieldMic field={descriptionField} /> : null}
+					{writing ? <FieldMic field={descriptionField} place={micPlace(task.task)} /> : null}
 				</div>
 			)}
 		</aside>
