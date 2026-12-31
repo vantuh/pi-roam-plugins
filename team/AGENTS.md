@@ -33,6 +33,8 @@ What it does for people is in `README.md`; how the code hangs together, with eve
   the buttons by `data-team-question`, `data-team-keys` and `data-team-given`. The answer's line reads the request once
   more (`useRequest`) for who and when, and then hides Pi Roam's own "Answered by …" (`data-request-settled`, right before
   the form); if Pi Roam changes that, the name stands there twice.
+  Nothing above the buttons may come late and move them away from under a finger: "Open changes" keeps its room, unseen,
+  until it is known whether it can be offered.
 - **"Open changes" shows the checked commit, not the branch:** Pi Roam's git backend compares with `origin/main` and takes a
   range from the commit before its first, so it would show unpushed commits and what a merge brought. `tasks/asked-change.ts`
   is a backend beside it (`VcsBackends`), of a higher priority, for the worktrees of tasks that are asked about: it names

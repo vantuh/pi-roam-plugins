@@ -62,7 +62,13 @@ it("merges on a press in the chat, and shows the team", { skip: BROWSER_SKIP }, 
 	await w.task("asked", ({ request }) => request !== "", "Say it better");
 	await p.open(`/at/w/${next.session}?app=${CodingApp}`);
 	await p.browser.settled("[data-team-question] button");
-	await p.browser.type("[data-team-question] textarea", "Shorter, please.");
+	// An answer that is refused says so, and can be given again.
+	await p.browser.type("[data-team-question] textarea", "x".repeat(4_001));
+	await p.browser.click("[data-team-question] button:last-of-type");
+	await p.browser.settled("[data-team-question] [data-error-line]");
+	await picture("not-sent");
+	await p.browser.evaluate(`document.querySelector("[data-team-question] textarea").select()`);
+	await p.browser.call("Input.insertText", { text: "Shorter, please." });
 	await p.browser.click("[data-team-question] button:last-of-type");
 	await answered("no", /^Not yet · .+, \d+:\d\d/);
 	assert.match(await p.browser.text("[data-team-question]"), /Shorter, please\.$/);

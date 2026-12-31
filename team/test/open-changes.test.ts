@@ -151,6 +151,7 @@ describe("a coordinator that goes on while a person is asked", () => {
 });
 
 const LINK = "[data-team-open-changes]";
+const YES = "[data-team-question] button";
 const AREA = "[data-coding-area]";
 const FILES = `[...document.querySelectorAll("[data-vcs-pane] [data-vcs-file]")].map((each) => each.dataset.vcsFile)`;
 
@@ -170,6 +171,16 @@ async function page(viewport: typeof DESKTOP, beside: readonly string[] = [], le
 
 const shown = (pane: string) => p!.browser.wait(`document.querySelector('${AREA}')?.dataset.codingArea === "${pane}"`);
 const only = (file: string) => p!.browser.wait(`JSON.stringify(${FILES}) === '["${file}"]'`);
+
+/**
+ * The question stands still in the chat. It is drawn after the rows around it, and only a frame later the chat scrolls to
+ * its end: a press between the two misses, faster than any person's.
+ */
+const questionStands = () =>
+	p!.browser.wait(`(() => {
+		const { scrollTop, clientHeight, scrollHeight } = document.querySelector("[data-transcript-scroller]");
+		return document.querySelector("${YES}") !== null && scrollHeight - clientHeight - scrollTop < 2;
+	})()`);
 
 /** The pane shows its code, over the whole width beside the sidebar. */
 async function wide(): Promise<void> {
@@ -226,7 +237,8 @@ describe("the way from the question to the Changes pane", () => {
 				`document.querySelector("[data-transcript-scroller]").textContent.includes("I'll say which.")`,
 			);
 			assert.equal((await w.task("still asked", isAsked)).state, "asking");
-			await browser.click("[data-team-question] button");
+			await questionStands();
+			await browser.click(YES);
 			await w.task("landed", ({ state }) => state === "landed");
 			await browser.settled("[data-team-given]");
 			assert.equal(await browser.evaluate(`document.querySelector('${LINK}') === null`), true);
@@ -248,7 +260,11 @@ describe("the way from the question to the Changes pane", () => {
 			const { request } = await w.task("asked", isAsked);
 			const things = await thingsStore(p!.server.host, context);
 			await p!.open(`/w/${things.pi}/-/~inbox/${request}?app=${CodingApp}`);
+			await browser.settled(YES);
+			const before = await browser.box(YES);
 			await browser.settled(LINK);
+			const moved = Math.abs((await browser.box(YES)).y - before.y);
+			assert.ok(moved < 10, `the link's coming moved the button by ${moved}px`);
 			await picture(`inbox-${name}`);
 			const { height } = await browser.box(LINK);
 			assert.ok(height >= 24, `${height}px to press`);
@@ -258,8 +274,8 @@ describe("the way from the question to the Changes pane", () => {
 			await wide();
 			await picture(`inbox-changes-${name}`);
 			await browser.back();
-			await browser.settled("[data-team-question] button");
-			await browser.click("[data-team-question] button");
+			await browser.settled(YES);
+			await browser.click(YES);
 			await w.task("landed", ({ state }) => state === "landed");
 			await browser.wait(`document.querySelector('${LINK}') === null`);
 			assert.deepEqual(browser.errors, []);
@@ -271,11 +287,11 @@ describe("the way from the question to the Changes pane", () => {
 			await w.submit(row.session, "docs: say what the site is");
 			await w.task("asked", isAsked);
 			await p!.open(chat);
-			await browser.settled("[data-team-question] button");
+			await browser.settled(YES);
 			// Long enough for a link that would come late.
 			await new Promise((next) => setTimeout(next, 1_500));
 			assert.equal(await browser.evaluate(`document.querySelector('${LINK}') === null`), true);
-			await browser.click("[data-team-question] button");
+			await browser.click(YES);
 			await w.task("landed", ({ state }) => state === "landed");
 			assert.deepEqual(browser.errors, []);
 		});

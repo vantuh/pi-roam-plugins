@@ -4,7 +4,7 @@
 
 import { Markdown } from "@earendil-works/elanor-markdown/react";
 import { Button, TextArea } from "@earendil-works/elanor-react";
-import { type RequestFormProps, useMessages, useRequest } from "@earendil-works/pi-roam/v1/web";
+import { ErrorLine, type RequestFormProps, useMessages, useRequest } from "@earendil-works/pi-roam/v1/web";
 import type { ReactNode } from "react";
 import { Guard } from "../../projects/wrap.tsx";
 import { messages } from "../messages.ts";
@@ -93,7 +93,7 @@ function Question<I>({
 	readonly children: ReactNode;
 }) {
 	const { t } = useMessages(messages);
-	const { canAnswer, pending, refreshing, draft, setDraft, answer, status } = form;
+	const { canAnswer, pending, failed, refreshing, draft, setDraft, answer, status } = form;
 	const note = draft?.note ?? "";
 	const sendAnswer = (isYes: boolean) => void answer({ yes: isYes, note: note.trim() });
 	return (
@@ -117,6 +117,7 @@ function Question<I>({
 							{t("notYet")}
 						</Button>
 					</div>
+					<ErrorLine text={failed && canAnswer ? t("notSent") : undefined} />
 				</>
 			) : status === "resolved" ? (
 				<GivenAnswer form={form} yes={yes} />

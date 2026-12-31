@@ -36,8 +36,9 @@ const VIEW = { kind: "part", part: ChangesPaneToken.part, tabs: "one", piece: []
 const PANES_AS_TABS = "vantuh.panes-as-tabs.watch";
 
 /**
- * The link to the pane. It is there only once the pane is known to show this reader the asked commit: not with Pi Roam's
- * version control or git plugin off, nor for somebody who may not read the files.
+ * The link to the pane. It shows only once the pane is known to show this reader the asked commit: not with Pi Roam's
+ * version control or git plugin off, nor for somebody who may not read the files. Until then it keeps its room, or on a
+ * phone, where it has a line of its own, its coming would move the button for yes away from under a finger.
  */
 export function OpenChanges({ session }: { readonly session: SessionId }) {
 	const { t } = useMessages(messages);
@@ -62,12 +63,11 @@ export function OpenChanges({ session }: { readonly session: SessionId }) {
 		});
 		return () => aborted.abort();
 	}, [at, review, overlap]);
-	if (!shown) return null;
 	const piece = ["~side", ChangesPaneToken.part];
 	return (
 		<ButtonLink
 			className={styles.changes}
-			data-team-open-changes=""
+			data-team-open-changes={shown ? "" : undefined}
 			density="compact"
 			hierarchy="tertiary"
 			href={links.href({ kind: "workspace", workspace: session as WorkspaceId }, { kind: "piece", piece })}

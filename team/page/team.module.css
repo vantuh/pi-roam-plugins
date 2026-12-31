@@ -254,6 +254,10 @@
 	min-block-size: 2rem;
 }
 
+.facts .changes:not([data-team-open-changes]) {
+	visibility: hidden;
+}
+
 .files li {
 	font: var(--semantic-typography-ui-tertiary);
 	overflow-wrap: anywhere;

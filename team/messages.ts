@@ -91,6 +91,7 @@ export const messages = teamPlugin.messages({
 		merge: "Merge",
 		notYet: "Not yet",
 		notYetWhy: "What should change? (optional)",
+		notSent: "Your answer didn't get through. Press again. A note can have 4,000 characters at most.",
 		files: (count: number) => (count === 1 ? "1 file" : `${count} files`),
 		moreFiles: (count: number) => `… and ${count} more`,
 		givenBy: (name: string, at: number) => `${name}, ${formatTime(at, SHORT_TIME)}`,
