@@ -14,8 +14,10 @@ It only arranges. The pieces come from Pi and from [branch](../branch/), [speed]
 one leaves the others in place. The usage limits stand here only if you pick **Composer meter** in their settings; by
 default they are rings in the sidebar.
 
-In a narrow composer, as on a phone, the row is one line. A name too long for it ends in an ellipsis, the branch's first,
-then the model's.
+In a wide composer the middle stands at the very centre and stays there, whatever the names are and however the numbers
+change.
+
+The row is one line, on a phone too. A name too long for it ends in an ellipsis, the branch's first, then the model's.
 
 ## Limits
 

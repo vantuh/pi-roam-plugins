@@ -8,15 +8,19 @@ What it does for people is in `README.md`.
   with an automatic margin.
 - The selectors are the transcript's `data-` marks (`data-composer-footer`, `data-composer-figures`, `data-figure`) and
   the providers' `data-providers-picker`. A change of those in Pi Roam shows as the built-in order again.
-- In a composer wider than 64rem the middle stands at the row's very centre, whatever the start and the end hold: the
-  cache figure takes a fixed width centred on the row, tok/s ends a gap before it and the context starts a gap after it
-  (out of the flow, so nothing else moves). Narrower, the middle could reach the start, so the automatic margins stay.
-- Up to 40rem the row still wraps, as Pi's does, so an error message (`data-error-line`, all the row wide) gets a line of
-  its own. One line comes from what the names ask for: a line breaks by an item's `flex-basis`, so theirs is small and
-  they grow, the pickers a thousand times faster, up to their own length. With `nowrap` the message would stand beside
-  the icon. `test/narrow.test.ts` looks at it in a browser.
-- That container query has no name: a CSS module's scoping renames `composer`, as Pi's own stylesheets say. The one for
-  more than 64rem has the name, so today it never applies and the automatic margins hold there too.
+- In a composer wider than 64rem the middle stands at the row's very centre, whatever the start and the end hold. It is
+  out of the flow and hangs on the cache figure, which has a fixed width: tok/s ends a gap before it, the context starts
+  a gap after it. The cache figure stands 2.5rem left of the centre, or the three would look pushed to the right by the
+  long context. Without tok/s its place stays empty, so nothing jumps when it comes.
+- There the row's `::after` holds the middle's room in the flow, or a long name would run under it. It counts the end as
+  the computer icon alone: with the limits in the row the names are cut that much sooner. Narrower than 64rem little would
+  be left for them, so the automatic margins stay.
+- The row still wraps, as Pi's does, so an error message (`data-error-line`, all the row wide) gets a line of its own.
+  One line comes from what the names ask for: a line breaks by an item's `flex-basis`, so theirs is small and they grow,
+  the pickers a thousand times faster, up to their own length. With `nowrap` the message would stand beside the icon.
+- The container queries have no name: a CSS module's scoping renames `composer`, as Pi's own stylesheets say, and the
+  rule never applies. The nearest container is Elanor's `composer`, the panel around the field and the row.
+- `test/narrow.test.ts` (a phone) and `test/wide.test.ts` look at the row in a browser.
 - Up to 40rem Pi hides the cache figure and the context's number; with no tok/s either, nothing carries the middle's
   margin.
 - With a phone's More button in the row (`data-composer-more`), the row is centred instead of on its baseline: the icon

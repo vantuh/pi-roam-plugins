@@ -2,69 +2,23 @@
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { after, afterEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
-import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import {
-	BROWSER_SKIP,
-	ids,
-	type OpenedPage,
-	openPage,
-	owner,
-	PHONE,
-	TEST_MODEL_PROVIDER,
-	testModelProvider,
-	thingsStore,
-} from "@earendil-works/pi-roam/v1/testing";
-import { repositoryOf } from "../../projects/test/repository.ts";
+import { BROWSER_SKIP, type OpenedPage, PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { LONG_BRANCH, LONG_MODEL, rowWorld } from "./row.ts";
 
-const repository = await repositoryOf(["footer", "context", "branch", "limits", "speed", "theme"]);
-const folder = realpathSync(mkdtempSync(join(tmpdir(), "footer-")));
-const git = (...args: string[]) => execFileSync("git", ["-C", folder, ...args]);
-git("init", "-qb", "main");
-git("-c", "user.name=Test", "-c", "user.email=test@localhost", "commit", "-qm", "First", "--allow-empty");
-after(async () => {
-	rmSync(folder, { recursive: true, force: true });
-	await repository.remove();
-});
+const world = await rowWorld();
+after(() => world.remove());
 
 const FIGURE = '[data-composer-footer] [data-figure="context"]';
 const POPOVER = '[data-figure-detail="context"][data-open]';
-const LONG_BRANCH = "team/one-line-under-the-message-box-on-a-phone";
-const LONG_MODEL = "Some Very Long Model Name 5.6 With Extended Thinking";
 
 let p: OpenedPage;
 afterEach(() => p?.close(context));
 
-async function openSession(): Promise<void> {
-	p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport: PHONE }, context);
-	const things = await thingsStore(p.server.host, context);
-	const by = { kind: "person", person: p.as.person } as const;
-	const provider = await testModelProvider(
-		p.server,
-		{ workspace: things.pi, by: { ...by, name: p.as.name } },
-		context,
-	);
-	const project = await things.makeWorkspace(
-		{ kind: Project.name, name: "Shop", workspace: things.pi, input: { folder }, by },
-		context,
-	);
-	const model = { provider, model: ids.model("faux-thinking"), thinking: "high" } as const;
-	const session = await things.makeWorkspace(
-		{ kind: SessionWorkspace.name, name: "Phone", workspace: project, input: { model }, by },
-		context,
-	);
-	await p.open(`/at/w/${session}?app=${CodingApp}`);
-}
-
 /** Shows the page as in `language`, on `branch`: its number words are the browser's, and it asks for the branch as it opens. */
 async function show(language: string, branch: string): Promise<void> {
-	git("checkout", "-qB", branch);
+	world.git("checkout", "-qB", branch);
 	await p.browser.call("Emulation.setLocaleOverride", { locale: language });
 	await p.browser.reload();
 	await p.browser.wait(`document.querySelector("[data-vantuh-branch]")?.textContent === "${branch}"`);
@@ -106,7 +60,7 @@ async function oneLine(): Promise<string[]> {
 }
 
 it("a phone's row is one line inside the field, whatever its names are", { skip: BROWSER_SKIP }, async () => {
-	await openSession();
+	p = await world.open(PHONE);
 	for (const language of ["uk", "en"])
 		for (const branch of ["main", LONG_BRANCH]) {
 			await show(language, branch);

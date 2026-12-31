@@ -9,8 +9,8 @@
  *   end:    where it works, usage limits (vantuh.limits)
  *
  * The middle and the end each start with an automatic margin, so the free room splits between the two gaps and the
- * middle group stands between the start and the end. The cost figure is hidden. Attribute selectors only, so CSS-module
- * scoping renames nothing.
+ * middle group stands between the start and the end; a wide composer has it at the very centre. The cost figure is
+ * hidden. Attribute selectors only, so CSS-module scoping renames nothing.
  */
 
 [data-composer-footer] > div:has(> [data-composer-figures]),
@@ -78,63 +78,73 @@
 }
 
 /*
- * A narrow composer (40rem, where Elanor and Pi switch theirs) keeps one line, whatever the names are. Pi's row wraps by
- * what its items ask for, so the names ask for little (the branch for "main") and grow into the room there is, up to
- * their own length: the pickers first, so the branch's name is the first cut. An error message still wraps below, in a
- * line of its own. No container name: scoping would rename it.
+ * One line, whatever the names are. Pi's row wraps by what its items ask for, so the names ask for little (the branch
+ * for "main") and grow into the room there is, up to their own length: the pickers first, so the branch's name is the
+ * first cut. An error message still wraps below, in a line of its own.
  */
-@container (inline-size <= 40rem) {
-	[data-composer-footer] > div:has([data-providers-picker]) {
-		flex: 1000 1 6rem;
-		max-inline-size: max-content;
-	}
+[data-composer-footer] > div:has([data-providers-picker]) {
+	flex: 1000 1 6rem;
+	max-inline-size: max-content;
+}
 
-	/* Flex: its button is cut with it. */
-	[data-composer-footer] [data-vantuh-branch] {
-		display: flex;
-		flex: 1 1 4rem;
-		min-inline-size: 0;
-		max-inline-size: max-content;
-	}
+/* Flex: its button is cut with it. */
+[data-composer-footer] [data-vantuh-branch] {
+	display: flex;
+	flex: 1 1 4rem;
+	min-inline-size: 0;
+	max-inline-size: max-content;
 }
 
 /*
  * A wide composer: the middle stands at the row's very centre, whatever the start and the end hold (the automatic
- * margins only centre it between them, so a long model name pushed it aside). The cache figure takes a fixed width
- * (seven digits' room, "CH 100%") centred on the row; tok/s ends a gap before it, the context starts a gap after it.
- * Out of the flow, so the start and the end keep their places; below 64rem the middle could reach the start, and the
- * flow above stays.
+ * margins only centre it between them, so a long model name pushed it aside). It hangs on the cache figure, which takes
+ * a fixed width (seven digits' room, "CH 100%"): tok/s ends a gap before it, the context starts a gap after it, so no
+ * number that changes moves another. The context is the widest, so the axis is 2.5rem before the row's centre, and the
+ * three together are in the middle. Out of the flow, on the row's first line: an error message makes a second one.
+ * No container name: scoping would rename it.
  */
-@container composer (inline-size > 64rem) {
-	[data-composer-footer] {
+@container (inline-size > 64rem) {
+	[data-composer-footer]:has([data-composer-figures]) {
+		--vantuh-footer-axis: calc(50% - 2.5rem);
 		--vantuh-footer-half: calc(3.5ch + var(--semantic-dimension-space-control-padding-inline-small));
 		--vantuh-footer-gap: var(--semantic-dimension-space-gap-small);
 
 		position: relative;
+		align-items: center;
+	}
+
+	/*
+	 * Holds the end's half and the middle's room in the flow (tok/s's too while there is none), so the names are cut
+	 * before they reach it.
+	 */
+	[data-composer-footer]:has([data-composer-figures])::after {
+		content: "";
+		order: 5;
+		flex: none;
+		inline-size: calc(50% + 7rem);
 	}
 
 	[data-composer-footer] [data-vantuh-speed],
 	[data-composer-figures] [data-figure="cache"],
 	[data-composer-figures] [data-figure="context"] {
 		position: absolute;
-		inset-block-start: 50%;
-		margin-inline-start: 0;
-		translate: 0 -50%;
+		inset-block-start: 0;
 	}
 
 	[data-composer-figures] [data-figure="cache"] {
 		box-sizing: border-box;
 		justify-content: center;
 		inline-size: calc(2 * var(--vantuh-footer-half));
-		inset-inline-start: calc(50% - var(--vantuh-footer-half));
+		inset-inline-start: calc(var(--vantuh-footer-axis) - var(--vantuh-footer-half));
 	}
 
 	[data-composer-footer] [data-vantuh-speed] {
-		inset-inline-end: calc(50% + var(--vantuh-footer-half) + var(--vantuh-footer-gap));
+		padding-block: var(--semantic-dimension-space-control-padding-block-small);
+		inset-inline-end: calc(100% - var(--vantuh-footer-axis) + var(--vantuh-footer-half) + var(--vantuh-footer-gap));
 	}
 
 	[data-composer-figures] [data-figure="context"] {
-		inset-inline-start: calc(50% + var(--vantuh-footer-half) + var(--vantuh-footer-gap));
+		inset-inline-start: calc(var(--vantuh-footer-axis) + var(--vantuh-footer-half) + var(--vantuh-footer-gap));
 	}
 }
 
