@@ -28,7 +28,9 @@ import {
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { SessionDefaultsKind } from "@earendil-works/pi-roam/v1/sessions";
 import { CardTakers } from "../kanban/takers.ts";
-import { AllTeams, DEFAULT_SETTINGS, MEMORY_LIMIT, type SessionRole, TeamKind } from "./contract.ts";
+import { NOTE_LIMIT } from "../memory/contract.ts";
+import { Keepers } from "../memory/keepers.ts";
+import { AllTeams, DEFAULT_SETTINGS, MAIN_NAME, type SessionRole, TeamKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { teamPlugin } from "./plugin.ts";
 import { LandQuestion, MergeRequestQuestion } from "./questions.ts";
@@ -41,6 +43,7 @@ import { serveAskedChange } from "./tasks/asked-change.ts";
 import { type AgentCall, requireMain, teamOf } from "./tasks/caller.ts";
 import { closeTask, conclude } from "./tasks/close.ts";
 import { serveEngine } from "./tasks/engine.ts";
+import { MAX_ROWS } from "./tasks/job.ts";
 import { projectOverview } from "./tasks/overview.ts";
 import { proposeMergeRequest } from "./tasks/propose-merge-request.ts";
 import { recordReview, submit } from "./tasks/review-and-submit.ts";
@@ -65,6 +68,11 @@ function callingSession(caller: Caller): SessionId {
 	return caller.session;
 }
 
+/** For a page or a worker from before the memory was a plugin of its own. They end within moments of an update. */
+const memoryMoved = async (): Promise<never> => {
+	throw invalid("args", "team: the project's memory is a plugin of its own now; try again in a moment");
+};
+
 export default defineFacet((host, self) => {
 	serveStore(host);
 	serveEngine(host);
@@ -76,6 +84,16 @@ export default defineFacet((host, self) => {
 	contribute(host, teamPlugin.id("forget"), (self) => {
 		const store = self.get(TeamStore, {});
 		self.contribute(SessionRemoved, async (session, ctx) => void (await store.sessionGone({ session }, ctx)));
+	});
+	// Only Main writes the memory of its project.
+	contribute(host, teamPlugin.id("keeper"), (self) => {
+		const teams = self.liveQuery(self.get(TeamStore, {}).teams.all, {}, { first: MAX_ROWS });
+		self.contribute(
+			Keepers,
+			self.derive([teams], ([{ rows }]) =>
+				Object.fromEntries(rows.map(({ project, main }) => [project, { session: main, name: MAIN_NAME }])),
+			),
+		);
 	});
 	thingServer(host, TeamKind, {
 		// A page or a worker of a version before is told no more than it knows: 1 is from before a task could be for a
@@ -114,7 +132,7 @@ export default defineFacet((host, self) => {
 				settings: () => self.derive([row], ([{ rows }]) => rows[0]?.settings ?? DEFAULT_SETTINGS),
 				tasks: () => self.list("tasks", [[store.shown.ofTeam, { team }]]).value,
 				memory: () =>
-					self.derive([self.liveQuery(store.memory.ofTeam, { team }, { first: MEMORY_LIMIT })], ([{ rows }]) => [
+					self.derive([self.liveQuery(store.oldNotes.ofTeam, { team }, { first: NOTE_LIMIT })], ([{ rows }]) => [
 						...rows,
 					]),
 				mine: () =>
@@ -130,11 +148,9 @@ export default defineFacet((host, self) => {
 					return { session: await runtime.value.host.root((root) => ensureMain(team, person, root), ctx) };
 				},
 				change: (args, ctx) => changeSettings({ store, team, root: ctx }, args.change),
-				readMemories: ({ slugs }, ctx) => store.readMemories({ team, slugs }, ctx),
-				forget: async ({ slug }, ctx) => {
-					await store.remember({ team, ops: [{ op: "delete", slug }] }, ctx);
-					return null;
-				},
+				readMemories: memoryMoved,
+				forget: memoryMoved,
+				remember: memoryMoved,
 				close: ({ task }, ctx) =>
 					runtime.value.host.root(async (root) => {
 						const { main } = await teamOf({ store, team, root });
@@ -145,11 +161,6 @@ export default defineFacet((host, self) => {
 						await stopRun(found.session, root);
 						return null;
 					}, ctx),
-				remember: ({ ops }, ctx) =>
-					asAgent(ctx, async (call) => {
-						await requireMain(call);
-						return { said: await store.remember({ team, ops }, ctx) };
-					}),
 				configure: (args, ctx) =>
 					asAgent(ctx, async (call) => {
 						await requireMain(call);

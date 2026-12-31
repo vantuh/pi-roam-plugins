@@ -1,0 +1,24 @@
+/* A page that is one column of text and rows, for the memory and the Team page (`../team/page/`). */
+
+/*
+ * What scrolls is the whole pane. Its scrollbar stands where those of Pi Roam's own pages do: in the room that Pi Roam
+ * keeps for it beside the content (`--hosted-gutter`). In a session's tab there is no such room, and the tab scrolls.
+ */
+.page {
+	flex: 1;
+	margin-inline-end: calc(-1 * var(--hosted-gutter, 0px));
+	min-block-size: 0;
+	overflow-y: auto;
+	padding-inline-end: var(--hosted-gutter, 0px);
+}
+
+/* Room for the scrollbar on both sides, whether it shows or not. So the column stays in the middle, and nothing moves when
+ * the page grows. */
+[data-coding-hosted-view] .page {
+	scrollbar-gutter: stable both-edges;
+}
+
+.column {
+	margin-inline: auto;
+	max-inline-size: 46rem;
+}

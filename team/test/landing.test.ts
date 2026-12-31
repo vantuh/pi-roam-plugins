@@ -175,7 +175,7 @@ describe("tasks that land on a feature branch", () => {
 	});
 });
 
-it("lets only Main hand out work and remember, and a coordinator speak for its own task", async () => {
+it("lets only Main hand out work, and a coordinator speak for its own task", async () => {
 	w = await new World().open();
 	const row = await w.started("One");
 	const start = { title: "Two", prompt: "x", call: "2" };
@@ -183,15 +183,5 @@ it("lets only Main hand out work and remember, and a coordinator speak for its o
 		w.as(row.session, (ref, ctx) => ref.start!(start, ctx)),
 		/only Main/,
 	);
-	const ops = [
-		{ op: "add" as const, slug: "tabs", kind: "decision" as const, line: "Tabs, not spaces", body: "Said so." },
-	];
-	await assert.rejects(
-		w.as(row.session, (ref, ctx) => ref.remember!({ ops }, ctx)),
-		/only Main/,
-	);
-	await w.as(w.main, (ref, ctx) => ref.remember!({ ops }, ctx));
-	const read = await w.as(row.session, (ref, ctx) => ref.readMemories!({ slugs: ["tabs"] }, ctx));
-	assert.equal(read[0]?.body, "Said so.");
 	await assert.rejects(w.submit(w.main), /only a task's coordinator/);
 });

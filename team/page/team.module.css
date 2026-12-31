@@ -1,30 +1,10 @@
 /* The Team page and the two questions. All colours and sizes are variables of Elanor, Pi Roam's design system, so that a
  * theme changes them here too. */
 
-/*
- * What scrolls is the whole pane. Its scrollbar stands where those of Pi Roam's own pages do: in the room that Pi Roam
- * keeps for it beside the content (`--hosted-gutter`). In a session's tab there is no such room, and the tab scrolls.
- */
-.page {
-	flex: 1;
-	margin-inline-end: calc(-1 * var(--hosted-gutter, 0px));
-	min-block-size: 0;
-	overflow-y: auto;
-	padding-inline-end: var(--hosted-gutter, 0px);
-}
-
-/* Room for the scrollbar on both sides, whether it shows or not. So the column stays in the middle, and nothing moves when
- * the page grows. */
-[data-coding-hosted-view] .page {
-	scrollbar-gutter: stable both-edges;
-}
-
-.column {
+.parts {
 	display: flex;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-large);
-	margin-inline: auto;
-	max-inline-size: 46rem;
 }
 
 .part,
@@ -40,25 +20,6 @@
 	list-style: none;
 	margin: 0;
 	padding: 0;
-}
-
-/* A part's title, and at the end of the same line its buttons. An error gets a line of its own. */
-.head {
-	align-items: baseline;
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: space-between;
-}
-
-.head > [role="alert"],
-.acts > [role="alert"] {
-	flex-basis: 100%;
-	order: 1;
-}
-
-.head button,
-.acts button {
-	min-block-size: 2.75rem;
 }
 
 .item {
@@ -104,61 +65,6 @@
 	min-inline-size: 0;
 }
 
-.memory {
-	border-block-end: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-}
-
-/* The whole line can be pressed. */
-.unfold {
-	align-items: baseline;
-	background: none;
-	border: 0;
-	color: inherit;
-	cursor: pointer;
-	display: flex;
-	font: inherit;
-	inline-size: 100%;
-	min-block-size: 2.75rem;
-	padding-block: var(--semantic-dimension-space-padding-x-small);
-	padding-inline: 6px 0;
-	text-align: start;
-}
-
-/* The arrow has a fixed width, so that the unfolded text can start exactly below the line's words. */
-.unfold::before {
-	inline-size: 1ch;
-}
-
-.unfolded {
-	padding-inline-start: calc(12px + 1ch);
-}
-
-.text {
-	overflow-wrap: anywhere;
-	padding-block-start: var(--semantic-dimension-space-padding-x-small);
-	-webkit-user-select: text;
-	user-select: text;
-}
-
-/* Headings inside a memory's text are no bigger than those of the page. */
-.text :is(h1, h2, h3, h4, h5, h6) {
-	font: var(--semantic-typography-ui-primary);
-	font-weight: var(--semantic-font-weight-ui-selected);
-	margin-block-start: var(--semantic-dimension-space-gap-medium);
-}
-
-.text :is(pre, code) {
-	white-space: pre-wrap;
-}
-
-.acts {
-	align-items: center;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0 var(--semantic-dimension-space-gap-small);
-	justify-content: flex-end;
-}
-
 .words {
 	display: flex;
 	flex-direction: column;
@@ -175,10 +81,6 @@
 	font: var(--semantic-typography-ui-tertiary);
 	margin: 0;
 	overflow-wrap: anywhere;
-}
-
-.acts > .quiet {
-	flex-basis: 100%;
 }
 
 .quiet [data-state="asking"] {
@@ -234,16 +136,14 @@
 	display: none;
 }
 
-.fold summary::before,
-.unfold::before {
+.fold summary::before {
 	content: "›" / "";
 	display: inline-block;
 	flex: none;
 	margin-inline-end: 6px;
 }
 
-.fold[open] summary::before,
-.unfold[aria-expanded="true"]::before {
+.fold[open] summary::before {
 	transform: rotate(90deg);
 }
 
@@ -314,12 +214,4 @@
 /* Pi Roam's card says "Answered by …" right before the form. It is hidden once the plugin's own line has the name. */
 [data-request-settled]:has(+ .question [data-team-given-by]) {
 	display: none;
-}
-
-/*
- * A note to the model takes no room in the chat: its row loses the space above and below that every row has. The row itself
- * has to stay, without a height. The chat finds the reader's place by its rows, and `display: none` would take this one out.
- */
-[data-row-key]:has(> [data-transcript-entry] > .noNote) {
-	padding-block: 0;
 }

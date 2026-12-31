@@ -29,7 +29,7 @@ import { ProjectsApp } from "../plugin.ts";
 import { repositoryOf } from "./repository.ts";
 
 /** `team` imports from it, and without it doesn't start. */
-const BESIDE = ["kanban", "panes-as-tabs"];
+const BESIDE = ["kanban", "memory", "panes-as-tabs"];
 
 const repositories = new Map<string, Awaited<ReturnType<typeof repositoryOf>>>();
 after(async () => {

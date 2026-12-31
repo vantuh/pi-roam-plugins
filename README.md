@@ -58,6 +58,7 @@ Every plugin has a README with what it is for, how to use it and where its limit
 | --- | --- |
 | [kanban](kanban/) | A board per project that you and its agents share |
 | [team](team/) | One lasting session per project that hands work to others; reviewed, checked, merged after your yes; off until you turn it on |
+| [memory](memory/) | Short notes on what a project's agents have to know next time; they write them, you read, copy or forget them |
 | [send-modes](send-modes/) | Steer, queue or interrupt while the agent works |
 | [dictation](dictation/) | Speak instead of typing, transcribed on your machine |
 | [read-aloud](read-aloud/) | Reads an answer to you in Ukrainian or English, voiced on your machine |

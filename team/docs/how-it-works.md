@@ -74,17 +74,16 @@ When its session is deleted, `sessionGone` in `store/store.ts` does it. `landed`
 
 The top folder also holds what several parts share: `contract.ts` (the data's shapes, and what can be called),
 `questions.ts` (what is asked of a person before a landing and before a merge request, and what they can answer),
-`messages.ts` (the words people see), `beside-chat.ts` (opens a tab beside a session's chat), `memory-text.ts` (a memory
-as text, for agents and for people) and `plugin.ts` (makes the plugin's names).
+`messages.ts` (the words people see), `beside-chat.ts` (opens a tab beside a session's chat) and `plugin.ts` (makes the
+plugin's names).
 
 ### `store/`: what is remembered
 
 The tables. Each write happens whole or not at all. It must not ask who calls, nor touch git or a session.
 
-- `tables.ts`: what is kept, column by column: teams, tasks, reviews, memories, merge requests, and messages to sessions
-  that are not delivered yet (`Reports`).
+- `tables.ts`: what is kept, column by column: teams, tasks, reviews, merge requests, messages to sessions that are
+  not delivered yet (`Reports`), and the notes from before the memory was a plugin of its own.
 - `store.ts`: every query and every write.
-- `memory.ts`: the rules for a change of the project's memory.
 
 ### `tasks/`: a task's life
 
@@ -107,6 +106,7 @@ agent's tool only writes down what is wanted, and the engine does it a moment la
 | `clean-up.ts` | Removes a finished task's worktree and branch, and archives its session | | `cleanUp`, `archiveSession` |
 | `close.ts` | Ends a task that won't land | `conclude` | |
 | `propose-merge-request.ts` | Asks a person about a feature's merge request, and has it made | `propose_mr` → `proposeMergeRequest` | `followMergeRequest` |
+| `give-memory.ts` | Has the project get its memory, with the notes the team kept before that was a plugin of its own | | `giveMemory` |
 | `follow-card.ts` | Moves the kanban card a task is for: to `doing` at its start, to `review` once all tasks for the card are over and one landed | | `followCard` |
 | `overview.ts` | Tells Main how things stand; its note reads that, no tool | `projectOverview` | |
 | `settings.ts` | Changes how work lands, if the repository can follow, and the models | `configure` → `changeSettings` | |
@@ -142,8 +142,7 @@ in Main's session).
 
 - `prompts.ts`: the instructions for Main and for a coordinator.
 - `roles.ts`: the helpers: instructions, tools, the shape of their answer.
-- `memory-section.ts`: the project's memory in the instructions.
-- `note.ts`: tells an agent what changed since its last turn.
+- `overview-note.ts`: tells Main how the project stands, when that is new.
 - `main-tools.ts`, `coordinator-tools.ts`, `shared-tools.ts`: the tools of the one, of the other, and of both. Most only
   pass the call on to the server; `role` puts a helper's task together itself.
 - `compact.ts`: Main's tool to shorten its own conversation.
@@ -152,7 +151,7 @@ in Main's session).
 
 They draw what the server says and call its methods. They must not guard anything: a hidden button protects nothing.
 
-- `page/screen.tsx`: the Team page, made of four parts: `page/tasks.tsx`, `page/memories.tsx`,
+- `page/screen.tsx`: the Team page, made of three parts: `page/tasks.tsx`,
   `page/landing-settings.tsx` (how work lands) and `page/models.tsx` (the model of each role). `page/part.tsx`: the frame around each.
 - `page/questions.tsx`: how a person sees the two questions. `page/open-changes.tsx`: the link from there to the code.
   `page/team.module.css`: the styles of the page and the questions.
@@ -181,7 +180,9 @@ web.tsx   ─→ page/
 All use the shared files at the top, and no arrow goes back. `server.ts` also uses `sessions/` itself. `store/` serves
 `server.ts`, `tasks/` and `sessions/` (`landing/` takes only its types). The sidebar, `page/`, `beside-chat.ts`,
 `sessions/cards.ts`, `tasks/follow-card.ts`, `server.ts` and `web.tsx` use files of three other plugins: `projects` (the
-projects dashboard), `kanban` (the board) and `panes-as-tabs` (a session's parts as tabs).
+projects dashboard), `kanban` (the board) and `panes-as-tabs` (a session's parts as tabs). A fourth is `memory`, which
+keeps what the project's agents have to remember: `server.ts` tells it that Main writes, `tasks/give-memory.ts` has it made,
+`agents/` names its tools and puts its own note before a message by the same code, and `page/` has its page's outline.
 
 ## The few ideas to know
 
@@ -196,8 +197,8 @@ projects dashboard), `kanban` (the board) and `panes-as-tabs` (a session's parts
   calls, never by what it says it is. Only what the server can't see is refused in the worker: Main and its helpers can't
   use `write` and `edit`, a coordinator can't record a review itself, and only Main can shorten its conversation.
 - **Instructions stay the same, news comes as a note.** A model that finds the beginning of a conversation unchanged
-  doesn't have to read it again, which saves time and money. New instructions would undo that. So what changed in the
-  memory, and for Main how things stand, goes in front of the next message instead (`agents/note.ts`).
+  doesn't have to read it again, which saves time and money. New instructions would undo that. So how things
+  stand goes in front of Main's next message instead (`agents/overview-note.ts`), as what changed in the memory does.
 
 ## Where to look when…
 
@@ -225,7 +226,8 @@ The plugin's own:
 - **look**: what the engine does each second: read what is stored and see what is to be done.
 - **job**: one thing the engine does, such as starting a task. It runs beside the others and under a name of its own.
 - **report**: a message from the plugin to a session. It is stored first and then sent, and it wakes the agent.
-- **note**: news that goes in front of an agent's next message (`agents/note.ts`). The `note` a coordinator submits is
+- **note**: how things stand, in front of Main's next message (`agents/overview-note.ts`). An entry of the project's memory
+  is a note as well, but not this plugin's. The `note` a coordinator submits is
   another thing: words for Main alone. So is that of an answer: what the person wrote along with it.
 - **review**: what a reviewer found in the code at one commit. The tool that records it is called `verdict`.
 - **review gate**: the rule that no code lands without a good review of it (`reviewGate`).

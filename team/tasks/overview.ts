@@ -1,5 +1,5 @@
 // How the project stands, in words: the tasks at work, what finished last, how work lands. Main reads it in front of
-// the messages it gets (`../agents/note.ts`).
+// the messages it gets (`../agents/overview-note.ts`).
 
 import { FINAL_STATES } from "../contract.ts";
 import { baseRefOf, branchRef, commitsAhead } from "../landing/git.ts";

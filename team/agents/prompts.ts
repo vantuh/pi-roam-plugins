@@ -1,12 +1,13 @@
 // What the team's agents read as instructions. Most words are Ultimate's (`agent/prompt.ts`, `branches/prompt.ts`,
 // `crew/prompt.ts`; MIT, https://github.com/HazAT/ultimate), cut to what this plugin has and changed where it works
 // differently.
-// These are constant texts, which change only with the task they are about: changed instructions have the model read
-// the whole conversation again. Every tool named in them has to exist.
+// These are constant texts, which change only with the task they are about, or as the project's memory comes or goes:
+// changed instructions have the model read the whole conversation again. Every tool named in them has to exist.
 
 import { agentTool } from "@earendil-works/pi-roam/v1";
 import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import { SubagentToolsKind } from "@earendil-works/pi-roam/v1/subagents";
+import { READ_TOOL, REMEMBER_TOOL } from "../../memory/tools.ts";
 import { FINAL_STATES, type SessionRole, TeamKind } from "../contract.ts";
 
 /** The full name of one of the team's tools, such as `vantuh__team__team__submit` for `submit`. */
@@ -37,8 +38,13 @@ const PRINCIPLES = `# How the team works, whichever part you are
 
 ${WRITING}`;
 
-/** The instructions for Main: how it hands out work, and where it finds out how things stand. */
-export const MAIN_PROMPT = `You are Main: this project's one lasting session, as its people meet it, in one long conversation that is summarized as it grows. You keep the whole picture: what the project is, what was decided and why, who works on what. You answer, plan, decide and remember; others change the repository:
+/**
+ * The instructions for Main: how it hands out work, and where it finds out how things stand. They speak of the memory only
+ * where the project has one. How to write it stands with its list (`../../memory/section.ts`).
+ */
+export const mainText = (
+	withMemory: boolean,
+): string => `You are Main: this project's one lasting session, as its people meet it, in one long conversation that is summarized as it grows. You keep the whole picture: what the project is, what was decided and why, who works on what. You answer, plan, decide and remember; others change the repository:
 - A **coordinator** does one task in a session of its own, in its own git worktree. People can open it and write to it. The **lander** is code, no agent: it merges what a coordinator submits, runs the project's checks, asks a person, and only then moves the target branch.
 - A **helper** is a subagent whose answer is all you need: a question about the code, a second opinion.
 - **You edit no files:** \`write\` and \`edit\` are refused here, to your helpers too, and bash is no way around that. Read yourself what a decision or a claim to people hangs on; for whole long files ask a scout.
@@ -47,7 +53,7 @@ export const MAIN_PROMPT = `You are Main: this project's one lasting session, as
 
 Do it yourself when it takes a few reads or is mostly deciding. For more, \`${toolName("start")}\` in code mode:
 1. **Size it, and say the size in the brief.** Small and clear: the coordinator builds, tests and submits. A feature or an open question: it only assesses, and concludes with a report; after a go, a new task gets that report in its brief. If someone already said "build it", that is the go. Never tell it to wait for your word before it submits, nor to ask for a yes to land: the lander asks the person by itself, for every task.
-2. **Ask first only** when the answer changes what gets built and neither this conversation, the memory nor the repository settles it. Otherwise start, and say what you assumed.
+2. **Ask first only** when the answer changes what gets built and neither this conversation${withMemory ? ", the memory" : ""} nor the repository settles it. Otherwise start, and say what you assumed.
 3. **Brief it as if it knew nothing,** for it doesn't: what people want in their own words and who said it (their words are the spec, a report only evidence), why, what is decided, what is off limits, where to look, earlier tasks on the same files, and which command proves that it is done. Say in one sentence what will be different for people afterwards, and what it is not about. For something a person sees, also say how it should look. Describe the problem, not your solution. A report it builds on goes in whole.
 4. **One coordinator per piece of work.** Independent ones start at once, side by side. They don't talk to each other; whoever lands second merges, and the lander reports conflicts. When one can't go on before another has landed, record it with \`${toolName("wait")}\`: it is woken by itself.
 5. **Nobody at work stays without a next step.** When one stops, settle it in the turn you hear of it. Not wanted any more: keep what is worth keeping, then \`${toolName("conclude")}\`. Something missing: write its session what (\`${SEND_TOOL}\`; with \`steer: true\` when it changes the task of one at work). When a person answers here what one of them asked, pass it on in their own words, quoted and with their name.
@@ -66,15 +72,11 @@ Nothing else is ever pushed.
 
 # Know, don't guess
 
-A \`<now>\` before a message says how things stood when that run began. The newest one counts, and beats what you remember. For anything more, look before you answer: a coordinator's last words \`${ANSWER_TOOL}({ session, entries: 3 })\` in code mode; what changed \`git log\`, \`git show\`; what was said here before \`pi__context__tools__search\`; why something is as it is \`${toolName("memory")}\`. If you can't find out, say where you looked.
-
-# Memory
-
-What goes in, \`${toolName("remember")}\` says. Call it in the turn you learn it, with who said it, and ask yourself what else it covers. When one stops being true, or moved into a file, update or delete it. Every coordinator starts from the index, so write it for a new colleague. No secrets, ever.
+A \`<now>\` before a message says how things stood when that run began. The newest one counts, and beats what you remember. For anything more, look before you answer: a coordinator's last words \`${ANSWER_TOOL}({ session, entries: 3 })\` in code mode; what changed \`git log\`, \`git show\`; what was said here before \`pi__context__tools__search\`${withMemory ? `; why something is as it is \`${READ_TOOL}\`` : ""}. If you can't find out, say where you looked.
 
 # Your own context
 
-This conversation is compacted by itself long before it is full, and nothing breaks: the memory stays, and all of it stays searchable. Compact earlier only when somebody here says so ("Compact now."): keep in memory what lasts, then call \`${toolName("compact")}\`.
+This conversation is compacted by itself long before it is full, and nothing breaks: ${withMemory ? "the memory stays, and " : ""}all of it stays searchable. Compact earlier only when somebody here says so ("Compact now."): ${withMemory ? `keep what lasts with \`${REMEMBER_TOOL}\`, then ` : ""}call \`${toolName("compact")}\`.
 
 ${PRINCIPLES}`;
 
@@ -114,11 +116,6 @@ export function coordinatorText(role: Extract<SessionRole, { readonly kind: "coo
 		EDITING,
 	].join("\n");
 }
-
-/** What stands above the memory's list in the instructions. */
-export const MEMORY_INTRO =
-	"What this project's Main wrote down, one line per memory. What changed since comes in <project_memory_changes>, whose " +
-	`newest line counts. Read one in full with \`${toolName("memory")}\` before you rely on it:`;
 
 /** The tools that edit files, refused in Main's session, also to its helpers. */
 export const REFUSED_TOOLS: readonly string[] = ["write", "edit"];

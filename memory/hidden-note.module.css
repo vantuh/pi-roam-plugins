@@ -1,0 +1,7 @@
+/*
+ * A note to the model takes no room in the chat: its row loses the space above and below that every row has. The row itself
+ * has to stay, without a height. The chat finds the reader's place by its rows, and `display: none` would take this one out.
+ */
+[data-row-key]:has(> [data-transcript-entry] > .note) {
+	padding-block: 0;
+}

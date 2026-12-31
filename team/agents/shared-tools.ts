@@ -1,4 +1,4 @@
-// The tools that Main and a coordinator both have: reading memories, ending a task, waiting for another one, preparing
+// The tools that Main and a coordinator both have: ending a task, waiting for another one, preparing
 // a helper. Each function here makes one tool, and `worker.ts` decides who gets it.
 // Here is also how every tool of the team calls the server (`callTeam`), which decides whether the caller may.
 
@@ -6,7 +6,7 @@ import { arr, type Context, described, lit, map, obj, oneOf, opt, str, unknown }
 import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
 import { chord } from "@earendil-works/pi-roam/v1/worker";
 import { answered, defineTool, getThingWith, type HeldThing } from "@earendil-works/pi-roam/v1/worker/harness";
-import { Memory, TaskId, type TeamId, TeamKind } from "../contract.ts";
+import { TaskId, type TeamId, TeamKind } from "../contract.ts";
 import { SPAWN_TOOL, toolName } from "./prompts.ts";
 import { HELPER_ROLE_NAMES, HELPER_ROLES, helperTask } from "./roles.ts";
 
@@ -29,21 +29,6 @@ export const callTeam = <T>(
 /** For tools that answer with a text: the shape of that answer, and the answer itself from what the server said. */
 export const TEXT_ANSWER = str();
 export const textAnswer = (value: { readonly said: string }) => answered(value.said);
-
-export function memoryTool(team: TeamId) {
-	return defineTool({
-		name: toolName("memory"),
-		direct: true,
-		scope: "main",
-		description:
-			"Reads memories of this project in full: decisions, facts and lessons that no file holds, by the slugs in the index.",
-		parameters: obj({ slugs: arr(str(), { min: 1, max: 150 }) }),
-		structuredOutputSchema: arr(Memory),
-		replay: "safe",
-		execute: async (args, _api, context) =>
-			answered([...(await callTeam(team, context, (server, ctx) => server.readMemories(args, ctx)))]),
-	});
-}
 
 export function concludeTool(team: TeamId, byMain: boolean) {
 	return defineTool({

@@ -32,10 +32,13 @@ import { type CardOfTask, type SettingsChange, type TeamId, TeamKind } from "../
 import { TeamStore } from "../store/store.ts";
 import type { TaskRow } from "../store/tables.ts";
 
-const repository = await repositoryOf(["team"], ["kanban", "projects", "panes-as-tabs"]);
-after(() => repository.remove());
+const repository = await repositoryOf(["team"], ["kanban", "memory", "projects", "panes-as-tabs"]);
+const beside = await repositoryOf(["team", "memory"], ["kanban", "projects", "panes-as-tabs"]);
+after(() => Promise.all([repository.remove(), beside.remove()]));
 
+/** The team with every plugin off that it only uses where it is on. */
 export const PLUGINS = [repository.root, TEST_MODEL_PROVIDER];
+export const WITH_MEMORY = [beside.root, TEST_MODEL_PROVIDER];
 
 export const git = (cwd: string, ...args: string[]) =>
 	execFileSync("git", ["-c", "commit.gpgSign=false", ...args], { cwd, encoding: "utf8" }).trim();
@@ -58,18 +61,19 @@ export class World {
 	team!: TeamId;
 	main!: SessionId;
 
-	/** `given`: a page's own server and who is signed in there. */
+	/** `given`: a page's own server and who is signed in there; without it, a server with `plugins`. */
 	async open(
 		scripts: Scripts = {},
 		change: SettingsChange = {},
 		given?: { readonly server: TestServer; readonly as: World["me"] },
+		plugins = PLUGINS,
 	): Promise<this> {
 		process.env.TEAM_WORKTREES = join(this.base, "worktrees");
 		execFileSync("git", ["init", "-qb", "main", this.repo]);
 		git(this.repo, "config", "user.name", "Test");
 		git(this.repo, "config", "user.email", "test@example.com");
 		commit(this.repo, "app.js", "export const a = 1;\n", "first");
-		this.server = given?.server ?? (await testServer({ plugins: PLUGINS }, context));
+		this.server = given?.server ?? (await testServer({ plugins }, context));
 		this.me = given?.as ?? (await owner(this.server, context));
 		const pi = await this.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx));
 		const [main, coordinator, reviewer] = [

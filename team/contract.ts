@@ -1,6 +1,6 @@
 // The team as everybody else sees it: the shapes of its data, and `TeamKind`, the list of what pages and agents can
-// read and call. There is one team per project. It holds the project's lasting session (Main), its memory, how work
-// lands, and its tasks.
+// read and call. There is one team per project. It holds the project's lasting session (Main), how work lands, and
+// its tasks. What Main remembers is a thing of its own beside it (`../memory`).
 // Server, worker and page all import this file, so it holds only data. A page or a worker of the version before can
 // still be running while a new one is installed: names and shapes that travel between them must stay.
 
@@ -25,6 +25,7 @@ import {
 	viewer,
 } from "@earendil-works/pi-roam/v1";
 import { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
+import { NoteLine, NoteOps, Note as ProjectNote } from "../memory/contract.ts";
 import { messages } from "./messages.ts";
 import { teamPlugin } from "./plugin.ts";
 
@@ -167,30 +168,6 @@ export const Task = obj({
 });
 export type Task = Static<typeof Task>;
 
-export const MemoryKind = oneOf("decision", "fact", "lesson");
-export type MemoryKind = Static<typeof MemoryKind>;
-const MEMORY_LINE_FIELDS = { slug: str(), kind: MemoryKind, line: str(), updated: EpochMs };
-/** A memory without its text: this is all that lists carry, as every agent and page holds them. */
-export const MemoryLine = obj(MEMORY_LINE_FIELDS);
-export type MemoryLine = Static<typeof MemoryLine>;
-export const Memory = obj({ ...MEMORY_LINE_FIELDS, body: str() });
-export type Memory = Static<typeof Memory>;
-
-/** The most memories a project can have. */
-export const MEMORY_LIMIT = 150;
-/** The most characters of a memory's line, and of its text. */
-export const LINE_LIMIT = 160;
-export const BODY_LIMIT = 2_500;
-/** One change of the memory. */
-export const MemoryOp = obj({
-	op: oneOf("add", "update", "delete"),
-	slug: str({ min: 1, max: 48 }),
-	kind: opt(MemoryKind),
-	line: opt(str({ min: 1, max: LINE_LIMIT })),
-	body: opt(str({ min: 1, max: BODY_LIMIT })),
-});
-export type MemoryOp = Static<typeof MemoryOp>;
-
 /** One thing a reviewer found. P0 is the gravest and P3 the least; P0 and P1 stop a landing. */
 export const Finding = obj({
 	file: str({ max: 1_000 }),
@@ -248,13 +225,14 @@ export const MergeRequestArgs = obj({
 const TextAnswer = obj({ said: str() });
 
 /**
- * A note: what an agent is told at the start of a run because it is new. `now` is the overview for Main, `changed` the
- * memory's lines that are new or different, `gone` the names of those deleted.
+ * A note: how the project stands (`now`), which Main is told at the start of a run when it is new. Before the memory was
+ * a plugin of its own, notes also had its changes, and an empty `now` where only those were new. Both lists are empty
+ * since, but have to be there: the version before reads them, should somebody go back to it.
  */
 export type Note = { readonly now: string; readonly changed: string[]; readonly gone: string[] };
 /**
- * How a note is kept in the conversation. It is for the model alone: the chat draws nothing for it (`HiddenNote` in
- * `web.tsx`).
+ * How a note is kept in the conversation. It is for the model alone: the chat draws nothing for it (`HiddenNote` of
+ * `../memory`).
  */
 export const NoteEntry = teamPlugin.entry<Note>("note");
 
@@ -269,7 +247,8 @@ const TeamKindV1 = teamPlugin.thing("team", {
 		main: union([SessionId, nul()]),
 		settings: Settings,
 		tasks: listOf(obj(TASK_V1)),
-		memory: arr(MemoryLine),
+		/** The notes from before the memory was a plugin of its own, for a page or a worker still running from then. */
+		memory: arr(NoteLine),
 		/** What the session that asks is in the team. */
 		mine: SessionRole,
 	},
@@ -277,13 +256,14 @@ const TeamKindV1 = teamPlugin.thing("team", {
 		/** Answers Main's session, and makes it first when there is none. */
 		open: method(obj({}), obj({ session: SessionId })),
 		change: method(obj({ change: SettingsChangeV2 }), Settings),
-		readMemories: method(obj({ slugs: arr(str(), { max: 150 }) }), arr(Memory)),
+		/** This, `forget` and `remember` are refused: they are the memory's own now. */
+		readMemories: method(obj({ slugs: arr(str(), { max: 150 }) }), arr(ProjectNote)),
 		forget: method(obj({ slug: str() }), nul()),
 		/** Ends a task that won't land. Work that isn't on the target stays, in its worktree or on its git branch. */
 		close: method(obj({ task: TaskId }), nul()),
 		// From here on for the team's own agents. The server knows which of them calls, and refuses what isn't theirs to
 		// do (`tasks/caller.ts`).
-		remember: method(obj({ ops: arr(MemoryOp, { min: 1, max: 50 }) }), TextAnswer),
+		remember: method(obj({ ops: NoteOps }), TextAnswer),
 		configure: method(obj({ change: SettingsChangeV2 }), Settings),
 		now: method(obj({}), TextAnswer),
 		start: method(obj({ ...START_ARGS_V1, call: str() }), obj({ task: TaskId, target: str() })),

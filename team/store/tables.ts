@@ -1,5 +1,5 @@
-// What is stored, table by table and column by column: teams, tasks, reviews, memories, messages not yet delivered
-// (`Reports`) and merge requests. Everything that reads or writes them is in `store.ts`.
+// What is stored, table by table and column by column: teams, tasks, reviews, messages not yet delivered (`Reports`),
+// merge requests, and the notes of the time before `../../memory`. Everything that reads or writes them is in `store.ts`.
 // The names of tables and columns are in the data on people's machines: they can't be changed as names in the code can.
 
 import {
@@ -16,7 +16,8 @@ import {
 	str,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
-import { Finding, type MemoryKind, Settings, TaskId, TaskState, TeamId } from "../contract.ts";
+import type { NoteKind } from "../../memory/contract.ts";
+import { Finding, Settings, TaskId, TaskState, TeamId } from "../contract.ts";
 import { teamPlugin } from "../plugin.ts";
 
 /** Stands in a column where there is no session, or none yet. */
@@ -170,10 +171,20 @@ export const Reviews = teamPlugin.table("reviews", {
 	columns: { ...REVIEW_COLUMNS, findings: json(arr(Finding), { version: 1 }) },
 	key: ["task", "at"],
 });
-export const Memories = teamPlugin.table("memories", {
+/**
+ * The project's notes from before the memory was a plugin of its own. Nothing writes them any more. They stay for the
+ * version before, should somebody go back to it, and `MovedNotes` says how far they have been handed over.
+ */
+export const OldNotes = teamPlugin.table("memories", {
 	version: 1,
-	columns: { team: TeamId, slug: str(), kind: str<MemoryKind>(), line: str(), body: str(), updated: EpochMs },
+	columns: { team: TeamId, slug: str(), kind: str<NoteKind>(), line: str(), body: str(), updated: EpochMs },
 	key: ["team", "slug"],
+});
+/** A team has a row once its project has a memory. That has the old notes up to the time `upTo`. */
+export const MovedNotes = teamPlugin.table("moved-notes", {
+	version: 1,
+	columns: { team: TeamId, upTo: EpochMs },
+	key: ["team"],
 });
 export const Reports = teamPlugin.table("reports", {
 	version: 1,

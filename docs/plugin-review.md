@@ -97,11 +97,10 @@ A second job is one that you could want, or turn off, alone.
 ### Looks like more, but is one job
 
 - **team.** One session hands work to others, and it lands after your yes. It holds many parts: the lasting session,
-  tasks in worktrees (about 940 lines), the lander with its question (1,170), reviews, roles for helpers, the memory
-  (400), the sidebar's tree (980) and merge requests for feature branches (over 156). Two of them could live alone:
-  **the memory**, if you wanted it in projects without a team, and **the sidebar's tree**, which leans on Pi's insides
-  the most and is only a view. Neither gives you enough today to undo your decision that everything of the team stays in
-  one plugin.
+  tasks in worktrees (about 940 lines), the lander with its question (1,170), reviews, roles for helpers, the sidebar's
+  tree (980) and merge requests for feature branches (over 156). One of them could live alone: **the sidebar's tree**,
+  which leans on Pi's insides the most and is only a view. That doesn't give you enough today to undo your decision that
+  everything of the team stays in one plugin.
 - **kanban.** Board, files on tasks, handing a task to a session, and the agents' tools. Without the tools it is a
   private list, and nothing of it works without the board. It meets `team` in two small files (`takers.ts`,
   `takers.web.ts`), and each works with the other off.
@@ -303,8 +302,6 @@ Pi has no board of tasks. Its Canvas is for drawing.
 
 Seven small mistakes stand on a card of their own. Beyond them:
 
-- **Say in the README or `AGENTS.md` why the memory isn't Pi's Instructions** (`plugins/prompt`). The reason is half
-  told, in `agents/note.ts`: news in the prompt would make the model read the chat anew.
 - **A reviewer's findings** go to the team's own store, not beside the code, where Pi's Changes pane shows comments of
   agents too. Worth a thought, no fault.
 

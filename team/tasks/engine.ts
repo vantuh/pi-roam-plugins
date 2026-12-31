@@ -5,6 +5,7 @@
 
 import { contribute, type FacetHost, type PiRoamPrincipal, reportError, sleep } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
+import { Keepers } from "../../memory/keepers.ts";
 import { FINAL_STATES } from "../contract.ts";
 import { teamPlugin } from "../plugin.ts";
 import { availabilityOf, sendToSession } from "../sessions/sessions.ts";
@@ -13,6 +14,7 @@ import { NO_SESSION, type Report, type TeamRow } from "../store/tables.ts";
 import { askToLand } from "./ask-to-land.ts";
 import { archiveSession, cleanUp } from "./clean-up.ts";
 import { followCard, isCardBehind } from "./follow-card.ts";
+import { giveMemory } from "./give-memory.ts";
 import { type JobContext, MAX_ROWS } from "./job.ts";
 import { LANDING_STATES, landTasks } from "./land.ts";
 import { followMergeRequest } from "./propose-merge-request.ts";
@@ -44,6 +46,8 @@ export function serveEngine(host: FacetHost<PiRoamPrincipal>): void {
 			 * lost, `watchStops` just waits its minute again.
 			 */
 			const restingSince = new Map<string, number>();
+			/** The teams whose project has its memory. In memory only, too: `giveMemory` is safe to run again. */
+			const withMemory = new Set<string>();
 			const startJob: StartJob = (name, run, notWhile) => {
 				if (runningJobs.has(name) || (notWhile !== undefined && runningJobs.has(notWhile))) return;
 				const { host: server } = runtime.value;
@@ -68,6 +72,7 @@ export function serveEngine(host: FacetHost<PiRoamPrincipal>): void {
 								{ store: await root.get(TeamStore, {}), host: runtime.value.host, root },
 								startJob,
 								restingSince,
+								withMemory,
 							),
 						ctx,
 					);
@@ -88,7 +93,12 @@ export function serveEngine(host: FacetHost<PiRoamPrincipal>): void {
 type StartJob = (name: string, run: (job: JobContext) => Promise<void>, notWhile?: string) => void;
 
 /** One look at everything stored: starts what is to be done for each message, task and merge request. */
-async function lookForWork(context: JobContext, startJob: StartJob, restingSince: Map<string, number>): Promise<void> {
+async function lookForWork(
+	context: JobContext,
+	startJob: StartJob,
+	restingSince: Map<string, number>,
+	withMemory: Set<string>,
+): Promise<void> {
 	const { store, root } = context;
 	const teams = (await store.teams.all.page({}, MAX_ROWS, root)).items;
 	// The job is named after the session, so a session gets its reports one after the other.
@@ -97,6 +107,12 @@ async function lookForWork(context: JobContext, startJob: StartJob, restingSince
 	for (const team of teams) {
 		// The project is archived: its tasks rest until a person brings it back.
 		if ((await availabilityOf(team.project, root)) !== "live") continue;
+		// With the memory's plugin off, nobody serves its registry.
+		if (!withMemory.has(team.team) && context.host.usableRegistry(Keepers) !== undefined)
+			startJob(`giving team ${team.team} its memory`, async (job) => {
+				await giveMemory(job, team);
+				withMemory.add(team.team);
+			});
 		const tasks = (await store.tasks.ofTeam.page({ team: team.team }, MAX_ROWS, root)).items;
 		for (const task of tasks) {
 			const { task: id, state } = task;

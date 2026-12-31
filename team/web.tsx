@@ -7,6 +7,7 @@ import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { GroupIcon, pageHold, Recommended, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { RailRowView, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
+import { HiddenNote } from "../memory/hidden-note.tsx";
 import { askingRail } from "../projects/asking.tsx";
 import { useWaiting } from "../projects/waiting.ts";
 import { guarded, Stopped, wrapPart } from "../projects/wrap.tsx";
@@ -14,7 +15,6 @@ import { NoteEntry, TeamKind, TeamView } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { LandForm, MergeRequestForm } from "./page/questions.tsx";
 import { TeamScreen } from "./page/screen.tsx";
-import styles from "./page/team.module.css";
 import { teamPlugin } from "./plugin.ts";
 import { LandQuestion, MergeRequestQuestion } from "./questions.ts";
 import { MainsAnnounced } from "./sidebar/mains.tsx";
@@ -33,7 +33,7 @@ export default defineFacet((host, self) => {
 				title: messages.message("view"),
 				area: "main",
 				component: GuardedScreen,
-				read: ["main", "settings", "tasks", "memory"],
+				read: ["main", "settings", "tasks"],
 			},
 		],
 	});
@@ -53,10 +53,3 @@ export default defineFacet((host, self) => {
 	entryRenderer(self, NoteEntry, guarded("team: note", HiddenNote));
 	self.contribute(Translations, messages.translations);
 });
-
-/**
- * Draws nothing in the chat for a note to the model. Without this, Pi Roam would show an empty message by "Someone".
- */
-function HiddenNote() {
-	return <span className={styles.noNote} hidden />;
-}

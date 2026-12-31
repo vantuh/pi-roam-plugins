@@ -1,30 +1,11 @@
-// The tools that only Main has: writing the memory, starting a task, setting how work lands, proposing a feature's
+// The tools that only Main has: starting a task, setting how work lands, proposing a feature's
 // merge request. Its tool `compact` is in `compact.ts`. The descriptions are for the model.
 
-import { arr, described, obj, opt, str } from "@earendil-works/pi-roam/v1";
+import { described, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { answered, defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import { CardOfTask, MemoryOp, Settings, SettingsChange, START_ARGS, TaskId, type TeamId } from "../contract.ts";
-import { MEMORY_RULES } from "../memory-text.ts";
+import { CardOfTask, Settings, SettingsChange, START_ARGS, TaskId, type TeamId } from "../contract.ts";
 import { toolName } from "./prompts.ts";
 import { callTeam, TEXT_ANSWER, textAnswer } from "./shared-tools.ts";
-
-export function rememberTool(team: TeamId) {
-	return defineTool({
-		name: toolName("remember"),
-		direct: true,
-		scope: "main",
-		description:
-			"Changes the project memory in one batch, applied whole or not at all. Memory is for what a later session would get " +
-			"wrong without it: how people here like to work, standing decisions with their reason, lessons from real incidents; " +
-			"never what code, docs or git show, that something was started or landed, or a choice about one feature. Everyone who " +
-			`reads the project's sessions can read it: no secrets. Limits: ${MEMORY_RULES}. add needs kind, line and body; update ` +
-			"changes the fields given; delete needs the slug alone.",
-		parameters: obj({ ops: arr(MemoryOp, { min: 1, max: 50 }) }),
-		structuredOutputSchema: TEXT_ANSWER,
-		execute: async (args, _api, context) =>
-			textAnswer(await callTeam(team, context, (server, ctx) => server.remember(args, ctx))),
-	});
-}
 
 export function startTool(team: TeamId) {
 	return defineTool({

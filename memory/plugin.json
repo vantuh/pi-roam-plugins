@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "vantuh.memory",
+	"version": "0.1.0",
+	"title": "Memory",
+	"description": "What a project's agents have to remember: short notes that no file holds, written by them, read by you and by every new session there.",
+	"icon": "neurology",
+	"requires": ["pi.sessions", "pi.coding", "pi.transcript"]
+}

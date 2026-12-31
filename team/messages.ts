@@ -4,7 +4,6 @@ import { formatTime } from "@earendil-works/pi-roam/v1";
 import { teamPlugin } from "./plugin.ts";
 
 const SHORT_TIME: Intl.DateTimeFormatOptions = { timeStyle: "short" };
-const DAY_AND_TIME: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
 
 export const messages = teamPlugin.messages({
 	en: {
@@ -39,14 +38,6 @@ export const messages = teamPlugin.messages({
 		stopped: "stopped",
 		closeTask: "Close",
 		closeTaskWhy: "Its coordinator stops. What hasn't landed stays on its git branch.",
-		// Memory
-		memory: "Memory",
-		noMemory: "Nothing yet. Tell Main “Remember: …”.",
-		changedAt: (at: number) => `Changed ${formatTime(at, DAY_AND_TIME)}`,
-		copyMemory: "Copy as Markdown",
-		copyAll: "Copy all as Markdown",
-		copied: "Copied",
-		forget: "Forget",
 		// Settings
 		landing: "How work lands",
 		mode: "Tasks land on",

@@ -88,11 +88,9 @@ all tasks and sets it up once, so where tasks change dependencies, let the first
 
 ## Memory
 
-Short notes that no file holds: decisions, facts, lessons. Only Main writes them; every coordinator starts with the list.
-Whoever may read the project's sessions can read and copy them.
-
-The Team page lists them by their one line. Press one to read it whole and see when it last changed; there you can copy it
-as Markdown or forget it. **Copy all as Markdown** beside the title takes every one, whole.
+What you tell Main to remember stands in the project's [memory](../memory/), a plugin of its own: a project with a team has
+one by itself, with a row in the sidebar. Only Main writes there; every coordinator and every other session of the project
+starts with the list. With that plugin off the team works on, without notes.
 
 ## Models
 
@@ -111,11 +109,12 @@ should run on it fails at its start with the reason, and such a helper isn't sta
 
 ## Turning it off
 
-- **Nothing is lost.** Main and the coordinators become ordinary sessions, and the sidebar is Pi's own list again. Tasks,
-  memory and settings stay and go on once it is on again. Worktrees stay in `~/.local/share/pi-team/`.
+- **Nothing is lost.** Main and the coordinators become ordinary sessions, and the sidebar is Pi's own list again. Tasks
+  and settings stay and go on once it is on again. The memory works on, and every session of the project can write there
+  then. Worktrees stay in `~/.local/share/pi-team/`.
 - **To clear up first,** press **Close** at each open task: its coordinator stops and its worktree goes. Commits that didn't
   land stay on their `team/…` branch, and a worktree with changes that aren't committed is kept.
-- **Deleting the Team** deletes its memory and settings; Main's session stays.
+- **Deleting the Team** deletes its tasks and settings; Main's session and the memory stay.
 
 ## Limits
 

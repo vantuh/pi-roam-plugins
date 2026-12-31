@@ -1,59 +1,62 @@
-// The Team page's memory: a line for each thing Main remembers. The text of a memory is only read when somebody unfolds
-// or copies it.
+// The memory's page: a line for each note. The text of one is only read when somebody unfolds or copies it.
 
 import { imageLinks, Markdown } from "@earendil-works/elanor-markdown/react";
 import { announce, Button } from "@earendil-works/elanor-react";
-import { ConfirmPopover, ErrorLine, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { ConfirmPopover, ErrorLine, type ThingViewProps, useAction, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState } from "react";
-import type { MemoryLine } from "../contract.ts";
-import { asMarkdown } from "../memory-text.ts";
-import { messages } from "../messages.ts";
-import { type EditRights, Part, type TeamViewProps } from "./part.tsx";
-import styles from "./team.module.css";
+import type { MemoryKind, NoteLine } from "./contract.ts";
+import styles from "./memory.module.css";
+import { messages } from "./messages.ts";
+import { asMarkdown } from "./note-text.ts";
+import page from "./page.module.css";
 
+type Props = ThingViewProps<typeof MemoryKind, readonly ["notes", "keeper"]>;
 /** The methods for reading. Whoever sees the page has them. */
-type ReadRights = NonNullable<TeamViewProps["held"]["can"]["read"]>;
+type ReadRights = NonNullable<Props["held"]["can"]["read"]>;
+/** The methods for people who may edit; `undefined` for everybody else. */
+type EditRights = Props["held"]["can"]["edit"];
 
-export function Memories({
-	memory,
-	read,
-	edit,
-}: {
-	readonly memory: readonly MemoryLine[];
-	readonly read: ReadRights;
-	readonly edit: EditRights;
-}) {
+export function MemoryScreen({ held }: Props) {
 	const { t } = useMessages(messages);
-	const slugs = memory.map(({ slug }) => slug);
+	const { notes, keeper } = held.data;
+	const read = held.can.read!;
+	const none = notes === null || notes.length === 0;
 	return (
-		<Part
-			end={memory.length === 0 ? null : <CopyButton label={t("copyAll")} read={read} slugs={slugs} />}
-			title={t("memory")}
-		>
-			{memory.length === 0 ? <p className={styles.quiet}>{t("noMemory")}</p> : null}
-			<ul className={styles.list}>
-				{memory.map((line) => (
-					<MemoryItem edit={edit} key={line.slug} memory={line} read={read} />
-				))}
-			</ul>
-		</Part>
+		<div className={page.page} data-memory-screen="">
+			<div className={page.column}>
+				{none ? (
+					<p className={styles.quiet}>{keeper === null ? t("empty") : t("emptyFor", keeper.name)}</p>
+				) : (
+					<>
+						<div className={styles.head}>
+							<CopyButton label={t("copyAll")} read={read} slugs={notes.map(({ slug }) => slug)} />
+						</div>
+						<ul className={styles.list}>
+							{notes.map((line) => (
+								<NoteItem edit={held.can.edit} key={line.slug} note={line} read={read} />
+							))}
+						</ul>
+					</>
+				)}
+			</div>
+		</div>
 	);
 }
 
-/** One memory: its line, and once that is pressed its text and what can be done with it. */
-function MemoryItem({
-	memory: { slug, kind, line, updated },
+/** One note: its line, and once that is pressed its text and what can be done with it. */
+function NoteItem({
+	note: { slug, kind, line, updated },
 	read,
 	edit,
 }: {
-	readonly memory: MemoryLine;
+	readonly note: NoteLine;
 	readonly read: ReadRights;
 	readonly edit: EditRights;
 }) {
 	const { t } = useMessages(messages);
 	const [open, setOpen] = useState(false);
 	return (
-		<li className={styles.memory} data-team-memory={slug}>
+		<li className={styles.note} data-memory-note={slug}>
 			<button aria-expanded={open} className={styles.unfold} onClick={() => setOpen(!open)} type="button">
 				<span className={styles.words}>
 					<span>{line}</span>
@@ -64,10 +67,10 @@ function MemoryItem({
 			</button>
 			{open ? (
 				<div className={styles.unfolded}>
-					<MemoryText read={read} slug={slug} updated={updated} />
+					<NoteText read={read} slug={slug} updated={updated} />
 					<div className={styles.acts}>
 						<span className={styles.quiet}>{t("changedAt", updated)}</span>
-						<CopyButton label={t("copyMemory")} read={read} slugs={[slug]} />
+						<CopyButton label={t("copyNote")} read={read} slugs={[slug]} />
 						{edit === undefined ? null : (
 							<ConfirmPopover
 								act={t("forget")}
@@ -85,10 +88,10 @@ function MemoryItem({
 }
 
 /**
- * A memory's text. It is read when it is unfolded, and again when Main has changed it (`updated`); until the new one is
+ * A note's text. It is read when it is unfolded, and again when an agent has changed it (`updated`); until the new one is
  * there, the old one stays.
  */
-function MemoryText({
+function NoteText({
 	slug,
 	updated,
 	read,
@@ -102,7 +105,7 @@ function MemoryText({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: `updated` says that there is another text to read.
 	useEffect(() => {
 		let outdated = false;
-		void overlap((ctx) => read.readMemories({ slugs: [slug] }, ctx)).then((result) => {
+		void overlap((ctx) => read.readNotes({ slugs: [slug] }, ctx)).then((result) => {
 			if (!outdated && result.kind === "done") setBody(result.value[0]?.body ?? "");
 		});
 		return () => {
@@ -120,7 +123,7 @@ function MemoryText({
 /** How long a button says that it copied, in milliseconds. */
 const COPIED_MS = 2_000;
 
-/** A button that copies whole memories as Markdown. */
+/** A button that copies whole notes as Markdown. */
 function CopyButton({
 	slugs,
 	label,
@@ -142,8 +145,8 @@ function CopyButton({
 		setCopied(false);
 		const done = await action.run((ctx) => {
 			const text = read
-				.readMemories({ slugs }, ctx)
-				.then((memories) => new Blob([memories.map(asMarkdown).join("\n")], { type: "text/plain" }));
+				.readNotes({ slugs }, ctx)
+				.then((notes) => new Blob([notes.map(asMarkdown).join("\n")], { type: "text/plain" }));
 			// A browser lets a page copy only right after a press. The text still has to be read from the server, so the
 			// clipboard is given the promise of it at once.
 			return navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);

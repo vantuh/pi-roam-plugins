@@ -157,7 +157,7 @@ const FILES = `[...document.querySelectorAll("[data-vcs-pane] [data-vcs-file]")]
 
 /** Team and `beside` in a browser, on the plugins of Pi Roam but `leaveOut`; one task is asked about. */
 async function page(viewport: typeof DESKTOP, beside: readonly string[] = [], leaveOut: readonly string[] = []) {
-	const others = ["kanban", "projects", "panes-as-tabs"].filter((name) => !beside.includes(name));
+	const others = ["kanban", "memory", "projects", "panes-as-tabs"].filter((name) => !beside.includes(name));
 	const repository = await repositoryOf(["team", ...beside], others);
 	after(() => repository.remove());
 	p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport, leaveOut }, context);

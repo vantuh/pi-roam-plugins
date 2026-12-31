@@ -43,9 +43,9 @@ import { TeamStore } from "../store/store.ts";
 import { NO_SESSION, type TaskRow } from "../store/tables.ts";
 import { commit, World } from "./world.ts";
 
-const both = await repositoryOf(["team", "kanban", "theme"], ["dictation", "projects", "panes-as-tabs"]);
+const both = await repositoryOf(["team", "kanban", "theme"], ["dictation", "memory", "projects", "panes-as-tabs"]);
 const board = await repositoryOf(["kanban"], ["dictation", "projects"]);
-const team = await repositoryOf(["team"], ["kanban", "projects", "panes-as-tabs"]);
+const team = await repositoryOf(["team"], ["kanban", "memory", "projects", "panes-as-tabs"]);
 after(() => Promise.all([both, board, team].map((repository) => repository.remove())));
 
 type Person = Extract<PiRoamPrincipal, { kind: "person" }>;

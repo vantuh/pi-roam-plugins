@@ -4,6 +4,7 @@
 
 import {
 	arr,
+	EpochMs,
 	epochNow,
 	eq,
 	type FacetHost,
@@ -11,6 +12,7 @@ import {
 	int,
 	invalid,
 	method,
+	nul,
 	obj,
 	opt,
 	type PiRoamPrincipal,
@@ -20,16 +22,15 @@ import {
 	SessionId,
 	type Static,
 	str,
+	union,
 	uuidv7,
 	WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
+import { Note, NoteLine } from "../../memory/contract.ts";
 import {
 	DEFAULT_SETTINGS,
 	FINAL_STATES,
 	Finding,
-	Memory,
-	MemoryLine,
-	MemoryOp,
 	Settings,
 	SettingsChange,
 	Task,
@@ -38,13 +39,13 @@ import {
 	TeamId,
 } from "../contract.ts";
 import { teamPlugin } from "../plugin.ts";
-import { applyMemoryOps } from "./memory.ts";
 import {
 	MERGE_REQUEST_COLUMNS,
-	Memories,
 	MergeRequestRow,
 	MergeRequests,
+	MovedNotes,
 	NO_SESSION,
+	OldNotes,
 	Report,
 	Reports,
 	Review,
@@ -84,7 +85,7 @@ export const TeamStore = teamPlugin.local("store", {
 		tasks: queries(TaskRow, { ofTeam: OfTeam, ofSession: obj({ session: SessionId }), one: obj({ task: TaskId }) }),
 		/** The same tasks with only the columns people get to see (`SHOWN_COLUMNS`). */
 		shown: queries(Task, { ofTeam: OfTeam }),
-		memory: queries(MemoryLine, { ofTeam: OfTeam }),
+		oldNotes: queries(NoteLine, { ofTeam: OfTeam }),
 		addTeam: method(obj({ team: TeamId, project: WorkspaceId, folder: str() })),
 		setMain: method(obj({ team: TeamId, main: SessionId })),
 		change: method(obj({ team: TeamId, change: SettingsChange }), Settings),
@@ -99,8 +100,9 @@ export const TeamStore = teamPlugin.local("store", {
 		),
 		addReview: method(obj({ task: TaskId, commit: str(), code: str(), findings: arr(Finding) })),
 		reviews: method(obj({ task: TaskId }), arr(Review)),
-		remember: method(obj({ team: TeamId, ops: arr(MemoryOp) }), str()),
-		readMemories: method(obj({ team: TeamId, slugs: arr(str()) }), arr(Memory)),
+		/** The old notes that the project's memory doesn't have yet; `null`: it was made, and has them all. */
+		notesToMove: method(OfTeam, union([arr(Note), nul()])),
+		notesMoved: method(obj({ team: TeamId, upTo: EpochMs })),
 		/** The reports not sent yet, and `told`, which deletes one once it is sent. */
 		reports: method(obj({}), arr(Report)),
 		told: method(obj({ id: str() })),
@@ -169,11 +171,12 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 		const teams = self.table(Teams);
 		const tasks = self.table(Tasks);
 		const reviews = self.table(Reviews);
-		const memories = self.table(Memories);
+		const oldNotes = self.table(OldNotes);
+		const movedNotes = self.table(MovedNotes);
 		const reports = self.table(Reports);
 		const mergeRequests = self.table(MergeRequests);
-		const memoriesOf = (team: TeamId) =>
-			query(Memories)
+		const oldNotesOf = (team: TeamId) =>
+			query(OldNotes)
 				.where((row) => eq(row.team, team))
 				.orderBy((row) => row.slug);
 		const tasksNewestFirst = (team: TeamId) =>
@@ -211,14 +214,14 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 				},
 				{ ofTeam: ({ team }) => tasksNewestFirst(team) },
 			),
-			memory: self.queries(
-				memories,
+			oldNotes: self.queries(
+				oldNotes,
 				{
 					map: ({ slug, kind, line, updated }) => ({ slug, kind, line, updated }),
 					reads: ["slug", "kind", "line", "updated"],
 				},
 				// Sorted by slug, which is the order of the table's key.
-				{ ofTeam: ({ team }) => memoriesOf(team) },
+				{ ofTeam: ({ team }) => oldNotesOf(team) },
 			),
 			addTeam: ({ team, project, folder }, ctx) =>
 				self.tx(async (tx) => {
@@ -296,23 +299,19 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						found.push(row);
 					return found.sort((a, b) => a.at - b.at);
 				}, ctx),
-			remember: ({ team, ops }, ctx) =>
+			notesToMove: ({ team }, ctx) =>
 				self.tx(async (tx) => {
-					const current = new Map<string, Memory>();
-					for await (const { team: _, ...memory } of tx.rows(memories, memoriesOf(team)))
-						current.set(memory.slug, memory);
-					const { memories: after, said } = applyMemoryOps(current, ops, epochNow());
-					for (const slug of current.keys()) if (!after.has(slug)) tx.delete(memories, { team, slug });
-					for (const [slug, memory] of after)
-						if (current.get(slug) !== memory) tx.put(memories, { team, ...memory });
-					return said;
+					const moved = await tx.get(movedNotes, { team });
+					const found: Note[] = [];
+					// Some can be newer than the last move: the version before ran again meanwhile, and Main wrote there.
+					for await (const { team: _, ...note } of tx.rows(oldNotes, oldNotesOf(team)))
+						if (moved === undefined || note.updated > moved.upTo) found.push(note);
+					return moved !== undefined && found.length === 0 ? null : found;
 				}, ctx),
-			readMemories: ({ team, slugs }, ctx) =>
+			notesMoved: ({ team, upTo }, ctx) =>
 				self.tx(async (tx) => {
-					const found: Memory[] = [];
-					for await (const { team: _, ...memory } of tx.rows(memories, memoriesOf(team)))
-						if (slugs.includes(memory.slug)) found.push(memory);
-					return found;
+					tx.put(movedNotes, { team, upTo });
+					return null;
 				}, ctx),
 			reports: (_args, ctx) =>
 				self.tx(async (tx) => {
@@ -357,7 +356,8 @@ export function serveStore(host: FacetHost<PiRoamPrincipal>): void {
 						taskIds.push(task);
 					if (taskIds.length > 0) tx.deleteWhere(reviews, (row) => inArray(row.task, taskIds));
 					tx.deleteWhere(tasks, (row) => eq(row.team, team));
-					tx.deleteWhere(memories, (row) => eq(row.team, team));
+					tx.deleteWhere(oldNotes, (row) => eq(row.team, team));
+					tx.delete(movedNotes, { team });
 					tx.deleteWhere(mergeRequests, (row) => eq(row.team, team));
 					tx.delete(teams, { team });
 					return null;

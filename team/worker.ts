@@ -1,6 +1,5 @@
 // The worker's way in: Pi Roam loads this file in the process of each session, where its agents run. It gives them
-// their instructions, their tools and Main's memory, by what the session is in the team: Main, the coordinator of a
-// task, or nothing.
+// their instructions and their tools, by what the session is in the team: Main, the coordinator of a task, or nothing.
 // Who may do what is decided on the server. Refused here is only what the server can't see: that Main and its helpers
 // use `write` and `edit`, and what a tool checks by its conversation.
 
@@ -8,18 +7,21 @@ import { contribute, defineFacet, withTicks } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { type ConversationId, hook, type PromptSection, ToolTask } from "@earendil-works/pi-roam/v1/worker";
 import {
+	againAll,
 	againWhen,
 	type HarnessPart,
+	HeldThings,
 	SessionHarness,
 	SessionSettings,
 	thingHarness,
 } from "@earendil-works/pi-roam/v1/worker/harness";
+import { MemoryKind } from "../memory/contract.ts";
 import { makeCompaction } from "./agents/compact.ts";
 import { submitTool, verdictTool } from "./agents/coordinator-tools.ts";
-import { configureTool, proposeMergeRequestTool, rememberTool, startTool } from "./agents/main-tools.ts";
-import { memorySection } from "./agents/memory-section.ts";
-import { coordinatorText, HELPER_TOOLS, MAIN_PROMPT, NO_EDITS, REFUSED_TOOLS, SPAWN_TOOL } from "./agents/prompts.ts";
-import { concludeTool, memoryTool, roleTool, waitTool } from "./agents/shared-tools.ts";
+import { configureTool, proposeMergeRequestTool, startTool } from "./agents/main-tools.ts";
+import { overviewNote } from "./agents/overview-note.ts";
+import { coordinatorText, HELPER_TOOLS, mainText, NO_EDITS, REFUSED_TOOLS, SPAWN_TOOL } from "./agents/prompts.ts";
+import { callTeam, concludeTool, roleTool, waitTool } from "./agents/shared-tools.ts";
 import { FINAL_STATES, type SessionRole, TeamKind } from "./contract.ts";
 import { teamPlugin } from "./plugin.ts";
 
@@ -37,6 +39,7 @@ export default defineFacet((host) => {
 	contribute(host, teamPlugin.id("agent"), (part) => {
 		const settings = part.registry(SessionSettings);
 		const harness = part.registry(SessionHarness);
+		const held = part.registry(HeldThings);
 		/**
 		 * Whether a conversation is the session's own, not that of a subagent in it. Pi Roam calls it the session's main
 		 * conversation; that has nothing to do with the agent Main.
@@ -53,6 +56,10 @@ export default defineFacet((host) => {
 			key: "team",
 			render: ({ conversationId }) => (isTopConversation(conversationId) ? text : undefined),
 		});
+
+		/** Whether the project's memory (`../memory`) reaches this session. */
+		const hasMemory = (holding: typeof held.value) =>
+			holding?.things.get(MemoryKind.name)?.some(({ depth }) => depth === 1) === true;
 
 		/**
 		 * Looks at each tool call before it runs. In Main's session (`main`) it refuses the tools that edit files, also
@@ -84,12 +91,10 @@ export default defineFacet((host) => {
 			if (role.kind === "main")
 				return {
 					tasks,
-					again,
+					again: againAll(again, againWhen([held], hasMemory)),
 					description:
 						"Yours alone: start, conclude and follow the project's tasks, set how they land, helpers in a role.",
 					tools: [
-						rememberTool(team),
-						memoryTool(team),
 						compactTool,
 						startTool(team),
 						concludeTool(team, true),
@@ -100,8 +105,12 @@ export default defineFacet((host) => {
 					],
 					hooks: toolHooks.main,
 					prompt: [
-						textSection(MAIN_PROMPT),
-						memorySection(heldTeam, true, isTopConversation, () => harness.value),
+						textSection(mainText(hasMemory(held.value))),
+						overviewNote(
+							async (context) => (await callTeam(team, context, (server, ctx) => server.now({}, ctx))).said,
+							isTopConversation,
+							() => harness.value,
+						),
 					],
 				};
 			return {
@@ -112,16 +121,12 @@ export default defineFacet((host) => {
 					// `direct`: the model can call the tool itself, not only from a script in code mode.
 					{ ...submitTool(team), direct: true },
 					{ ...concludeTool(team, false), direct: true },
-					memoryTool(team),
 					waitTool(team),
 					roleTool(heldTeam),
 					verdictTool(team, isTopConversation),
 				],
 				hooks: toolHooks.coordinator,
-				prompt: [
-					textSection(coordinatorText(role as Extract<SessionRole, { kind: "coordinator" }>)),
-					memorySection(heldTeam, false, isTopConversation, () => harness.value),
-				],
+				prompt: [textSection(coordinatorText(role as Extract<SessionRole, { kind: "coordinator" }>))],
 			};
 		});
 	});

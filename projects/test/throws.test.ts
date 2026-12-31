@@ -161,7 +161,7 @@ it("shows the whole tree when the sidebar can't name its project", { skip: BROWS
 });
 
 it("says that a page or a question stopped, beside the rest of Coding", { skip: BROWSER_SKIP }, async () => {
-	await open(["kanban", "team"], ["dictation", "panes-as-tabs"]);
+	await open(["kanban", "team"], ["dictation", "memory", "panes-as-tabs"]);
 	const board = await things.make(
 		{ workspace: shop, kind: BoardKind.name, name: "Board", input: {}, by: by() },
 		context,
