@@ -7,7 +7,15 @@ import { Button } from "@earendil-works/elanor-react";
 import { defineFacet, type SessionId, Translations } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
-import { type ConversationView, createPortal, useAction, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import {
+	type ConversationView,
+	createPortal,
+	PageConnection,
+	useAction,
+	useHeld,
+	useMessages,
+	useRegistry,
+} from "@earendil-works/pi-roam/v1/web";
 import { SessionInfoPane } from "@earendil-works/pi-roam/v1/web/debug";
 import { type ComposerButtonProps, composerPart, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
@@ -84,8 +92,9 @@ function usePiPopup(mark: RefObject<HTMLElement | null>): { popup: Element | nul
 
 /**
  * What Session Info reads of the conversation, asked while `popup` is `open`, at each new entry again. Another opening
- * starts with the last answer if nothing was said since. `null` where it can't be had: Pi's popover needs no word about
- * that.
+ * starts with the last answer if nothing was said since. A question on its way when the connection ends is lost (a phone
+ * that wakes has a dead one), so it is asked again once the page is connected. `null` where it can't be had: Pi's
+ * popover needs no word about that.
  */
 function useDetail(session: SessionId, conversation: ConversationKey, popup: Element | null, open: boolean) {
 	const hold = useHeld(SessionDebug, open ? { session } : undefined, NO_READ);
@@ -94,10 +103,11 @@ function useDetail(session: SessionId, conversation: ConversationKey, popup: Ele
 	const refused = hold.kind === "unavailable" || hold.kind === "failed" || (hold.kind === "ready" && !debug);
 	const newest =
 		view.kind === "ready" ? (view.held.data.view as ConversationView | null)?.entries.at(-1)?.id : undefined;
+	const connected = useRegistry(PageConnection) === "connected";
 	const { overlap } = useAction(debug);
 	const [last, setLast] = useState<{ detail: ConversationDetail; popup: Element | null; newest: number } | null>(null);
 	useEffect(() => {
-		if (debug === undefined || newest === undefined) return;
+		if (!connected || debug === undefined || newest === undefined) return;
 		let current = true;
 		// Cast: `conversation` answers a `ConversationDetail`, `unknown` on the wire.
 		void overlap(async (ctx) => (await debug.conversation({ conversation }, ctx)) as ConversationDetail).then(
@@ -108,7 +118,7 @@ function useDetail(session: SessionId, conversation: ConversationKey, popup: Ele
 		return () => {
 			current = false;
 		};
-	}, [debug, conversation, popup, newest, overlap]);
+	}, [connected, debug, conversation, popup, newest, overlap]);
 	return last === null || refused || (last.popup !== popup && last.newest !== newest) ? null : last.detail;
 }
 

@@ -21,6 +21,7 @@ and there are bars.
   (`prompt.systemEntries` against `context.head`), so there are no rows until then.
 - **On a phone** Pi shows the first two parts of the footer and folds the rest into More, also one that draws nothing.
   This one is second by name after `branch`. Behind another it would sit in More, and the popover would be Pi's alone.
+  `test/meter.test.ts` looks at it.
 - **Tool names** are `<owner>__<plugin>__<kind>__<verb>`. A tool goes by its verb, a group by its plugin, and by more only
   where two rows would read the same.
 

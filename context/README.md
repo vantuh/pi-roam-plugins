@@ -21,3 +21,4 @@ It is a good way to find a plugin or an instruction file that costs more than it
   the model, so the rows don't add up to it. An image counts as 1,200 tokens here and as nothing in Session Info.
 - Pi's popover stands there without these rows before the first message, after a compaction until the next message, when
   Pi's Session info plugin is off, and for who isn't an Editor in the session: the rows show what the agents are told.
+  Without a connection, as in the first seconds after a phone wakes, they may be missing until it is back.

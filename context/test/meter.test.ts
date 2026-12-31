@@ -3,6 +3,8 @@
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
+import { readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { afterEach, it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
@@ -15,6 +17,7 @@ import {
 	type OpenedPage,
 	openPage,
 	owner,
+	PHONE,
 	TEST_MODEL_PROVIDER,
 	testModelProvider,
 	thingsStore,
@@ -29,7 +32,8 @@ const STEP = callAnswer("codemode", { code: `return "x".repeat(24000);` });
 
 /**
  * Counts the page's calls of Session Info's object in `window.asked`, off Chord's frames: the kind in the first byte's
- * low bits (1 a hold: its id, its contract; 3 a call: its id, its hold's id), numbers in LEB128.
+ * low bits (1 a hold: its id, its contract; 3 a call: its id, its hold's id), numbers in LEB128. With `window.lose` the
+ * next call never arrives and its connection ends, as when a phone wakes with a dead one.
  */
 const COUNT_ASKS = `(() => {
 	const send = WebSocket.prototype.send;
@@ -48,7 +52,14 @@ const COUNT_ASKS = `(() => {
 		};
 		const id = number();
 		if ((bytes[0] & 31) === 1 && new TextDecoder().decode(bytes).includes("pi.debug.session-debug")) holds.add(id);
-		if ((bytes[0] & 31) === 3 && holds.has(number())) window.asked++;
+		if ((bytes[0] & 31) === 3 && holds.has(number())) {
+			window.asked++;
+			if (window.lose) {
+				window.lose = false;
+				setTimeout(() => this.close(), 100);
+				return;
+			}
+		}
 		send.call(this, data);
 	};
 })()`;
@@ -81,10 +92,13 @@ async function say(words: string, answers: number): Promise<void> {
 	await p.browser.wait(`document.querySelectorAll("[data-transcript-answer-foot]").length === ${answers}`);
 }
 
-/** Opens a session of a scripted model with this plugin; `leaveOut`: Pi's plugins it is without. */
-async function openSession(script: Parameters<typeof testModelProvider>[1]["script"], leaveOut: string[] = []) {
+/** Opens a session of a scripted model with `plugins`, by default this one; `leaveOut`: Pi's plugins it is without. */
+async function openSession(
+	script: Parameters<typeof testModelProvider>[1]["script"],
+	{ plugins = ["context"], leaveOut = [] as string[] } = {},
+) {
 	// Pi Roam has a plugin folder named `context` too, so not from this one.
-	repository = await repositoryOf(["context"], ["projects"]);
+	repository = await repositoryOf(plugins, ["projects"]);
 	p = await openPage(
 		{ plugins: [repository.root, TEST_MODEL_PROVIDER], leaveOut, as: owner, viewport: DESKTOP },
 		context,
@@ -159,12 +173,47 @@ it("adds to Pi's popover what Session Info counts, asked only while it is open",
 });
 
 it("leaves Pi's popover as it is without Session Info", { skip: BROWSER_SKIP }, async () => {
-	await openSession(["Hello."], ["debug"]);
+	await openSession(["Hello."], { leaveOut: ["debug"] });
 	await say("Go on", 1);
 	await p.browser.click(FIGURE);
 	await p.browser.wait(`document.querySelector('${POPOVER}') !== null`);
 	await p.browser.settled(POPOVER);
 	assert.match(await text(POPOVER), /^Context\d+% used/);
 	assert.equal(await shown(ROWS), false);
+	assert.deepEqual(p.browser.errors, []);
+});
+
+it("asks again when the connection ended before the answer came", { skip: BROWSER_SKIP }, async () => {
+	await openSession(["Hello."]);
+	await say("Go on", 1);
+	await p.browser.evaluate("window.lose = true");
+	await p.browser.click(FIGURE);
+	await p.browser.wait(`document.querySelectorAll('${POPOVER} > ${ROWS} h3').length === 3`);
+	assert.equal(await asked(), 2);
+	assert.deepEqual(p.browser.errors, []);
+});
+
+it("shows its rows on a phone beside its neighbours, and after an apply", { skip: BROWSER_SKIP }, async () => {
+	await openSession(["Hello."], {
+		plugins: ["branch", "context", "footer", "limits", "speed", "theme"],
+	});
+	await say("Go on", 1);
+	await p.browser.size(PHONE);
+	const tap = async () => {
+		await p.browser.settled(FIGURE);
+		const { x, y, width, height } = await p.browser.box(FIGURE);
+		await p.browser.call("Input.synthesizeTapGesture", { x: x + width / 2, y: y + height / 2 });
+		await p.browser.wait(`document.querySelectorAll('${POPOVER} > ${ROWS} h3').length === 3`);
+		assert.match(await text(POPOVER), /^Context\d+% used.*Cache hit rate/, "what Pi says stays above");
+	};
+	await tap();
+	assert.match(await text(ROWS), /^System prompt/);
+
+	const path = join(repository!.root, "context/messages.ts");
+	await writeFile(path, (await readFile(path, "utf8")).replace('"System prompt"', '"Prompt"'));
+	await p.server.apply(context);
+	await gone(POPOVER);
+	await tap();
+	assert.match(await text(ROWS), /^Prompt/, "the page runs the new code");
 	assert.deepEqual(p.browser.errors, []);
 });
