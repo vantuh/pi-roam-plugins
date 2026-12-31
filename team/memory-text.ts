@@ -2,12 +2,10 @@
 // one for a person who copies it. It isn't in `store/`, as worker and page need it too. After `memory.ts` of Ultimate's
 // core (MIT, https://github.com/HazAT/ultimate).
 
-import { MEMORY_LIMIT, type Memory, type MemoryLine } from "./contract.ts";
+import { BODY_LIMIT, LINE_LIMIT, MEMORY_LIMIT, type Memory, type MemoryLine } from "./contract.ts";
 
-/**
- * The limits in the words of the tool `remember`. What the server really refuses stands at `MemoryOp` in `contract.ts`.
- */
-export const MEMORY_RULES = `slug kebab-case, at most 48 characters; line at most 120 characters; body at most 2,000; at most ${MEMORY_LIMIT} memories`;
+/** The limits in the words of the tool `remember`. The server refuses what is over them (`MemoryOp` in `contract.ts`). */
+export const MEMORY_RULES = `slug kebab-case, at most 48 characters; line at most ${LINE_LIMIT} characters; body at most ${BODY_LIMIT}; at most ${MEMORY_LIMIT} memories`;
 
 /** A memory as one line, without its text. This is how it stands in the instructions of every agent (the index). */
 export const indexLine = ({ slug, kind, line, updated }: MemoryLine): string =>

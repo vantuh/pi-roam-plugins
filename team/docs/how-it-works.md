@@ -190,8 +190,8 @@ projects dashboard), `kanban` (the board) and `panes-as-tabs` (a session's parts
   `store/store.ts`). What a session has to hear is stored in that same write and sent from there.
 - **A look each second.** `lookForWork` in `tasks/engine.ts` reads the tasks and starts a job for what is to be done,
   never two for the same thing. One that breaks off with an error is tried again after 15 seconds, but for two: a task
-  that can't be started is `failed`, and one that can't be landed goes back to its coordinator. Waking a coordinator that
-  waited and noticing one that stopped are no jobs: the look does them itself.
+  that can't be started is `failed`, and one that can't be landed goes back to its coordinator. So a fault in one
+  team holds up no other.
 - **The server decides who may do what.** `requireMain` and `requireOwnTask` in `tasks/caller.ts` go by the session that
   calls, never by what it says it is. Only what the server can't see is refused in the worker: Main and its helpers can't
   use `write` and `edit`, a coordinator can't record a review itself, and only Main can shorten its conversation.

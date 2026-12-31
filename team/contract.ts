@@ -178,13 +178,16 @@ export type Memory = Static<typeof Memory>;
 
 /** The most memories a project can have. */
 export const MEMORY_LIMIT = 150;
+/** The most characters of a memory's line, and of its text. */
+export const LINE_LIMIT = 160;
+export const BODY_LIMIT = 2_500;
 /** One change of the memory. */
 export const MemoryOp = obj({
 	op: oneOf("add", "update", "delete"),
 	slug: str({ min: 1, max: 48 }),
 	kind: opt(MemoryKind),
-	line: opt(str({ min: 1, max: 160 })),
-	body: opt(str({ min: 1, max: 2_500 })),
+	line: opt(str({ min: 1, max: LINE_LIMIT })),
+	body: opt(str({ min: 1, max: BODY_LIMIT })),
 });
 export type MemoryOp = Static<typeof MemoryOp>;
 

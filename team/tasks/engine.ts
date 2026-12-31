@@ -114,14 +114,26 @@ async function lookForWork(context: JobContext, startJob: StartJob, restingSince
 		}
 		if (tasks.some(({ state }) => LANDING_STATES.includes(state)))
 			startJob(`landing for team ${team.team}`, (job) => landTasks(job, team.team));
-		await endWaits(context, tasks);
-		await watchStops(context, team, tasks, restingSince);
+		if (tasks.some(({ state }) => !FINAL_STATES.includes(state)))
+			startJob(`watching the coordinators of team ${team.team}`, (job) =>
+				watchCoordinators(job, team, restingSince),
+			);
 		for (const mergeRequest of await store.mrs({ team: team.team }, root))
 			if (mergeRequest.state === "asking" || mergeRequest.state === "making")
 				startJob(`the merge request of ${mergeRequest.branch}`, (job) =>
 					followMergeRequest(job, team, mergeRequest),
 				);
 	}
+}
+
+/**
+ * Wakes the coordinators whose wait is over, and notices those that stopped. The tasks are read anew: the look that
+ * started this may have read them before the last such job wrote, and Main would hear of the same stop twice.
+ */
+async function watchCoordinators(job: JobContext, team: TeamRow, restingSince: Map<string, number>): Promise<void> {
+	const tasks = (await job.store.tasks.ofTeam.page({ team: team.team }, MAX_ROWS, job.root)).items;
+	await endWaits(job, tasks);
+	await watchStops(job, team, tasks, restingSince);
 }
 
 /**

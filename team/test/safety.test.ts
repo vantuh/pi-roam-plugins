@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, it } from "node:test";
+import { afterEach, describe, it, mock } from "node:test";
 import type { ModelId, ProviderId } from "@earendil-works/pi-roam/v1/providers";
 import type { Finding } from "../contract.ts";
 import { fingerprintOf } from "../landing/git.ts";
@@ -104,6 +104,35 @@ describe("the review", () => {
 });
 
 describe("a task goes on, or says why not", () => {
+	it("when watching another team's coordinators fails each time", async () => {
+		w = await new World().open();
+		const { session } = await w.started("Quiet");
+		const { host } = w.server;
+		const { now } = Date;
+		const root = host.root.bind(host);
+		let ahead = 0;
+		let failures = 0;
+		try {
+			// A coordinator that rests for a minute is asked for an open question, in its session's name; that fails here.
+			mock.method(Date, "now", () => now() + ahead);
+			mock.method(host, "root", ((fn, from, options) => {
+				const as = options?.principal;
+				if (as?.kind !== "worker" || as.session !== session) return root(fn, from, options);
+				failures++;
+				return Promise.reject(new Error("refused by the test"));
+			}) as typeof host.root);
+			for (let tries = 0; failures === 0; tries++) {
+				assert.ok(tries < 100, "nothing failed");
+				ahead += 5_000;
+				await new Promise((next) => setTimeout(next, 100));
+			}
+			const other = await new World().open({}, {}, { server: w.server, as: w.me });
+			await other.started("Docs").finally(() => other.close());
+		} finally {
+			mock.restoreAll();
+		}
+	});
+
 	it("when its target is gone, or git is set to never fast-forward", async () => {
 		w = await new World().open();
 		git(w.repo, "config", "merge.ff", "false");

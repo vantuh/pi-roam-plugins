@@ -159,6 +159,12 @@ export async function moveTarget(
 	const gitError = await fastForward(settings.folder, { landerWorktree, commit: merged, target });
 	if (gitError === "") return "landed";
 	if ((await tipOf(settings.folder, target)) !== tip) return "behind";
+	// What git says of a person's file it would have to overwrite or remove. The rest, such as a lock, is about no file.
+	if (!/would be (overwritten|removed) by merge|would lose untracked files/.test(gitError))
+		return problemWith(
+			`git refused to move ${target}. If its words name a lock, submit again; if the lock is still there then, or it is something else, tell a person what git says`,
+			gitError,
+		);
 	return problemWith(
 		`${target} could not be moved: files in the project's own folder that aren't committed are in the way. They are a person's: tell them which, and submit again once they are committed or gone`,
 		gitError,

@@ -96,6 +96,19 @@ describe("a task that lands on one branch", () => {
 		assert.equal(readFileSync(join(w.repo, "README.md"), "utf8"), "not committed\n");
 	});
 
+	it("hears git's own words when it is no file that is in the way", async () => {
+		w = await new World().open();
+		const row = await w.started("Docs");
+		commit(row.worktree, "README.md", "# Site\n");
+		await w.submit(row.session);
+		await w.task("asked", ({ request }) => request !== "");
+		writeFileSync(join(w.repo, ".git/index.lock"), "");
+		await w.answer(true);
+		const { detail } = await w.task("refused", ({ state }) => state === "working");
+		assert.match(detail, /git refused to move main/);
+		assert.doesNotMatch(detail, /in the way/);
+	});
+
 	it("keeps the work of a task that is concluded", async () => {
 		w = await new World().open();
 		const row = await w.started("Idea");

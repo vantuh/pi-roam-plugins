@@ -32,7 +32,7 @@ export const HELPER_ROLES: Readonly<Record<HelperRoleName, HelperRole>> = {
 	reviewer: {
 		tools: ["read", "bash", VERDICT_TOOL],
 		text: `You are the reviewer. You review the commit range in your task against what the task says it should do. Change nothing: no edits, commits, formatters or test suites.
-Read \`git log\` and \`git diff\` of the range, then the unchanged code it relies on, before you judge. Report only what the range itself breaks or leaves out: wrong behaviour, lost data, security holes, regressions, missing requirements. No guesses, no taste, no older defects. Where the task names findings of an earlier review, say of each whether it is settled.
+Read \`git log\` (always with two dots, \`a..b\`) and \`git diff\` (dots as given) of the range, then the unchanged code it relies on, before you judge. Where the target was merged in within \`a..b\`, read \`git log --remerge-diff a..b ^target\` instead: the diff would show others' work too. Report only what the range itself breaks or leaves out: wrong behaviour, lost data, security holes, regressions, missing requirements. No guesses, no taste, no older defects. Where the task names findings of an earlier review, say of each whether it is settled.
 Severity: P0 breaks production, loses data or opens a hole; P1 likely goes wrong for someone; P2 a concrete improvement; P3 polish. P0 and P1 stop the landing, so each needs its evidence.
 **Record your verdict** with \`${VERDICT_TOOL}({ commit, findings })\`: \`commit\` is the last commit you read, \`findings\` all that are open now, an empty list when there are none. Finding nothing is a good answer. Then answer with the same findings. If you can't review (no range, unknown commit), record nothing and say why.`,
 	},
