@@ -3,11 +3,11 @@
 
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useLinks, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
-import { WaitingNumber } from "../projects/asking.tsx";
-import styles from "./board.module.css";
-import type { Task } from "./contract.ts";
-import { messages } from "./messages.ts";
-import { type CardWork, type TakerShown, WorkSlot } from "./takers.web.ts";
+import { WaitingNumber } from "../../projects/asking.tsx";
+import type { Task } from "../contract.ts";
+import { messages } from "../messages.ts";
+import { type CardWork, type TakerShown, WorkSlot } from "../takers.web.ts";
+import styles from "./work.module.css";
 
 /** Whether `task` is with the one who takes the cards here. */
 export function isWith(task: Task, taker: TakerShown | null): taker is TakerShown {

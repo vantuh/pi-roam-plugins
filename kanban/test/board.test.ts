@@ -1,6 +1,6 @@
 // What a person does on the board while something else is still on its way, in a browser: drags, a new task, an upload
 // that is refused; and where the focus is once a task is deleted.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, it } from "node:test";

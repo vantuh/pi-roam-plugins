@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { insertAtCaret } from "../insert.ts";
+import { insertAtCaret } from "../task/insert.ts";
 
 /** A field holding `value`, the selection from `start` to `end`; what it holds after `text` is put in. */
 function inserted(value: string, start: number, end: number, text: string): { value: string; events: string[] } {

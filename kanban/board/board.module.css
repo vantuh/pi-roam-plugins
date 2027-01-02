@@ -1,0 +1,187 @@
+/* The board: its columns, and on a phone the row of their names. Elanor's tokens only, here as in the other
+   stylesheets of this plugin, so the theme restyles it. */
+
+.screen {
+	display: flex;
+	flex: 1;
+	gap: var(--semantic-dimension-space-gap-medium);
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.main {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	min-block-size: 0;
+	min-inline-size: 0;
+}
+
+.bar {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.columns {
+	display: grid;
+	flex: 1;
+	gap: var(--semantic-dimension-space-gap-medium);
+	grid-template-columns: repeat(4, minmax(9rem, 1fr));
+	min-block-size: 0;
+	overflow-x: auto;
+}
+
+.column {
+	background: var(--semantic-color-background-fill-secondary);
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 0;
+	padding: var(--semantic-dimension-space-padding-x-small);
+}
+
+.column[data-over] {
+	border-color: var(--semantic-color-focus-ring);
+}
+
+.head {
+	align-items: center;
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small);
+}
+
+.dot {
+	background: var(--semantic-color-text-secondary);
+	block-size: 0.5rem;
+	border-radius: 50%;
+	flex: none;
+	inline-size: 0.5rem;
+}
+
+.dot[data-column="doing"] {
+	background: var(--semantic-color-text-information);
+}
+
+.dot[data-column="review"] {
+	background: var(--semantic-color-icon-on-secondary-fill-warning);
+}
+
+.dot[data-column="done"] {
+	background: var(--semantic-color-text-positive);
+}
+
+.name {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 600;
+	min-inline-size: 0;
+}
+
+.count {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	margin-inline-start: auto;
+}
+
+.cards {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	list-style: none;
+	margin: 0;
+	min-block-size: 0;
+	overflow-y: auto;
+	padding: 0;
+}
+
+.empty {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	padding: var(--semantic-dimension-space-padding-x-small);
+}
+
+/* Holds the sheet's events, no room beside the columns. */
+.over {
+	display: contents;
+}
+
+/* A phone (the page's own rule, `useNarrowViewport`): one column at a time. */
+@media (width < 48rem) {
+	.bar {
+		align-items: center;
+	}
+
+	.tabs {
+		display: flex;
+		flex: 1;
+		gap: var(--semantic-dimension-space-gap-small);
+		min-inline-size: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.tab {
+		background: none;
+		border: none;
+		border-block-end: var(--semantic-dimension-border-width-focus-halo) solid transparent;
+		color: var(--semantic-color-text-secondary);
+		cursor: pointer;
+		flex: none;
+		font: var(--semantic-typography-ui-secondary);
+		min-block-size: 2.25rem;
+		padding: 0 var(--semantic-dimension-space-gap-x-small);
+	}
+
+	.tab:focus-visible {
+		outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-ring);
+		outline-offset: calc(-1 * var(--semantic-dimension-border-width-focus-halo));
+	}
+
+	.tab[aria-current="true"] {
+		border-color: var(--semantic-color-text-secondary);
+		color: var(--semantic-color-text-primary);
+	}
+
+	.tab[aria-current="true"][data-column="doing"] {
+		border-color: var(--semantic-color-text-information);
+	}
+
+	.tab[aria-current="true"][data-column="review"] {
+		border-color: var(--semantic-color-icon-on-secondary-fill-warning);
+	}
+
+	.tab[aria-current="true"][data-column="done"] {
+		border-color: var(--semantic-color-text-positive);
+	}
+
+	.tabCount {
+		color: var(--semantic-color-text-secondary);
+		font: var(--semantic-typography-ui-tertiary);
+		margin-inline-start: var(--semantic-dimension-space-gap-x-small);
+	}
+
+	/* The next column's edge stays in view to say there is more. */
+	.columns {
+		grid-template-columns: repeat(4, 85%);
+		scroll-snap-type: x mandatory;
+	}
+
+	.column {
+		scroll-snap-align: start;
+	}
+
+	/* The row of columns above says it. */
+	.head {
+		display: none;
+	}
+}
+
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+	.columns {
+		scroll-behavior: smooth;
+	}
+}

@@ -12,12 +12,8 @@ guide](plugin-guide.md).
 - `kanban` and `team` are being changed right now, so here it is only about their jobs, not their lines.
 - Paths that start with `plugins/`, and `docs/sessions.md`, are Pi's, in `node_modules/@earendil-works/pi-roam/`.
 
-[What to do first](#what-to-do-first) · [Overview](#overview) · [More than one
+[Overview](#overview) · [More than one
 job](#more-than-one-job) · [Ideas for merging](#ideas-for-merging) · [Per plugin](#per-plugin)
-
-## What to do first
-
-Already in work, so not in this list: on the kanban board an agent's edit can be overwritten and a draft can be lost.
 
 ## Overview
 
@@ -250,8 +246,6 @@ If the composer meter goes, its rules here go too.
 
 Pi has no board of tasks. Its Canvas is for drawing.
 
-- **Who moves a task?** The tools tell every agent to move its task to In progress and Review, while `team` leaves that
-  to Main. A coordinator reads the first. A guess that both may do it.
 - **Known, from the card about this review:** each move of a task changes the prompt of all sessions, which can cost a
   new reading of the whole chat.
 

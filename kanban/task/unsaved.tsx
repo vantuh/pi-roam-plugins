@@ -27,8 +27,8 @@ import {
 	usePageSlot,
 } from "@earendil-works/pi-roam/v1/web";
 import { useRef } from "react";
-import { type ChangedTo, Column, type Task } from "./contract.ts";
-import { messages } from "./messages.ts";
+import { type ChangedTo, Column, type Task } from "../contract.ts";
+import { messages } from "../messages.ts";
 
 const web = plugin("vantuh.kanban");
 

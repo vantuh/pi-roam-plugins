@@ -2,10 +2,10 @@
 
 import { type Context, invalid } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv, ImageProcessor } from "@earendil-works/pi-roam/v1/worker";
-import { ATTACHMENT_BYTES_MAX } from "./contract.ts";
-import { messages } from "./messages.ts";
-import { typeOf } from "./picture.ts";
-import { nameAs, SHRINKS, SIDE_MAX } from "./transfer.ts";
+import { ATTACHMENT_BYTES_MAX } from "../contract.ts";
+import { messages } from "../messages.ts";
+import { typeOf } from "../picture.ts";
+import { nameAs, SHRINKS, SIDE_MAX } from "../transfer.ts";
 
 /** The types a name tells and the bytes don't, of files the card shows as a picture. */
 const TYPES: readonly (readonly [extension: RegExp, type: string])[] = [

@@ -4,18 +4,18 @@
 import { IconButton } from "@earendil-works/elanor-react";
 import { AddIcon, ChoiceRow, RowList, RowSheet, useMessages, ViewAgendaIcon } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useRef } from "react";
+import { COLUMNS, type Column, type Task } from "../contract.ts";
+import { messages } from "../messages.ts";
 import styles from "./board.module.css";
-import { COLUMNS, type Column, type Task } from "./contract.ts";
-import { messages } from "./messages.ts";
 
 /** The columns with their counts, the one in view marked; a press scrolls to it. New task at the end. */
 export function ColumnTabs({
-	counts,
+	tasks,
 	shown,
 	onShow,
 	onNew,
 }: {
-	readonly counts: Readonly<Record<Column, number>>;
+	readonly tasks: readonly Task[];
 	readonly shown: Column;
 	readonly onShow: (column: Column) => void;
 	readonly onNew: (() => void) | undefined;
@@ -42,7 +42,7 @@ export function ColumnTabs({
 						type="button"
 					>
 						{t(column)}
-						<span className={styles.tabCount}>{counts[column]}</span>
+						<span className={styles.tabCount}>{tasks.filter((task) => task.column === column).length}</span>
 					</button>
 				))}
 			</nav>
@@ -53,6 +53,23 @@ export function ColumnTabs({
 			)}
 		</div>
 	);
+}
+
+/** Scrolls the row of columns to one of them. */
+export function scrollToColumn(columns: HTMLElement | null, to: Column): void {
+	columns?.scrollTo({ left: COLUMNS.indexOf(to) * strideOf(columns) });
+}
+
+/** The column that the row of columns is scrolled to. */
+export function columnInView(columns: HTMLElement): Column {
+	return COLUMNS[Math.round(Math.abs(columns.scrollLeft) / strideOf(columns))] ?? COLUMNS[0];
+}
+
+/** How far the columns scroll from one to the next. */
+function strideOf(columns: HTMLElement): number {
+	const [first, second] = columns.children;
+	if (first === undefined || second === undefined) return 1;
+	return Math.abs(second.getBoundingClientRect().left - first.getBoundingClientRect().left);
 }
 
 /** Asks which column a card goes to. */

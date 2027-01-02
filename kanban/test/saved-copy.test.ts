@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { it } from "node:test";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
-import { copyName, saveCopy } from "../saved-copy.ts";
+import { copyName, saveCopy } from "../agents/saved-copy.ts";
 
 const attachment = "0190a0a0-0000-7000-8000-0123456789ab";
 

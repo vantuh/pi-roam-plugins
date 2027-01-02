@@ -2,8 +2,8 @@
 
 import { type Context, PluginError } from "@earendil-works/pi-roam/v1";
 import type { ExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
-import type { Attachment } from "./contract.ts";
-import { kanbanPlugin } from "./plugin.ts";
+import type { Attachment } from "../contract.ts";
+import { kanbanPlugin } from "../plugin.ts";
 
 /** The longest name a machine takes, in UTF-8 bytes. */
 const NAME_BYTES_MAX = 255;

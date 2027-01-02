@@ -1,5 +1,5 @@
-// The kanban store: one row per task, keyed by its board and id, listed per board in id order (uuidv7: oldest first);
-// one row per attachment, its bytes in a file on disk (`files.ts`): the store stays small.
+// The kanban store: what can be asked of it, and each read and write of its tasks and attachments (`tables.ts`, the bytes
+// in `files.ts`), listed per board in id order (uuidv7: oldest first).
 // Server code of this plugin only: it checks no caller (the board's ticks did).
 
 import {
@@ -8,7 +8,6 @@ import {
 	bytes,
 	type Context,
 	eq,
-	evolveTable,
 	type FacetHost,
 	int,
 	invalid,
@@ -45,6 +44,7 @@ import { AttachmentFiles } from "./files.ts";
 import { messages } from "./messages.ts";
 import { typeOf } from "./picture.ts";
 import { kanbanPlugin } from "./plugin.ts";
+import { Attachments, Tasks, taskOf } from "./tables.ts";
 import { CardMove } from "./takers.ts";
 
 export const KanbanStore = kanbanPlugin.local("store", {
@@ -115,41 +115,6 @@ export const KanbanStore = kanbanPlugin.local("store", {
 	},
 });
 
-export const TasksV1 = kanbanPlugin.table("tasks", {
-	version: 1,
-	// Plain text columns: the methods' schemas check every value written.
-	columns: {
-		board: BoardId,
-		task: str(),
-		title: str(),
-		column: str(),
-		description: str(),
-		version: int(),
-		madeAt: int(),
-		movedAt: int(),
-		session: str({ default: "" }),
-	},
-	key: ["board", "task"],
-});
-/** Version 2: a session made for a task is kept before it is told. */
-const Tasks = evolveTable(TasksV1, (t) => t.add("made", str({ default: "" })));
-
-export const AttachmentsV1 = kanbanPlugin.table("attachments", {
-	version: 1,
-	columns: {
-		board: BoardId,
-		attachment: str(),
-		task: str(),
-		name: str(),
-		type: str(),
-		size: int(),
-		received: int(),
-	},
-	key: ["board", "attachment"],
-});
-/** Version 2: agents attach files too. */
-const Attachments = evolveTable(AttachmentsV1, (t) => t.add("byAgent", bool({ default: false })));
-
 /** How long an upload may take: one still not whole after it was cut short (its page closed). */
 const UPLOAD_MS_MAX = 24 * 60 * 60 * 1000;
 
@@ -194,29 +159,6 @@ export function applyEdits(text: string, edits: readonly { readonly old: string;
 		next = next.slice(0, at) + edit.new + next.slice(at + edit.old.length);
 	}
 	return next;
-}
-
-/** A stored row as the board lists it. */
-function taskOf(row: {
-	readonly task: string;
-	readonly title: string;
-	readonly column: string;
-	readonly description: string;
-	readonly version: number;
-	readonly madeAt: number;
-	readonly movedAt: number;
-	readonly session: string;
-}): Task {
-	return {
-		task: row.task,
-		title: row.title,
-		column: row.column as Column,
-		description: row.description,
-		version: row.version,
-		madeAt: row.madeAt as Task["madeAt"],
-		movedAt: row.movedAt as Task["movedAt"],
-		session: row.session,
-	};
 }
 
 export function serveStore(host: FacetHost<PiRoamPrincipal>): void {

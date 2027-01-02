@@ -1,27 +1,27 @@
 // A task's attachments on the page: a row each, a picture as its thumbnail (pressed, shown full screen), with Download
-// and Delete; and the ways to add files: a button, a paste, a drop. The bytes come through the held board as blob URLs,
-// which only an `img` and a download link ever load: a file someone attached never opens as a page of this origin.
+// and Delete; the files chosen for a new task; and the ways to add some: a button, a paste, a drop. The bytes come
+// through the held board as blob URLs, which only an `img` and a download link ever load: a file someone attached never
+// opens as a page of this origin.
 
 import { IconButton, ImageViewer, type ImageViewerItem } from "@earendil-works/elanor-react";
-import type { Context } from "@earendil-works/pi-roam/v1";
 import {
 	AddIcon,
+	CloseIcon,
 	ConfirmPopover,
 	DeleteIcon,
 	DownloadIcon,
 	DraftIcon,
 	ErrorLine,
+	type Owned,
 	useAction,
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { type ClipboardEvent, type DragEvent, useEffect, useRef, useState } from "react";
-import styles from "./board.module.css";
-import type { Attachment } from "./contract.ts";
-import { messages } from "./messages.ts";
-import { bytesOf, type Reads } from "./transfer.ts";
-
-/** The board's call that deletes an attachment. */
-type Detaches = { detach(args: { attachment: string }, ctx: Context): Promise<unknown> };
+import type { Write } from "../board/held.ts";
+import type { Attachment } from "../contract.ts";
+import { messages } from "../messages.ts";
+import { attachFile, bytesOf, type Reads, shrunk } from "../transfer.ts";
+import styles from "./attached-files.module.css";
 
 /** A task's attachments, in the order they were added. */
 export function Attachments({
@@ -31,7 +31,7 @@ export function Attachments({
 }: {
 	readonly board: Reads;
 	readonly files: readonly Attachment[];
-	readonly write: Detaches | undefined;
+	readonly write: Write | undefined;
 }) {
 	const { t } = useMessages(messages);
 	const [viewer] = useState(() => ImageViewer.createHandle<ImageViewerItem>());
@@ -66,7 +66,7 @@ function AttachmentRow({
 }: {
 	readonly board: Reads;
 	readonly file: Attachment;
-	readonly write: Detaches | undefined;
+	readonly write: Write | undefined;
 	readonly onView: (picture: ImageViewerItem, from: Element) => void;
 }) {
 	const { t } = useMessages(messages);
@@ -154,6 +154,54 @@ function AttachmentRow({
 			<ErrorLine text={action.error} />
 		</li>
 	);
+}
+
+/** The files a new task will have, each with a button that takes it off again. */
+export function ChosenFiles({
+	files,
+	onRemove,
+}: {
+	readonly files: readonly File[];
+	readonly onRemove: (file: File) => void;
+}) {
+	const { t } = useMessages(messages);
+	return files.length === 0 ? null : (
+		<ul aria-label={t("attachments")} className={styles.attachments}>
+			{files.map((file, index) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: two files may share a name, and a row holds no state.
+				<li className={styles.attachment} key={index}>
+					<DraftIcon />
+					<span className={styles.fileName}>{file.name}</span>
+					<span className={styles.fileSize}>{t("size", file.size)}</span>
+					<IconButton aria-label={t("detach", file.name)} density="default" onClick={() => onRemove(file)}>
+						<CloseIcon />
+					</IconButton>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/**
+ * Attaches files to tasks of `board`; `refused`: the last one that couldn't be, and the task it was for. The uploads are
+ * the board's: one goes on when its task's details close.
+ */
+export function useUploads(board: Owned, write: Write | undefined) {
+	const uploads = useAction(board);
+	const [refused, setRefused] = useState<{ readonly task: string; readonly error: string } | undefined>(undefined);
+	const attach =
+		write === undefined
+			? undefined
+			: (task: string, files: readonly File[]) => {
+					setRefused(undefined);
+					for (const file of files)
+						void uploads
+							.overlap(async (ctx) => attachFile(write, task, await shrunk(file), ctx))
+							.then((result) => {
+								if (result.kind === "failed") setRefused({ task, error: result.error });
+							});
+				};
+	return { attach, refused };
 }
 
 /** Picks files from this device. */

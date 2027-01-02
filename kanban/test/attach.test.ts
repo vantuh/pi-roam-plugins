@@ -37,7 +37,8 @@ import { onStore } from "../../projects/test/store.ts";
 import { type Attachment, type BoardId, BoardKind } from "../contract.ts";
 import { typeOf } from "../picture.ts";
 import { kanbanPlugin } from "../plugin.ts";
-import { AttachmentsV1, KanbanStore, serveStore, TasksV1 } from "../store.ts";
+import { KanbanStore, serveStore } from "../store.ts";
+import { AttachmentsV1, TasksV1 } from "../tables.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 

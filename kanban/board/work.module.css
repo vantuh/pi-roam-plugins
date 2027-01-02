@@ -1,0 +1,59 @@
+/* How the work for a task stands: the sign on its card and in its details, and there a line for each piece. */
+
+.sign {
+	color: var(--semantic-color-text-secondary);
+	flex: none;
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.sign [data-tone="waits"] {
+	color: var(--semantic-color-text-warning);
+}
+
+.sign [data-tone="wrong"] {
+	color: var(--semantic-color-text-negative);
+}
+
+.work {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.workLine {
+	align-items: center;
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-primary);
+	display: flex;
+	font: var(--semantic-typography-ui-secondary);
+	gap: var(--semantic-dimension-space-gap-small);
+	min-block-size: 2.25rem;
+	text-decoration: none;
+}
+
+@media (hover: hover) {
+	a.workLine:hover {
+		background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	}
+}
+
+a.workLine:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-ring);
+}
+
+.workTitle {
+	flex: 1;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.linked {
+	color: var(--semantic-color-text-information);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+@media (width < 48rem) {
+	.workLine {
+		min-block-size: 2.75rem;
+	}
+}

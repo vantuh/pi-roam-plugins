@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { TaskRoute } from "../task-route.ts";
+import { TaskRoute } from "../task/task-route.ts";
 
 it("carries a task's id, and nothing for the board", () => {
 	const id = "01a2ae70-faab-704a-b0be-c68676b7c4e4";

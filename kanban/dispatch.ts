@@ -25,7 +25,7 @@ import type { KanbanStore } from "./store.ts";
 import type { Card, CardTaker } from "./takers.ts";
 
 /** The first message a task's session gets: the board and the task by id, and what to do with them. */
-export function firstMessage(board: BoardId, task: string, title: string): string {
+function firstMessage(board: BoardId, task: string, title: string): string {
 	return [
 		`Take this task from the kanban board into work: "${title}" (board ${board}, task ${task}).`,
 		"Read it with vantuh__kanban__board__read first. Work on it in this session, keep what you learn in its " +

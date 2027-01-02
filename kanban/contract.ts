@@ -29,8 +29,6 @@ import {
 import { messages } from "./messages.ts";
 import { kanbanPlugin } from "./plugin.ts";
 
-export { messages } from "./messages.ts";
-
 /** The columns, in the order a task moves through them. */
 export const COLUMNS = ["todo", "doing", "review", "done"] as const;
 export const Column = oneOf(...COLUMNS);
@@ -49,7 +47,7 @@ export const DESCRIPTION_BYTES_MAX = 64 * 1024;
 export const Description = str({ max: DESCRIPTION_BYTES_MAX });
 
 /** An exact replacement in a description now: `old` occurs in it exactly once. */
-export const DescriptionEdit = obj({
+const DescriptionEdit = obj({
 	old: str({ min: 1, max: DESCRIPTION_BYTES_MAX }),
 	new: str({ max: DESCRIPTION_BYTES_MAX }),
 });

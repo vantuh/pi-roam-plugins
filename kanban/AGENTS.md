@@ -2,6 +2,20 @@
 
 What it does for people is in `README.md`.
 
+| Where | What |
+| --- | --- |
+| `contract.ts` | a board, its tasks and attachments, and the calls: start here |
+| `web.tsx`, `server.ts`, `worker.ts` | the three ways in: the page, the server, a session's agents |
+| `board/` | the board on the page: `board.tsx` says what is open and dragged, `column.tsx` and `card.tsx` draw a column and a card, `work.tsx` how the work for a task stands, `phone.tsx` what only a phone has |
+| `task/` | the sheet over it: an open task (`task-details.tsx`, beside its description `task-facts.tsx`), the form of a new one (`new-task.tsx`), their files and mic, and what isn't saved yet (`unsaved.tsx`) |
+| `agents/` | the agents' tools (`tools.ts`), their section of the prompt (`boards-section.ts`), files from and to their machine |
+| `store.ts`, `tables.ts`, `files.ts` | on the server: every read and write, the tables, the attachments' bytes |
+| `dispatch.ts` | "Take into work" |
+| `takers.ts`, `takers.web.ts` | how another plugin takes the cards, on the server and on the page; `../team` imports these and `contract.ts` |
+| `transfer.ts`, `picture.ts` | a file in pieces, and what it is by its bytes: for the page, the server and the agents |
+
+Each stylesheet lies beside what it styles: a card's is `board/card.module.css`, a column's in `board/board.module.css`.
+
 ## The board
 
 - Kind `vantuh.kanban.board`, an `override` kind: a second one in the same place is refused, and a place below sees the
@@ -24,22 +38,22 @@ What it does for people is in `README.md`.
 - **The taker's work on a task** meets the board in the same two files. `TakenCards` in `takers.ts` lets its server move a
   task by itself: only from the columns it names, never a task moved after the event it moves it for, and with that
   event's time as `movedAt`, so a late or repeated call undoes nothing a person did. `WorkSlot` in `takers.web.ts` tells the
-  page, by the task, how each piece of work stands, in the taker's own words. The board stores none of it; `work.tsx`
-  draws it. While all of it is over and the task still in progress, the card says whom it is with instead: it is theirs to
-  say what comes next.
+  page, by the task, how each piece of work stands, in the taker's own words. The board stores none of it;
+  `board/work.tsx` draws it. While all of it is over and the task still in progress, the card says whom it is with
+  instead: it is theirs to say what comes next.
 - **A deleted session** (`SessionRemoved`) leaves its tasks unlinked. An archived one keeps them.
 - **Nobody's words are replaced unseen.** A person's save names what it takes the place of, a description's version or
   the old title (`was`), and is refused when that changed meanwhile; the refusal carries what is there now (`ChangedTo`).
   Only such a refusal lets the draft take the place of that newer one, and of no other: after any other failure the draft
   stays as it was. Agents edit with exact replacements, which need no version; their `update` names no `was`.
-- **What is being written** (`unsaved.tsx`) is in page slots by the board, stored per person and device: a task's
+- **What is being written** (`task/unsaved.tsx`) is in page slots by the board, stored per person and device: a task's
   description and title, and the new task. A draft goes when it is saved, thrown away, or the person deletes its task. When
   somebody else does, `LostDrafts` tells of it. That a person was told of another's change is part of the draft (`told`),
   as the task may be closed before the refusal comes. The files of a new task are the browser's `File`s: a slot that isn't
   stored holds them, past its type, which knows only plain data.
-- **A task's link** is the board's address with the task's id after it (`task-route.ts`). It opens the task over the
+- **A task's link** is the board's address with the task's id after it (`task/task-route.ts`). It opens the task over the
   board, whose own address stays, so a reload shows the board alone.
-- **The phone** (`phone.tsx`) starts below 48rem.
+- **The phone** (`board/phone.tsx`) starts below 48rem.
 - **Looks:** Elanor's design tokens alone, so the theme in effect restyles it as the rest of Pi.
 
 ## Attachments
@@ -50,7 +64,7 @@ What it does for people is in `README.md`.
   its page; an unfinished one is cleared at the next file attached a day later. Agents see only whole ones.
 - A PNG, JPEG or WebP with a side over 2000 px (Pi's default limit for a model's pictures) is redrawn in the browser: a
   JPEG as JPEG, the others as WebP, or PNG where the browser writes no WebP. When that isn't smaller the original goes.
-- **An agent's** (`local-file.ts`) is read by its worker from the machine the conversation works on, opened with
+- **An agent's** (`agents/local-file.ts`) is read by its worker from the machine the conversation works on, opened with
   `noFollow`: a link somebody laid could lead to a file nobody meant to show. The worker's own picture library shrinks
   it. That writes no WebP but a PNG, which is seldom smaller, so most large WebPs stay as they are. `byAgent` comes
   from who calls the server, never from what it says. The page shows such a file only once it is whole, as nobody
@@ -87,6 +101,10 @@ where it is made.
 
 The server, dispatch and harness tests run a real test server, the last two with a faux model; `test/harness.test.ts`
 covers the agents' tools and prompt section, `test/attach.test.ts` what gets onto a task from an agent's machine, and
-that an older store opens. `test/unsaved.test.ts` is a browser test: two writers, refusals, an apply, a reload. A board beside a team is tested in `../team/test/cards.test.ts`. The mic is
-`../dictation`'s component token (`contract.web.ts`), what waits for it goes along with a new task (`takes.ts`), and the amber number `../projects/asking.tsx`, so this plugin
-builds only within the repository.
+that an older store opens. `test/unsaved.test.ts` (two writers, refusals, an apply, a reload) and `test/board.test.ts`
+(drags, a new task, a refused file, the focus after a deletion) are browser tests, run only when asked
+(`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh`). A board beside a team is tested in
+`../team/test/cards.test.ts`, its mic in `../dictation/test/kept.test.ts`.
+
+The mic is `../dictation`'s component token (`contract.web.ts`), what waits for it goes along with a new task (its
+`takes.ts`), and the amber number is `../projects/asking.tsx`, so this plugin builds only within the repository.

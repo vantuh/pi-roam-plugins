@@ -1,0 +1,114 @@
+/* A task's details and the new task's form, in a sheet over the board. */
+
+.details {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+/* Pi's sheet frame is 40rem wide: a task's has room for what is beside its description. */
+[data-sheet-frame="modal"]:has(.details) {
+	inline-size: min(60rem, 100%);
+}
+
+/* The title's field and beside it how the work stands. */
+.heading {
+	align-items: center;
+	display: flex;
+	gap: 0 var(--semantic-dimension-space-gap-small);
+}
+
+.heading > :first-child {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+/* The description, and beside it the status with the acts over the files. */
+.parts {
+	display: grid;
+	gap: var(--semantic-dimension-space-gap-medium) var(--semantic-dimension-space-gap-large);
+	grid-template: "text facts" auto "text files" 1fr / minmax(0, 1fr) 17rem;
+}
+
+.facts {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	grid-area: facts;
+}
+
+.text,
+.rendered {
+	flex: 1;
+	grid-area: text;
+	min-block-size: max(12rem, 50dvh);
+}
+
+.rendered {
+	color: var(--semantic-color-text-primary);
+	cursor: text;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+/* No heading of a description outweighs the sheet's own title. */
+.rendered :is(h1, h2) {
+	font: var(--semantic-typography-heading-app-4);
+}
+
+.rendered :is(h3, h4, h5, h6) {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: 600;
+}
+
+.actions,
+.foot {
+	align-items: center;
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* What saves stays in sight while the rest scrolls (on a phone over the keyboard); the rule runs across the sheet. */
+.foot {
+	/* What the mic says of a recording that waits takes a row of its own on a phone. */
+	flex-wrap: wrap;
+	background: var(--semantic-color-background-canvas);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	inset-block-end: 0;
+	margin-inline: calc(-1 * var(--sheet-gutter, 0px));
+	padding: var(--semantic-dimension-space-padding-small) var(--sheet-gutter, 0px) 0;
+	position: sticky;
+}
+
+.foot > :last-child {
+	margin-inline-start: auto;
+}
+
+/* A title kept beside another's, and the way to give it up. */
+.otherTitle {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--semantic-dimension-space-gap-small);
+}
+
+.spacer {
+	flex: 1;
+}
+
+@media (width < 48rem) {
+	.details {
+		min-block-size: 100%;
+	}
+
+	.parts {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+	}
+
+	.text,
+	.rendered {
+		min-block-size: 12rem;
+	}
+}

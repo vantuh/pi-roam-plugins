@@ -1,0 +1,84 @@
+/* A card on the board. */
+
+.item {
+	position: relative;
+}
+
+.card {
+	background: var(--semantic-color-background-surface);
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.card:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.card:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-ring);
+}
+
+.card[aria-current="true"] {
+	border-color: var(--semantic-color-focus-ring);
+}
+
+.title {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+}
+
+/* A title and beside it how the work stands, or below it where the column is too narrow for both. */
+.titled {
+	align-items: baseline;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 var(--semantic-dimension-space-gap-small);
+}
+
+.titled > .title {
+	flex: 1 1 6rem;
+}
+
+.preview {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.unsaved {
+	color: var(--semantic-color-icon-on-secondary-fill-warning);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.files {
+	align-items: center;
+	color: var(--semantic-color-text-secondary);
+	display: flex;
+	font: var(--semantic-typography-ui-tertiary);
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+@media (width < 48rem) {
+	.titled {
+		padding-inline-end: 1.75rem;
+	}
+
+	.preview {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+
+	.more {
+		inset-block-start: 0;
+		inset-inline-end: 0;
+		position: absolute;
+	}
+}
