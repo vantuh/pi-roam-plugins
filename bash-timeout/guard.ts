@@ -29,7 +29,7 @@ import {
 export type BashLimits = { readonly minutes: number; readonly idleSeconds: number };
 
 /** The tool the timers are on: Durable's bash, the same name in a script's nested calls. */
-export const BASH = "bash";
+const BASH = "bash";
 
 /** The diagnostic code of a result the idle guard wrote. */
 export const IDLE_CODE = "bash_idle";
@@ -41,7 +41,7 @@ const LIMIT_MEMO = "vantuh.bash-timeout.limit";
 const TIMED_OUT = "Command timed out after ";
 
 /** What the model reads when the idle guard killed its command: silence plus why, or it retries the same silence. */
-export function idleMessage(seconds: number): string {
+function idleMessage(seconds: number): string {
 	return `No output for ${seconds}s, so the command was killed. Retry with a command that prints progress, or find out why it is silent.`;
 }
 
@@ -69,7 +69,7 @@ function isTimeout(result: ToolExecutionResult): boolean {
  * Durable's message gives the seconds but not whose clock they were, so the model reads the agents' shared limit as a
  * timeout of its own. One sentence says which it was and what to do instead of retrying the same command.
  */
-export function ceilingResult(result: ToolExecutionResult, seconds: number): ToolExecutionResult {
+function ceilingResult(result: ToolExecutionResult, seconds: number): ToolExecutionResult {
 	return {
 		...result,
 		diagnostics: (result.diagnostics ?? []).map((diagnostic) =>
@@ -95,7 +95,7 @@ const BASH_TOOL = { name: BASH } as ToolRegistration;
  * The idle guard: `bash` killed when it prints nothing for `idleNow()` seconds (read at the call's start; `undefined`:
  * no guard), and an error result saying so. Everything else is left exactly as the tool returned or threw it.
  */
-export function idleGuard(idleNow: () => number | undefined): Wrap {
+function idleGuard(idleNow: () => number | undefined): Wrap {
 	return wrapTool(BASH_TOOL, (inner) => ({
 		...inner,
 		execute: async (args, api, context: Context) => {

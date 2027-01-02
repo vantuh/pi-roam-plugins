@@ -8,10 +8,10 @@ import { ErrorLine, useMessages, useSheet } from "@earendil-works/pi-roam/v1/web
 import { usePreference } from "@earendil-works/pi-roam/v1/web/preferences";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { type Bucket, LimitsLook, type ProviderUsage } from "./contract.ts";
+import { type Bucket, LimitsLook, type ProviderUsage } from "../contract.ts";
+import { messages } from "../messages.ts";
 import link from "./limits.module.css";
 import { MARKS, type Mark } from "./marks.ts";
-import { messages } from "./messages.ts";
 import { RESETS, ResetsSheet, resetsLeft } from "./resets.tsx";
 import styles from "./rings.module.css";
 import { useNow, useReadings } from "./use-readings.ts";
@@ -34,7 +34,6 @@ function RingsShown() {
 	});
 	const providers = read?.filter((each) => MARKS[each.id] !== undefined) ?? [];
 	if (limits === undefined || foot === null || providers.length === 0) return null;
-	const granting = providers.find((each) => each.resets !== undefined);
 	const rings = createPortal(
 		<div className={styles.rings} data-vantuh-limits-rings="">
 			{providers.map((provider) => (
@@ -47,13 +46,7 @@ function RingsShown() {
 		<>
 			{rings}
 			{sheet.isOpen(RESETS) ? (
-				<ResetsSheet
-					grants={granting?.resets ?? []}
-					login={granting?.login}
-					now={now}
-					onClose={sheet.close}
-					onSpent={refresh}
-				/>
+				<ResetsSheet now={now} onClose={sheet.close} onSpent={refresh} providers={providers} />
 			) : null}
 		</>
 	);

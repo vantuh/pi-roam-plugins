@@ -7,15 +7,9 @@ import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import { hold } from "@earendil-works/pi-roam/v1/worker";
 import { type InterfaceHeld, thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { PiLogin, type WaitingSpend } from "./own.ts";
-import {
-	ANTHROPIC,
-	type Auth,
-	OPENCODE,
-	readAnthropic,
-	readOpencodeGo,
-	spendAnthropicReset,
-	tried,
-} from "./readers.ts";
+import { ANTHROPIC, readAnthropic, spendAnthropicReset } from "./providers/anthropic.ts";
+import { type Auth, tried } from "./providers/common.ts";
+import { OPENCODE, readOpencodeGo } from "./providers/opencode-go.ts";
 
 /** How often a worker asks whether a reading is due (the server spaces them, for all workers together). */
 const LOOK_MS = 60_000;

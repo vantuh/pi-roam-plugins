@@ -3,7 +3,7 @@
 
 import { useAction, useHeld } from "@earendil-works/pi-roam/v1/web";
 import { useCallback, useEffect, useState } from "react";
-import { Limits } from "./contract.ts";
+import { Limits } from "../contract.ts";
 import { keep, kept, withKept } from "./kept.ts";
 
 const REFRESH_MS = 60_000;

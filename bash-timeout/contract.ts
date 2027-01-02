@@ -10,12 +10,6 @@ import { bashTimeoutPlugin } from "./plugin.ts";
 
 export { messages } from "./messages.ts";
 
-/** The longest a command may run, in whole minutes, before the place says otherwise. */
-export const DEFAULT_MINUTES = 10;
-
-/** The longest a command may print nothing, in seconds, before the place says otherwise. */
-export const DEFAULT_IDLE_SECONDS = 120;
-
 /** The longest a command may run, in whole minutes. */
 export const Minutes = int({ min: 1, max: 120 });
 
@@ -25,14 +19,13 @@ export const IdleSeconds = int({ min: 10, max: 3600 });
 /** The limits: both timers. */
 export const LimitsValues = obj({ minutes: Minutes, idleSeconds: IdleSeconds });
 
-/** The limits (see `LimitsValues`). */
 export type Limits = Static<typeof LimitsValues>;
 
 /** The limits of a thing never changed. */
-export const DEFAULT_LIMITS: Limits = { minutes: DEFAULT_MINUTES, idleSeconds: DEFAULT_IDLE_SECONDS };
+export const DEFAULT_LIMITS: Limits = { minutes: 10, idleSeconds: 120 };
 
 /** A change of the limits: each field given replaces its own, each left out is kept. A make hands over the same. */
-export const LimitsChange = obj({ minutes: opt(Minutes), idleSeconds: opt(IdleSeconds) });
+const LimitsChange = obj({ minutes: opt(Minutes), idleSeconds: opt(IdleSeconds) });
 
 /** The Bash limits: Read shows them, Use gives them to agents, Edit changes them (`configure`). */
 export const BashLimitsKind = bashTimeoutPlugin.thing("limits", {

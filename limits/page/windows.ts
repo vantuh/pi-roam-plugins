@@ -1,6 +1,6 @@
 // What both looks say of a provider's windows.
 
-import type { Bucket } from "./contract.ts";
+import type { Bucket } from "../contract.ts";
 
 /** What of `bucket` is used at `now`: nothing once it started again after it was read. */
 export const usedNow = (bucket: Bucket, now: number) =>

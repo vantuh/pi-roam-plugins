@@ -1,19 +1,21 @@
 // GitHub for `web_fetch`: a repository (or a folder of it) read through GitHub's API as its description, its files and
-// its README; a file read raw from `raw.githubusercontent.com`, a private repository's through the API. GitHub's HTML pages are mostly the site around the code
-// (a file's page builds its text with JavaScript), so these read what an agent wants instead. Other GitHub pages
-// (issues, pull requests, releases) are left to the ordinary page reader. Repository reads follow what pi-web-access's
-// `github-api.ts` (MIT, Nico Bailon) asks for, through `fetch` rather than its clone of the repository.
+// its README; a file read raw from `raw.githubusercontent.com`, a private repository's through the API. GitHub's HTML
+// pages are mostly the site around the code (a file's page builds its text with JavaScript), so these read what an agent
+// wants instead. Other GitHub pages (issues, pull requests, releases) are left to the ordinary page reader. Repository
+// reads follow what pi-web-access's `github-api.ts` (MIT, Nico Bailon) asks for, through `fetch` rather than its clone
+// of the repository.
 //
 // The API allows 60 requests an hour without a token: `GITHUB_TOKEN`, `GH_TOKEN` or the GitHub CLI's sign-in
-// (`gh auth token`) raises it to 5000 and lets private repositories be read. It goes to `api.github.com` alone, also when
-// that redirects, and into no answer or error. When the API refuses (its limit, a
-// repository it doesn't show), the caller falls back to the HTML page.
+// (`gh auth token`) raises it to 5000 and lets private repositories be read. It goes to `api.github.com` alone, also
+// when that redirects, and into no answer or error. When the API refuses (its limit, a repository it doesn't show), the
+// caller falls back to the HTML page.
 
 import { execFile } from "node:child_process";
-import { readBody } from "./page.ts";
+import { discard, readBody } from "./body.ts";
+import { type GitHubPage, record, repositoryPage } from "./github-repository.ts";
 
 /** What a github.com address names: a repository, a folder (`tree`) or a file (`blob`) at a ref. */
-export type GitHubTarget = {
+type GitHubTarget = {
 	readonly owner: string;
 	readonly repo: string;
 	readonly kind: "repo" | "tree" | "blob";
@@ -72,21 +74,14 @@ const RAW = "https://raw.githubusercontent.com";
 /** A file's own bytes from the API, instead of JSON about it. */
 const RAW_TYPE = "application/vnd.github.raw+json";
 const TIMEOUT_MS = 20_000;
-/** The most paths listed for a repository or a folder. */
-const TREE_MAX = 300;
-/** A file larger than this is not read raw (the page reader's own bound). */
-const FILE_MAX = 5 * 1024 * 1024;
-
-/** What `readGitHub` read: the page's title and Markdown, or none when GitHub refused (the HTML page is read then). */
-export type GitHubPage = { readonly url: string; readonly title: string; readonly markdown: string };
 
 /** Thrown for a file that is no text (an image, an archive): the message the model reads. */
 export class GitHubBinary extends Error {}
 
 /** A GitHub file read raw that is a PDF: its bytes, for the PDF reader. */
-export type GitHubPdf = { readonly kind: "pdf"; readonly url: string; readonly bytes: Uint8Array };
+type GitHubPdf = { readonly kind: "pdf"; readonly url: string; readonly bytes: Uint8Array };
 
-export type GitHubDeps = {
+type GitHubDeps = {
 	readonly fetch?: typeof globalThis.fetch;
 	/** The token for the API (by default `GITHUB_TOKEN`, `GH_TOKEN`, then `gh auth token`, asked once). */
 	readonly token?: () => Promise<string | undefined>;
@@ -110,7 +105,7 @@ export function createGitHubReader({ fetch: fetchImpl = globalThis.fetch, token 
 				signal,
 			});
 			if (res.ok) return res;
-			await res.body?.cancel().catch(() => {});
+			await discard(res);
 			const to = res.headers.get("location");
 			if (res.status < 300 || res.status > 399 || to === null) return undefined;
 			url = new URL(to, url).href;
@@ -134,7 +129,7 @@ export function createGitHubReader({ fetch: fetchImpl = globalThis.fetch, token 
 		const res = await ask(at, RAW_TYPE, signal);
 		// A folder comes as JSON.
 		if (res?.headers.get("content-type")?.startsWith(RAW_TYPE) !== false) return res;
-		await res.body?.cancel().catch(() => {});
+		await discard(res);
 		return undefined;
 	}
 
@@ -148,16 +143,16 @@ export function createGitHubReader({ fetch: fetchImpl = globalThis.fetch, token 
 			let res = await fetchImpl(raw, { headers: { "user-agent": "vantuh-web-search" }, signal });
 			const open = res.status !== 404;
 			if (!open) {
-				await res.body?.cancel().catch(() => {});
+				await discard(res);
 				const found = await privateFile(target, ref, path, signal);
 				if (found === undefined) continue;
 				res = found;
 			}
 			if (!res.ok) {
-				await res.body?.cancel().catch(() => {});
+				await discard(res);
 				return undefined;
 			}
-			const bytes = res.body === null ? new Uint8Array() : await readBody(res.body, FILE_MAX);
+			const bytes = await readBody(res);
 			if (bytes === undefined) throw new GitHubBinary(`${path} is larger than 5 MB: not read.`);
 			const url = `https://github.com/${target.owner}/${target.repo}/blob/${ref}/${path}`;
 			if (/\.pdf$/i.test(path)) return { kind: "pdf", url: open ? raw : url, bytes };
@@ -187,57 +182,9 @@ export function createGitHubReader({ fetch: fetchImpl = globalThis.fetch, token 
 		const { ref, folder } = await refAndFolder(target, defaultBranch, name, signal);
 		if (ref === undefined) return undefined;
 		const tree = record(await api(`/repos/${name}/git/trees/${encodeURIComponent(ref)}?recursive=1`, signal));
-		const entries = (Array.isArray(tree.tree) ? tree.tree : []).flatMap((entry) => {
-			const { path, type } = record(entry);
-			return typeof path === "string" ? [{ path, dir: type === "tree" }] : [];
-		});
-		const prefix = folder === "" ? "" : `${folder}/`;
-		const inFolder = entries.filter((entry) => entry.path.startsWith(prefix) && entry.path !== folder);
-		const readmePath = `/repos/${name}/readme${folder === "" ? "" : `/${folder.split("/").map(encodeURIComponent).join("/")}`}`;
+		const readmePath = `/repos/${name}/readme${folder === "" ? "" : `/${encoded(folder)}`}`;
 		const readme = record(await api(`${readmePath}?ref=${encodeURIComponent(ref)}`, signal));
-		const readmeText =
-			typeof readme.content === "string" ? Buffer.from(readme.content, "base64").toString("utf8") : undefined;
-
-		const facts = [
-			typeof info.stargazers_count === "number" ? `Stars: ${info.stargazers_count}` : undefined,
-			typeof info.forks_count === "number" ? `Forks: ${info.forks_count}` : undefined,
-			typeof info.language === "string" ? `Language: ${info.language}` : undefined,
-			`Default branch: ${defaultBranch}${ref === defaultBranch ? "" : ` (showing ${ref})`}`,
-			typeof record(info.license).spdx_id === "string" ? `License: ${record(info.license).spdx_id}` : undefined,
-			typeof info.pushed_at === "string" ? `Last push: ${info.pushed_at.slice(0, 10)}` : undefined,
-			info.archived === true ? "Archived" : undefined,
-			info.fork === true
-				? `Fork of ${String(record(record(info.parent)).full_name ?? "another repository")}`
-				: undefined,
-			Array.isArray(info.topics) && info.topics.length > 0 ? `Topics: ${info.topics.join(", ")}` : undefined,
-		].filter((fact) => fact !== undefined);
-		// Two levels, or one when two would be too many: the shape of the repository, not every path in it.
-		const within = (depth: number) =>
-			inFolder.filter((entry) => entry.path.slice(prefix.length).split("/").length <= depth);
-		const depth = within(2).length <= TREE_MAX ? 2 : 1;
-		const shown = within(depth);
-		const listed = shown
-			.slice(0, TREE_MAX)
-			.map((entry) => `${entry.path.slice(prefix.length)}${entry.dir ? "/" : ""}`);
-		const more = shown.length > TREE_MAX ? `\n… ${shown.length - TREE_MAX} more` : "";
-		const levels = shown.length < inFolder.length ? `, ${depth === 1 ? "the top level" : "two levels"} shown` : "";
-		const cut = tree.truncated === true ? "\n(GitHub cut the list short: the repository is very large.)" : "";
-		const where = folder === "" ? "" : ` — ${folder}`;
-		// The title is the page's heading (web_fetch writes it); the README first, then the files it is about.
-		const readmeName = String(readme.path ?? "README");
-		const markdown = [
-			typeof info.description === "string" && info.description !== "" ? info.description : undefined,
-			[...facts, `Files: ${inFolder.length}${readmeText === undefined ? "" : `, listed after ${readmeName}`}`]
-				.map((fact) => `- ${fact}`)
-				.join("\n"),
-			`Read a file with web_fetch on https://github.com/${name}/blob/${ref}/<path>; clone it for more: git clone https://github.com/${name}.git`,
-			readmeText === undefined ? undefined : `## ${readmeName}\n\n${readmeText}`,
-			`## Files${where} (${inFolder.length}${levels})\n\n\`\`\`\n${listed.join("\n")}${more}${cut}\n\`\`\``,
-		]
-			.filter((part) => part !== undefined)
-			.join("\n\n");
-		const url = folder === "" ? `https://github.com/${name}` : `https://github.com/${name}/tree/${ref}/${folder}`;
-		return { url, title: `${name}${where}`, markdown };
+		return repositoryPage({ name, defaultBranch, ref, folder, info, tree, readme });
 	}
 
 	/** The ref and the folder a `tree/<rest>` names: the longest of its first parts that is a branch or a tag. */
@@ -308,10 +255,4 @@ function longestRun(text: string, char: string): number {
 		if (run > most) most = run;
 	}
 	return most;
-}
-
-function record(value: unknown): Record<string, unknown> {
-	return typeof value === "object" && value !== null && !Array.isArray(value)
-		? (value as Record<string, unknown>)
-		: {};
 }

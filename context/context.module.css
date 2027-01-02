@@ -4,8 +4,8 @@
  */
 
 /*
- * The popover once the rows are in it, as pi-durable-agent's: on mantle (the surface) with a surface0 edge, where
- * Elanor's popover sits on the canvas; as wide as the room lets it up to 42rem, its height capped with a scroll.
+ * The popover once the rows are in it: on mantle (the surface) with a surface0 edge, where Elanor's popover sits on the
+ * canvas; as wide as the room lets it up to 42rem, its height capped with a scroll.
  */
 [data-figure-detail="context"]:has(> [data-vantuh-context]) {
 	--mono: var(--font-mono, ui-monospace, "SF Mono", Menlo, monospace);

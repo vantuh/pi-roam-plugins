@@ -3,9 +3,9 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { Bucket, ProviderUsage } from "../contract.ts";
-import { withKept } from "../kept.ts";
+import { withKept } from "../page/kept.ts";
+import { tightest, usedNow } from "../page/windows.ts";
 import { readings } from "../readings.ts";
-import { tightest, usedNow } from "../windows.ts";
 
 const MINUTE = 60_000;
 const usage = (id: string, pct: number): ProviderUsage => ({

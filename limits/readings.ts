@@ -1,5 +1,5 @@
 // Each provider's last reading, with the time it was made, and when it may be asked again. In the server's memory alone:
-// after a restart a page shows what it kept itself (`kept.ts`) until there is a new one.
+// after a restart a page shows what it kept itself (`page/kept.ts`) until there is a new one.
 
 import { PROVIDERS, type ProviderUsage } from "./contract.ts";
 

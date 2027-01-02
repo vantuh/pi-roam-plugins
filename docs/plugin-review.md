@@ -149,9 +149,8 @@ Pi has neither tool. Its MCP plugin could reach Exa's server, which offers both,
 query and address goes to Exa alone, and DuckDuckGo, the GitHub overview and the switches per place are gone. Not
 advised.
 
-**Could go:** an old answer format of Exa's (`exa.ts:50-68`, 18 lines). Readability too, with about 50 lines: on 21 of
-24 pages tried, Defuddle alone kept 94% or more of the words. It lost most of a front page and half of a GitHub issue,
-so first see that the fallback catches those.
+**Could go:** Readability, with about 50 lines: on 21 of 24 pages tried, Defuddle alone kept 94% or
+more of the words. It lost most of a front page and half of a GitHub issue, so first see that the fallback catches those.
 
 ### side-diff
 
@@ -203,7 +202,7 @@ itself. After an update of Pi, compare what its `AGENTS.md` lists. Nothing else 
 
 Pi shows no limits of a provider, so the plugin is needed.
 
-**Could go:** Kiro before 3.0 (`parseKiroReport` in `readers.ts`, about 15 lines).
+**Could go:** Kiro before 3.0 (`parseKiroReport` in `providers/kiro.ts`, about 15 lines).
 
 ### projects
 

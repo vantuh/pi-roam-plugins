@@ -17,13 +17,12 @@ place overrides Pi's or hides it. Its own tools are in `vantuh__web_search__tool
 ## Search
 
 DuckDuckGo's plain result page, then Exa's hosted MCP server (`https://mcp.exa.ai/mcp`; `EXA_API_KEY` sent as
-`x-api-key`). After Strata's keyless search, with DuckDuckGo's budget from pi-web-access, whose tests found that
-DuckDuckGo blocks the whole IP, browsers included, for 7 to 30 minutes once too many searches come from it (2 s apart:
-after 3 to 34; 10 s apart and at most 10 in 10 minutes: 60 searches from three processes with no block):
+`x-api-key`). After Strata's keyless search, with DuckDuckGo's budget from pi-web-access; the measurements behind it
+stand in `search/budget.ts`:
 
 - a browser's User-Agent and the page's own request shape (Referer, Origin, Sec-Fetch-*);
-- per source the starts are spaced and counted, for all worker processes together: DuckDuckGo 10 to 11.5 s apart and 10 in 10 minutes, Exa 1 s and 20 a
-  minute (Exa's are guesses). A slow request can still run when the next starts;
+- per source the starts are spaced and counted, for all worker processes together: DuckDuckGo 10 to 11.5 s apart and 10
+  in 10 minutes, Exa 1 s and 20 a minute (Exa's are guesses). A slow request can still run when the next starts;
 - a source whose next free slot is more than 20 s away is passed over for that search. A search takes its slot before it
   waits, so of eight at once two go to DuckDuckGo and six to Exa. A retry has to fit into the same 20 s, but for those
   of Exa's per-second limit;
@@ -53,11 +52,11 @@ lock: two processes that write in the same moment can lose one's entry, which co
   `<main>` or whole body.
 - Cloudflare's bot check ("Just a moment…") is refused plainly instead of read as the page.
 - A PDF (served as one, or as a download named `.pdf`) comes page by page under `## Page n`, through unpdf.
-- GitHub (`github.ts`): an overview goes through the API (two levels of files, or one when that is too many; at most 300),
+- GitHub: an overview goes through the API (two levels of files, or one when that is too many; at most 300),
   a file through `raw.githubusercontent.com`, without the token, at most 5 MB, a PDF too. One that isn't there is asked
   of the API when there is a token: it may be a private repository's. The token goes to `api.github.com` alone:
-  `github.ts` follows redirects itself, and none to another host. When the API refuses, the HTML
-  page is read. Issues, pull requests and other GitHub pages are read as pages.
+  `fetch/github.ts` follows redirects itself, and none to another host. When the API refuses, the HTML page
+  is read. Issues, pull requests and other GitHub pages are read as pages.
 - The charset comes from a BOM, then `Content-Type`, then a `<meta>`, else UTF-8.
 - At most 40 000 characters a call and never past the harness's 50 KiB and 2000 lines: the answer ends with the `offset`
   to read on from, and reading on asks the site only once (a 15-minute cache). Other types than text, Markdown, JSON,
@@ -70,14 +69,18 @@ lock: two processes that write in the same moment can lose one's entry, which co
 
 ## Files
 
-| File | Job |
+| Where | What |
 | --- | --- |
-| `search.ts` | the sources in order, pacing, cooldowns, cache, the messages for the model |
-| `ddg.ts`, `exa.ts`, `html.ts` | each source's request shape and parser (pure) |
-| `page.ts` | `web_fetch`'s GET, charset, HTML to Markdown, paging within the output limits, cache |
-| `github.ts`, `pdf.ts` | GitHub repositories, folders and files; a PDF's text |
-| `tools.ts` | the two direct tools |
-| `worker.ts` | the part giving them through the switches thing in effect |
-| `server.ts`, `web.tsx` | the switches' value and their Settings page |
+| `tools.ts` | the two tools: what the model sends and reads |
+| `worker.ts` | gives them to the agents through the switches thing in effect |
+| `contract.ts`, `server.ts`, `web.tsx` | the switches, their value and their Settings page |
+| `search/search.ts` | the sources in order, the cache, what the model is told when none answers |
+| `search/sources.ts` | one search at one source: the request, the retry, what its answer means |
+| `search/budget.ts` | how often a source may be asked, its cooldown, the file all processes share |
+| `search/ddg.ts`, `search/exa.ts` | each source's answer taken apart |
+| `fetch/page.ts` | the GET, what kind of page came, the cache |
+| `fetch/html-to-markdown.ts`, `fetch/pdf.ts` | a page's text as Markdown |
+| `fetch/github.ts`, `fetch/github-repository.ts` | GitHub's addresses and API, and the text about a repository |
+| `fetch/paging.ts` | the part one call answers, within the output limits |
 
 Tests: `node --test "web-search/test/*.test.ts"` (a fake web and a fake clock; nothing leaves the machine).

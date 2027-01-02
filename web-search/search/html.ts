@@ -1,5 +1,4 @@
-// Small HTML helpers shared by the result-page parsers and the page reader: entities decoded, tags dropped, white space
-// folded. Pure, no Pi Roam imports, so the search and fetch code can be tested alone.
+// Small helpers shared by the sources' parsers: entities decoded, tags dropped, white space folded, double rows left out.
 
 const ENTITIES: Readonly<Record<string, string>> = {
 	amp: "&",

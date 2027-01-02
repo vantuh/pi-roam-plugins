@@ -17,10 +17,11 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { admitOwner } from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
-import { GRANT_ID, Limits, LimitsLook } from "./contract.ts";
+import { Limits, LimitsLook } from "./contract.ts";
 import { PiLogin, WaitingSpend } from "./own.ts";
 import { limitsPlugin } from "./plugin.ts";
-import { readKiro, tried } from "./readers.ts";
+import { tried } from "./providers/common.ts";
+import { readKiro } from "./providers/kiro.ts";
 import { readings } from "./readings.ts";
 import { spendDesk } from "./spends.ts";
 
@@ -98,10 +99,7 @@ export default defineFacet((host, self) => {
 					await asking;
 					return { providers: latest.all() };
 				},
-				spendReset: ({ grant, login }, ctx) => {
-					if (!GRANT_ID.test(grant)) throw invalid("args", "limits: not a reset grant id");
-					return spends.spend({ login, grant }, ctx);
-				},
+				spendReset: (args, ctx) => spends.spend(args, ctx),
 			};
 		},
 		{ admit: admitOwner },

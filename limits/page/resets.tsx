@@ -1,12 +1,11 @@
-// Anthropic's limit-reset grants in a sheet, opened from the rings' card and the composer meter's popover (Use asks
-// again: a spend can't be undone).
+// Anthropic's limit-reset grants in a sheet, opened from the rings' card and the composer meter's popover.
 
 import { Button } from "@earendil-works/elanor-react";
 import { ConfirmSheet, RowList, SheetFrame, useHeld, useMessages, ValueRow } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
-import { Limits, type ProviderUsage, type ResetGrant } from "./contract.ts";
+import { Limits, type ProviderUsage, type ResetGrant } from "../contract.ts";
+import { messages } from "../messages.ts";
 import styles from "./limits.module.css";
-import { messages } from "./messages.ts";
 
 /** The sheet's id among a component's sheets. */
 export const RESETS = "resets";
@@ -18,20 +17,14 @@ export const resetsLeft = (provider: ProviderUsage) => provider.resets?.reduce((
 
 const DATE = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 
-/**
- * Anthropic's limit-reset grants in a sheet, the unused first (the spent ones stay below, as a record); Use asks again
- * before it spends one.
- */
+/** The unused first (the spent ones stay below, as a record); Use asks again, as a spend can't be undone. */
 export function ResetsSheet({
-	grants,
-	login,
+	providers,
 	now,
 	onClose,
 	onSpent,
 }: {
-	readonly grants: readonly ResetGrant[];
-	/** What the grants were read with (`ProviderUsage`'s): spent with the same, and only so. */
-	readonly login: string | undefined;
+	readonly providers: readonly ProviderUsage[];
 	readonly now: number;
 	readonly onClose: () => void;
 	readonly onSpent: () => void;
@@ -40,7 +33,10 @@ export function ResetsSheet({
 	const hold = useHeld(Limits, {}, NO_READ);
 	const limits = hold.kind === "ready" ? hold.held.plain : undefined;
 	const [asking, setAsking] = useState<ResetGrant | undefined>(undefined);
-	const sorted = grants.toSorted((a, b) => Number(a.left === 0) - Number(b.left === 0));
+	const granting = providers.find((each) => each.resets !== undefined);
+	// What the grants were read with: spent with the same, and only so.
+	const login = granting?.login;
+	const sorted = (granting?.resets ?? []).toSorted((a, b) => Number(a.left === 0) - Number(b.left === 0));
 	const describe = (grant: ResetGrant) =>
 		[
 			t("grantLine", grant.left, grant.total),

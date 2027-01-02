@@ -2,8 +2,8 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { gitHubTarget } from "../github.ts";
-import { createPageReader, PageUnavailable } from "../page.ts";
+import { gitHubTarget } from "../fetch/github.ts";
+import { createPageReader, PageUnavailable } from "../fetch/page.ts";
 import { tinyPdf } from "./pdf-fixture.ts";
 
 type Call = { url: string; auth?: string };

@@ -1,7 +1,7 @@
 // Exa's hosted MCP server, the second source: one JSON-RPC `tools/call` of `web_search_exa` on `https://mcp.exa.ai/mcp`,
 // answered as JSON or as one server-sent event. It works without a key at a small free rate; `EXA_API_KEY` in the
 // environment raises it (sent as `x-api-key`). The request and parsing follow OpenCode's Exa provider
-// (`packages/core/src/plugin/websearch/exa.ts`). Pure parsing here; the request is `search.ts`'s.
+// (`packages/core/src/plugin/websearch/exa.ts`). Pure: the request is sent by `sources.ts`.
 
 import { dedupe, plain } from "./html.ts";
 import type { SearchResult } from "./results.ts";
@@ -27,7 +27,7 @@ export function exaRequest(query: string, numResults: number): string {
  * What Exa answered: results (`note`: what it says it changed about the query), a refusal for the rate (free quota
  * spent), or an error with its text.
  */
-export type ExaAnswer =
+type ExaAnswer =
 	| { readonly kind: "results"; readonly results: SearchResult[]; readonly note?: string }
 	| { readonly kind: "limited"; readonly text: string }
 	| { readonly kind: "error"; readonly text: string };
@@ -61,33 +61,18 @@ function noteOf(text: string): string | undefined {
 	return lines === undefined ? undefined : plain(lines).slice(0, NOTE_MAX);
 }
 
-/** The results in one text item: Exa's blocks (`Title:`, `URL:`, `Text:`) split by `---`, or older JSON. */
+/** The results in one text item: Exa's blocks (`Title:`, `URL:`, `Highlights:` or `Text:`) split by `---`. */
 function resultsOf(text: string): SearchResult[] {
-	const trimmed = text.trim();
-	if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
-		try {
-			const value: unknown = JSON.parse(trimmed);
-			const rows = Array.isArray(value)
-				? value
-				: isRecord(value) && Array.isArray(value.results)
-					? value.results
-					: [];
-			return rows.flatMap((row) => {
-				if (!isRecord(row) || typeof row.url !== "string") return [];
-				const body = typeof row.text === "string" ? row.text : typeof row.summary === "string" ? row.summary : "";
-				return [result(row.url, typeof row.title === "string" ? row.title : "", body)];
-			});
-		} catch {
-			// Not JSON after all: read it as blocks.
-		}
-	}
-	return trimmed.split(/\n\s*---\s*\n/).flatMap((block) => {
-		const url = /^URL:\s*(.+)$/m.exec(block)?.[1]?.trim();
-		if (url === undefined || !/^https?:\/\//i.test(url)) return [];
-		const title = /^Title:\s*(.+)$/m.exec(block)?.[1]?.trim() ?? "";
-		const body = /^(?:Highlights|Text|Summary):\s*\n?([\s\S]*)$/m.exec(block)?.[1] ?? "";
-		return [result(url, title === "N/A" ? "" : title, body)];
-	});
+	return text
+		.trim()
+		.split(/\n\s*---\s*\n/)
+		.flatMap((block) => {
+			const url = /^URL:\s*(.+)$/m.exec(block)?.[1]?.trim();
+			if (url === undefined || !/^https?:\/\//i.test(url)) return [];
+			const title = /^Title:\s*(.+)$/m.exec(block)?.[1]?.trim() ?? "";
+			const body = /^(?:Highlights|Text|Summary):\s*\n?([\s\S]*)$/m.exec(block)?.[1] ?? "";
+			return [result(url, title === "N/A" ? "" : title, body)];
+		});
 }
 
 function result(url: string, title: string, body: string): SearchResult {

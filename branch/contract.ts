@@ -20,8 +20,7 @@ export const Branch = obj({ name: str(), worktree: union([nul(), str()]) });
 export type Branch = Static<typeof Branch>;
 
 /** What a checkout did: the branch, and the worktree folder the conversation should move to (`null`: switched in place). */
-export const Moved = obj({ branch: str(), worktree: union([nul(), str()]) });
-export type Moved = Static<typeof Moved>;
+const Moved = obj({ branch: str(), worktree: union([nul(), str()]) });
 
 export const Branches = branchPlugin.remote("branches", {
 	version: 1,

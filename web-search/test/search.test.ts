@@ -7,9 +7,10 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ddgLooksBlocked, ddgSaysNoResults, ddgTarget, parseDdgHtml } from "../ddg.ts";
-import { parseExa } from "../exa.ts";
-import { createWebSearch, LIMITED_MESSAGE, SearchUnavailable, UNREACHABLE_MESSAGE } from "../search.ts";
+import { ddgLooksBlocked, ddgSaysNoResults, ddgTarget, parseDdgHtml } from "../search/ddg.ts";
+import { parseExa } from "../search/exa.ts";
+import { SearchUnavailable } from "../search/results.ts";
+import { createWebSearch, LIMITED_MESSAGE, UNREACHABLE_MESSAGE } from "../search/search.ts";
 
 const DDG = `<div class="result results_links"><h2 class="result__title"><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fddg.example%2Fa&amp;rut=x">DDG &amp; one</a></h2>
 <a class="result__snippet" href="x">First <b>snippet</b></a></div>
@@ -342,9 +343,7 @@ test("Exa: plain JSON, a limit, an RPC error, nothing found, an answer that can'
 	const json = JSON.stringify({
 		jsonrpc: "2.0",
 		id: 1,
-		result: {
-			content: [{ type: "text", text: JSON.stringify({ results: [{ url: "https://j.example/", title: "J" }] }) }],
-		},
+		result: { content: [{ type: "text", text: "Title: J\nURL: https://j.example/" }] },
 	});
 	assert.deepEqual(parseExa(json), { kind: "results", results: [{ url: "https://j.example/", title: "J" }] });
 	assert.equal(parseExa(EXA_LIMITED).kind, "limited");

@@ -7,7 +7,7 @@ export type Mark = {
 	readonly evenOdd?: true;
 };
 
-/** By the id of the reader serving the provider (`readerFor`). */
+/** By the provider's id (`PROVIDERS`). */
 export const MARKS: Readonly<Record<string, Mark>> = {
 	anthropic: {
 		viewBox: "0 0 24 24",

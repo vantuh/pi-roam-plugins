@@ -62,11 +62,7 @@ export const ProviderUsage = obj({
 });
 export type ProviderUsage = Static<typeof ProviderUsage>;
 
-export const UsageResult = obj({ providers: arr(ProviderUsage) });
-export type UsageResult = Static<typeof UsageResult>;
-
-/** Claude Code's own check on a grant id before it claims one. */
-export const GRANT_ID = /^[a-z0-9_-]{1,40}$/;
+const UsageResult = obj({ providers: arr(ProviderUsage) });
 
 export const Limits = limitsPlugin.remote("limits", {
 	version: 2,
@@ -83,22 +79,12 @@ export const Limits = limitsPlugin.remote("limits", {
 		read: method(obj({ fresh: opt(bool()) }), UsageResult),
 		/**
 		 * Spends one reset of Anthropic grant `grant` with the sign-in it was read with (`login`: `ProviderUsage`'s), so
-		 * never another account's. Irreversible: the page asks first.
+		 * never another account's. Irreversible: the page asks first. The id's form is Claude Code's own check before it
+		 * claims one.
 		 */
 		spendReset: method(obj({ grant: str({ min: 1, max: 40, pattern: "^[a-z0-9_-]+$" }), login: str({ max: 200 }) })),
 	},
 });
-
-/** Pi's provider id (an answer's `provider`) → the id of the reader that serves it. */
-const READERS: Readonly<Record<string, string>> = {
-	anthropic: "anthropic",
-	"opencode-go": "opencode-go",
-	"kiro-acp": "kiro",
-};
-
-export function readerFor(provider: string | undefined): string | undefined {
-	return provider === undefined ? undefined : READERS[provider];
-}
 
 /** Where the limits show: rings at the rail's foot, or a meter in the composer's footer. */
 export const Look = oneOf("rail", "composer");

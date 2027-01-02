@@ -1,21 +1,14 @@
 // The agents' web tools, offered to the model directly (`direct: true`) under the names models know: `web_search`
-// (`search.ts`: DuckDuckGo, then Exa) and `web_fetch` (`page.ts`: a page's text as Markdown, read on with
-// `offset`). Both are reads, so a restart runs them again. The search's pacing, cooldowns and caches live once per
-// worker process (`WEB`), shared by every conversation it runs.
+// (`search/`: DuckDuckGo, then Exa) and `web_fetch` (`fetch/`: a page's text as Markdown, read on with `offset`). Both
+// are reads, so a restart runs them again. The search's pacing, cooldowns and caches live once per worker process
+// (`WEB`), shared by every conversation it runs.
 
 import { arr, described, int, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { type DirectTool, defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
-import {
-	CHARS_MAX,
-	createPageReader,
-	OUTPUT_LIMITS,
-	type PageReader,
-	PageUnavailable,
-	pagePart,
-	partText,
-} from "./page.ts";
-import { SOURCE_NAMES } from "./results.ts";
-import { createWebSearch, QUERY_MAX, SearchUnavailable, type WebSearch } from "./search.ts";
+import { createPageReader, type PageReader, PageUnavailable } from "./fetch/page.ts";
+import { CHARS_MAX, OUTPUT_LIMITS, pagePart, partText } from "./fetch/paging.ts";
+import { SearchUnavailable, SOURCE_NAMES } from "./search/results.ts";
+import { createWebSearch, QUERY_MAX, type WebSearch } from "./search/search.ts";
 
 /** The search and the page reader one worker process shares. */
 const WEB: { readonly search: WebSearch; readonly pages: PageReader } = {

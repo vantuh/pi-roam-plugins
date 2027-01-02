@@ -2,29 +2,38 @@
 
 What it does for people is in `README.md`. A token never goes to the page: keep it so.
 
+| Where | What |
+| --- | --- |
+| `page/` | the two looks, the sheet of limit resets, and what a page keeps and asks |
+| `providers/` | a reader per provider, and what they share |
+| `worker.ts` | on a session's worker: when to read with Pi's logins, and spending a reset with one |
+| `server.ts` | the newest readings (`readings.ts`), Kiro's, and the desk for spending (`spends.ts`) |
+| `own.ts` | what the workers and the server say to each other |
+| `programs.ts` | finds a program as a terminal would; other plugins may import it |
+
 ## The two looks
 
 The person's preference `vantuh.limits.look` (`rail` by default, `composer`). The look not picked reads nothing.
 
-- **Rings** (`rings.tsx`). The rail's foot has no slot: a rail section that draws nothing in place portals them into
+- **Rings** (`page/rings.tsx`). The rail's foot has no slot: a rail section that draws nothing in place portals them into
   `[data-coding-rail-foot]`, and CSS `order` places them: midway between Collapse and Inbox, on a phone, whose drawer has
   no Collapse, between Pi's mark and Inbox, and above Inbox in the collapsed rail. It leans on `[data-coding-pi-mark]`
   standing first in a row; without it the rings come before the mark.
   The card is Elanor's popover, not Pi's: Pi's keeps every command key from the view under it while it is open, and this
   one opens at a mere hover. So it closes itself at Back.
-- **Meter** (`web.tsx`). It takes the provider of the conversation's newest answer (`anthropic`, `opencode-go`,
+- **Meter** (`page/meter.tsx`). It takes the provider of the conversation's newest answer (`anthropic`, `opencode-go`,
   `kiro-acp`); before any answer, that of the conversation last shown here with the meter on; for another provider, or
   before any reading, a gauge icon. What is left is hatched.
 
-Both say the same (`windows.ts`): the tightest window of now, one that started again since it was read counting as unused,
-a single model's aside; amber from 70%, red from 90%.
+Both say the same (`page/windows.ts`): the tightest window of now, one that started again since it was read counting as
+unused, a single model's aside; amber from 70%, red from 90%.
 
 ## Reading
 
-- **A page** (`use-readings.ts`) asks the server as a look shows and every minute. Opening the details asks nobody:
-  looking starts no program and no request. It shows what it kept (`localStorage`, `kept.ts`) at once, and also while the
-  server has no figures: that one keeps them in memory alone, and after a restart only a session brings new ones. No
-  figure is shown for over a week, as nothing tells that a login is gone.
+- **A page** (`page/use-readings.ts`) asks the server as a look shows and every minute. Opening the details asks nobody:
+  looking starts no program and no request. It shows what it kept (`localStorage`, `page/kept.ts`) at once, and also
+  while the server has no figures: that one keeps them in memory alone, and after a restart only a session brings new
+  ones. No figure is shown for over a week, as nothing tells that a login is gone.
 - **Anthropic and OpenCode Go** are read with Pi's own logins, the ones the chat uses. Only a session's worker gets those
   (`authorize`, the agents' Use tick), never the server, so nobody reads while no session runs. The worker reports the
   figures alone (`worker.ts`), at most every four minutes for all sessions together (`readings.ts`). A page's Refresh
@@ -33,7 +42,8 @@ a single model's aside; amber from 70%, red from 90%.
   `/usage` before. At most every four minutes, or 30 s with Refresh.
 - **A reading that failed,** a 429 too, is simply due again after four minutes. The last figures stay with the time they
   were read (`at`) and the reason.
-- `readers.ts` sends Claude Code's user agent to Anthropic (`CLAUDE_CLI_UA`): it reports limit resets only to it.
+- Anthropic gets Claude Code's user agent (`CLAUDE_CLI_UA` in `providers/anthropic.ts`): it reports limit resets only to
+  it.
 
 ## Spending a reset
 

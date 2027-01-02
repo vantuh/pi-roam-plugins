@@ -1,5 +1,5 @@
-// DuckDuckGo's plain result page (`html.duckduckgo.com/html/`), read as a browser reads it. Pure parsing: the request,
-// its pacing and the cooldowns are `search.ts`'s. After Strata's `web-search-ddg.mjs` (MIT, github.com/Niko1221/Strata)
+// DuckDuckGo's plain result page (`html.duckduckgo.com/html/`), read as a browser reads it. Pure parsing: the
+// request is sent by `sources.ts`. After Strata's `web-search-ddg.mjs` (MIT, github.com/Niko1221/Strata)
 // and pi-web-access's `duckduckgo.ts` (MIT, Nico Bailon). Its lite page is not asked: it draws on the same budget.
 
 import { decode, dedupe, plain } from "./html.ts";

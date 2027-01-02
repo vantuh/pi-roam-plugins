@@ -17,7 +17,7 @@ export type Part = {
 	readonly parts?: readonly Part[];
 };
 
-export type Breakdown = {
+type Breakdown = {
 	readonly sections: readonly Part[];
 	readonly tools: readonly Part[];
 	readonly messages: readonly Part[];
@@ -25,7 +25,7 @@ export type Breakdown = {
 };
 
 /** What the message rows are called, and how many each holds. */
-export type Words = {
+type Words = {
 	readonly user: string;
 	readonly assistant: string;
 	readonly toolResult: string;

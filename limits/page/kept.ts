@@ -1,7 +1,7 @@
 // The newest readings and the newest answer's provider, kept in the page's storage for both looks: they stand there at
 // once, after a reload, in a new session and while the server has none yet.
 
-import { PROVIDERS, type ProviderUsage } from "./contract.ts";
+import { PROVIDERS, type ProviderUsage } from "../contract.ts";
 
 const KEPT = "vantuh.limits.kept";
 type Kept = { providers?: readonly ProviderUsage[]; provider?: string };

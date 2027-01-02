@@ -4,17 +4,9 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-	CHARS_MAX,
-	createPageReader,
-	fromHtml,
-	OUTPUT_LIMITS,
-	type Page,
-	PageUnavailable,
-	pagePart,
-	pageUrl,
-	partText,
-} from "../page.ts";
+import { fromHtml } from "../fetch/html-to-markdown.ts";
+import { createPageReader, type Page, PageUnavailable, pageUrl } from "../fetch/page.ts";
+import { CHARS_MAX, OUTPUT_LIMITS, pagePart, partText } from "../fetch/paging.ts";
 
 const PROSE =
 	"This paragraph is long enough for Readability to take the main element as the page's article and leave the " +

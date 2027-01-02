@@ -5,11 +5,11 @@
 import { extractText, getDocumentProxy, getMeta } from "unpdf";
 
 /** The most pages read: a longer PDF's first pages, and a note saying so. */
-export const PDF_PAGES_MAX = 300;
+const PDF_PAGES_MAX = 300;
 /** The most bytes of a PDF read (a PDF is larger than a page's HTML for the same text). */
 export const PDF_BYTES_MAX = 20 * 1024 * 1024;
 
-export type PdfText = { readonly title: string; readonly markdown: string; readonly note?: string };
+type PdfText = { readonly title: string; readonly markdown: string; readonly note?: string };
 
 export async function pdfText(bytes: Uint8Array, url: string): Promise<PdfText> {
 	// PDF.js takes the buffer over: it gets a copy.

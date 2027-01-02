@@ -75,7 +75,7 @@
 	block-size: 100%;
 }
 
-/* The popover's bar: the window's whole width, 6px tall, on a surface0 track (pi-durable-agent's). */
+/* The popover's bar: the window's whole width, 6px tall. */
 .wideMeter {
 	display: block;
 	inline-size: 100%;

@@ -2,7 +2,10 @@
 
 import assert from "node:assert/strict";
 import { after, afterEach, before, it, mock } from "node:test";
-import { readAnthropic, readKiro, readOpencodeGo, tried } from "../readers.ts";
+import { readAnthropic } from "../providers/anthropic.ts";
+import { tried } from "../providers/common.ts";
+import { readKiro } from "../providers/kiro.ts";
+import { readOpencodeGo } from "../providers/opencode-go.ts";
 import { fakeKiro } from "./fake-kiro.ts";
 import { ANSWERS, answering } from "./recorded.ts";
 
