@@ -4,6 +4,6 @@
 	"version": "0.1.0",
 	"title": "Kanban",
 	"description": "A kanban board per project: tasks in To do, In progress, Review and Done, made and moved by people and the project's agents. Agents get its tools only where a board reaches their session.",
-	"icon": "view_kanban",
+	"icon": "view_agenda",
 	"requires": ["pi.harness", "pi.coding"]
 }

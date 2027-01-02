@@ -9,8 +9,8 @@
 html [data-coding-action="pi.coding.share"],
 /* The Share section of a place's or a thing's Settings (people with access, Add people, invite links). */
 html [data-things-share-actions],
-/* The command palette's Share… and Copy invite link… (by their English titles). */
-html [data-command-row="Share…"],
-html [data-command-row="Copy invite link…"] {
+/* The command palette's Share… and Copy invite link… (by their English titles), each the line around its row and ⋯. */
+html div:has(> [data-command-row="Share…"]),
+html div:has(> [data-command-row="Copy invite link…"]) {
 	display: none;
 }

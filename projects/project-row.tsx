@@ -48,8 +48,9 @@ export function ProjectTile({ row }: { readonly row: RailRow }) {
 }
 
 /**
- * The agents at work below the project and what waits for the person there; that something is unread only while the
- * project is folded (the stylesheet's rule): unfolded, its sessions' rows say so themselves. Nothing while all rests.
+ * The agents at work below the project and what waits for the person there; that something failed or is unread only
+ * while the project is folded (the stylesheet's rule): unfolded, its sessions' rows say so themselves. Nothing while all
+ * rests.
  * With `own` the projects inside it are left out: their rows are in view.
  */
 export function ProjectCounts({
@@ -67,6 +68,11 @@ export function ProjectCounts({
 			{here.working > 0 ? (
 				<span className={styles.working} data-vantuh-working="" title={t("working", here.working)}>
 					{here.working}
+				</span>
+			) : null}
+			{here.failed > 0 ? (
+				<span className={styles.folded} title={t("failed", here.failed)}>
+					<SessionMark status="failed" />
 				</span>
 			) : null}
 			{here.waiting > 0 ? <WaitingNumber count={here.waiting} /> : null}

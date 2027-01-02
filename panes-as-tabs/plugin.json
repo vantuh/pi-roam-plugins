@@ -3,7 +3,7 @@
 	"name": "vantuh.panes-as-tabs",
 	"version": "0.1.0",
 	"title": "Panes as tabs",
-	"icon": "tab",
+	"icon": "open_in_full",
 	"description": "Opens Terminals, Steps and Changes as a tab beside the chat, using the session's whole width, instead of a split. Adds the commands Terminal and Open changes, for keys you bind: into the pane, and back to the chat when run again. Escape leaves Steps and Changes.",
 	"requires": ["pi.transcript"]
 }

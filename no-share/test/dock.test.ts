@@ -1,5 +1,5 @@
-// The session dock without Share in a browser: no chip and no room kept for its line, and the button of the agents'
-// temporary Admin still shows while they hold it.
+// The page without Share in a browser: in the session's dock no chip and no room kept for its line, while the button of the
+// agents' temporary Admin still shows as long as they hold it; and no line for it in the command menu.
 // Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
 
 import assert from "node:assert/strict";
@@ -67,4 +67,15 @@ it("shows the agents' temporary Admin, in its line above the composer", { skip: 
 	// Kept by the empty mark, which shows nothing.
 	assert.equal(await p.browser.evaluate(visible("[data-coding-here]")), false);
 	assert.deepEqual(p.browser.errors, []);
+});
+
+it("leaves no empty line in the command menu", { skip: BROWSER_SKIP }, async () => {
+	await p.browser.call("Input.dispatchKeyEvent", { type: "keyDown", key: "k", code: "KeyK", modifiers: 4 });
+	await p.browser.wait(`document.activeElement?.matches('[role="dialog"] input')`);
+	await p.browser.call("Input.insertText", { text: "share" });
+	await p.browser.wait(`document.querySelector('[data-command-row="Share…"]') !== null`);
+	assert.equal(
+		await p.browser.evaluate(`document.querySelector('[data-command-row="Share…"]').parentElement.checkVisibility()`),
+		false,
+	);
 });

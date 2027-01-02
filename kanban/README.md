@@ -7,7 +7,7 @@ stands: To do, In progress, Review, Done. No second list for the machine and no 
 
 ## Use
 
-1. **Make a board** in a project: **+ New → Board**. One per place; sessions and subprojects below see it too.
+1. **Make a board** in a project: **+ New → Kanban board**. One per place; sessions and subprojects below see it too.
 2. **Write a task**: a title, a Markdown description, files. Paste a picture or drop a file anywhere over the task.
 3. **Take into work** in a task's details starts a session on it. The agent reads the task, works and moves it to
    Review. **Open session** takes you there.

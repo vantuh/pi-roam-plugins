@@ -8,7 +8,7 @@ session, and from there:
 | Up, Down | previous or next session, shown in the chat at once |
 | Home, End | first or last session |
 | Enter | into that session, ready to type |
-| Escape | the keyboard goes back where it was; the session you stepped to stays open |
+| Escape | the keyboard goes back where it was before the sidebar; the session you stepped to stays open |
 
 Hold an arrow to run down the list: sessions you only pass aren't opened.
 

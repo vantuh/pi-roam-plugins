@@ -110,7 +110,7 @@ it("counts the questions of the projects outside the one shown, however deep it 
 	const counts = new Map(
 		Object.entries({ personal: 3, plugins: 2, work: 4, api: 4, pi: 9 }).map(([project, waiting]) => [
 			id(project),
-			{ working: 0, unread: 0, waiting },
+			{ working: 0, failed: 0, unread: 0, waiting },
 		]),
 	);
 	assert.equal(waitingElsewhere(PROJECTS, counts, id("plugins")), 5);

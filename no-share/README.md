@@ -11,5 +11,5 @@ It only hides. Roles and invite links keep working, and turning the plugin off b
 ## Limits
 
 - The two commands are hidden only while Pi speaks English.
-- In the command palette their rows stay, empty, with a **⋯** button.
+- Where one of them is the command menu's first match, as for `share`, Enter still runs it, unseen.
 - The line in a session stays while it has something to show: subagents, or agents holding Admin for a while.

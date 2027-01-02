@@ -6,7 +6,7 @@
 // Up and Down move the focus to the previous or next session row and open it (a click on its link, as a press would,
 // shortly after the last move, so holding a key doesn't open every session on the way); the focus stays on the row,
 // taken back from the session view if it grabs it while it opens. Home and End: the first and last. Enter: the shown
-// session's composer. Escape: where the focus was before the command.
+// session's composer. Escape: where the focus was before it came to the sidebar.
 
 /** How long after the last move the row opens. */
 const OPEN_DELAY_MS = 120;
@@ -16,6 +16,8 @@ const HOLD_MS = 2000;
 const WAIT_MS = 1500;
 
 const RAIL = "[data-coding-rail-scroll]";
+/** Not where a person came from: the whole sidebar, with the buttons around the rail, its drawer on a phone, a dialog. */
+const PASSING = '[data-coding-sidebar], [role="dialog"]';
 /** A session's row, or a subagent's (`../team` marks it `<session>:<conversation>`). */
 const ROW = "a[data-coding-row], a[data-vantuh-helper]";
 
@@ -60,12 +62,14 @@ export type Cursor = {
 };
 
 export function cursor(): Cursor {
-	// Where the focus was before the command, for Escape.
+	// What had the focus last, but for what is only passed on the way (`PASSING`), for Escape.
 	let back: HTMLElement | undefined;
 	// The row the cursor is on and until when it keeps the focus.
 	let at: string | undefined;
 	let holdUntil = 0;
 	let opening: ReturnType<typeof setTimeout> | undefined;
+	// The next look for a composer that isn't there yet.
+	let looking = 0;
 
 	const find = (id: string) => sessionLinks().find((link) => idOf(link) === id);
 
@@ -73,6 +77,7 @@ export function cursor(): Cursor {
 		holdUntil = 0;
 		if (opening !== undefined) clearTimeout(opening);
 		opening = undefined;
+		cancelAnimationFrame(looking);
 	};
 
 	const put = (link: HTMLAnchorElement) => {
@@ -91,9 +96,9 @@ export function cursor(): Cursor {
 	};
 
 	const move = (to: HTMLAnchorElement) => {
+		release();
 		put(to);
 		holdUntil = performance.now() + HOLD_MS;
-		if (opening !== undefined) clearTimeout(opening);
 		opening = setTimeout(openNow, OPEN_DELAY_MS);
 	};
 
@@ -109,7 +114,7 @@ export function cursor(): Cursor {
 				field.focus();
 				return;
 			}
-			if (performance.now() < until) requestAnimationFrame(step);
+			if (performance.now() < until) looking = requestAnimationFrame(step);
 		};
 		step();
 	};
@@ -169,10 +174,14 @@ export function cursor(): Cursor {
 		}
 	};
 
-	// The opened session's view taking the focus while the cursor holds it: give it back to the row.
+	// The opened session's view, or the command menu as it closes, taking the focus while the cursor holds it: give it
+	// back to the row.
 	const onFocus = (event: FocusEvent) => {
-		if (performance.now() > holdUntil || at === undefined) return;
 		if (event.target instanceof Element && event.target.closest(RAIL) !== null) return;
+		if (performance.now() > holdUntil || at === undefined) {
+			if (event.target instanceof HTMLElement && event.target.closest(PASSING) === null) back = event.target;
+			return;
+		}
 		const id = at;
 		requestAnimationFrame(() => {
 			const link = find(id);
@@ -180,7 +189,7 @@ export function cursor(): Cursor {
 		});
 	};
 
-	// Any press with the pointer ends the hold.
+	// Any press with the pointer ends the hold and the wait for a composer.
 	const onPointer = () => release();
 
 	document.addEventListener("keydown", onKey, true);
@@ -192,11 +201,9 @@ export function cursor(): Cursor {
 			const links = sessionLinks();
 			const target = links.find((link) => link.getAttribute("aria-current") === "page") ?? links[0];
 			if (target === undefined) return;
-			const focused = document.activeElement;
-			if (focused instanceof HTMLElement && rowOf(focused) === undefined && focused !== document.body)
-				back = focused;
 			release();
 			put(target);
+			holdUntil = performance.now() + HOLD_MS;
 		},
 		dispose: () => {
 			release();

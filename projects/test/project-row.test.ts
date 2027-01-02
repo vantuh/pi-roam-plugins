@@ -18,7 +18,7 @@ it("takes the letters of the first two words, else a word's first two", () => {
 	assert.deepEqual(names.map(lettersOf), ["PR", "GL", "PT", "НО", "3P", "X", ""]);
 });
 
-it("counts agents, requests and unread answers for every project above a session", () => {
+it("counts agents, requests, failures and unread answers for every project above a session", () => {
 	const projects = [
 		{ row: id("area"), parent: id("pi") },
 		{ row: id("plugins"), parent: id("area") },
@@ -43,6 +43,7 @@ it("counts agents, requests and unread answers for every project above a session
 			[
 				session("works", "plugins", "working", 3),
 				session("unread", "plugins", "none", 0, 5),
+				session("broke", "plugins", "failed", 0, 5),
 				session("asks", "area", "none", 0),
 				session("rests", "quiet", "none", 0),
 			],
@@ -53,13 +54,13 @@ it("counts agents, requests and unread answers for every project above a session
 			own,
 		);
 	const counts = counted();
-	assert.deepEqual(counts.get(id("plugins")), { working: 3, waiting: 1, unread: 1 });
-	assert.deepEqual(counts.get(id("area")), { working: 3, waiting: 2, unread: 1 });
+	assert.deepEqual(counts.get(id("plugins")), { working: 3, waiting: 1, failed: 1, unread: 1 });
+	assert.deepEqual(counts.get(id("area")), { working: 3, waiting: 2, failed: 1, unread: 1 });
 	assert.equal(counts.get(id("quiet")), undefined);
 	// Only its own, where the projects inside it stand below it.
 	const own = counted(true);
-	assert.deepEqual(own.get(id("plugins")), { working: 3, waiting: 1, unread: 1 });
-	assert.deepEqual(own.get(id("area")), { working: 0, waiting: 1, unread: 0 });
+	assert.deepEqual(own.get(id("plugins")), { working: 3, waiting: 1, failed: 1, unread: 1 });
+	assert.deepEqual(own.get(id("area")), { working: 0, waiting: 1, failed: 0, unread: 0 });
 });
 
 it("counts nothing but the question of a session without its status", () => {
@@ -74,6 +75,7 @@ it("counts nothing but the question of a session without its status", () => {
 		assert.deepEqual(countsOf(site, [silent], [{ workspace: id("over"), session: id("over") }]).get(id("site")), {
 			working: 0,
 			waiting: 1,
+			failed: 0,
 			unread: 0,
 		});
 	}

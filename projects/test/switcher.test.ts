@@ -6,12 +6,15 @@ import assert from "node:assert/strict";
 import { after, afterEach, it } from "node:test";
 import {
 	BACKGROUND_CONTEXT as context,
+	type EpochMs,
 	type KindName,
 	Question,
 	sessionOf,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import { CodingApp, Project } from "@earendil-works/pi-roam/v1/coding";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { setRowFacts, Things } from "@earendil-works/pi-roam/v1/server";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	agentAsks,
@@ -314,7 +317,7 @@ it("opens the project's start once its last session was archived elsewhere", { s
 	assert.doesNotMatch(await p.browser.text("body"), /Not available/);
 });
 
-it("counts the questions that wait in projects the sidebar doesn't show", { skip: BROWSER_SKIP }, async () => {
+it("shows the questions and failures in projects the sidebar doesn't show", { skip: BROWSER_SKIP }, async () => {
 	await open();
 	await show(fix);
 	await sidebar(plugins);
@@ -325,6 +328,14 @@ it("counts the questions that wait in projects the sidebar doesn't show", { skip
 	await p.browser.wait(
 		`document.querySelector('[data-vantuh-choice="${shop}"] [title="1 waiting for you"]') !== null`,
 	);
+	const failed = {
+		row: cart,
+		touchedAt: Date.now() as EpochMs,
+		attention: "failed",
+		summary: { run: "failed", busy: 0, answeredAt: 0 as EpochMs, main: "1" as ConversationKey },
+	} as const;
+	await setRowFacts(await p.server.host.get(Things, {}, context), SessionWorkspace, failed, context);
+	await p.browser.wait(`document.querySelector('[data-vantuh-choice="${shop}"] [title="1 failed"]') !== null`);
 	await p.browser.escape();
 	await pick("work", work);
 	await sidebar(work);

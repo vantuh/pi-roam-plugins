@@ -5,8 +5,8 @@ import type { SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { Waiting } from "./waiting.ts";
 
-/** The agents at work (subagents too), the requests waiting for the person, the answers they haven't read. */
-export type Counts = { readonly working: number; readonly waiting: number; readonly unread: number };
+/** The agents at work (subagents too), the requests waiting for the person, the sessions that failed or are unread. */
+export type Counts = Readonly<Record<"working" | "waiting" | "failed" | "unread", number>>;
 
 type Row = Pick<SelectionRow, "row" | "parent" | "attention" | "summary" | "marks">;
 
@@ -27,7 +27,7 @@ export function countsOf(
 	const add = (from: WorkspaceId, what: keyof Counts, count: number) => {
 		// Up to Pi, whose own parent no row names; the bound only guards against a loop.
 		for (let at: WorkspaceId | undefined = from, hops = 0; at !== undefined && hops < 64; hops += 1) {
-			const here = counts.get(at) ?? { working: 0, waiting: 0, unread: 0 };
+			const here = counts.get(at) ?? { working: 0, waiting: 0, failed: 0, unread: 0 };
 			here[what] += count;
 			counts.set(at, here);
 			at = own && known.has(at) ? undefined : parentOf.get(at);
@@ -35,7 +35,7 @@ export function countsOf(
 	};
 	for (const session of sessions) {
 		const status = markOf(session);
-		if (status === "unread") add(session.parent, "unread", 1);
+		if (status === "failed" || status === "unread") add(session.parent, status, 1);
 		if (status !== "working") continue;
 		const busy = session.summary?.busy;
 		add(session.parent, "working", typeof busy === "number" ? Math.max(1, busy) : 1);

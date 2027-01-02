@@ -30,13 +30,13 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 | [theme](#theme), 1425 | Catppuccin colours and a calmer page | **simplify:** each palette stands there twice |
 | [footer](#footer), 139 | Puts the row under the composer in order | **keep:** Pi has no other way to place these pieces |
 | [side-diff](#side-diff), 539 | An edit in Steps with old and new side by side | **simplify:** copied words that have drifted |
-| [no-share](#no-share), 43 | Hides Share and Invite | **keep:** hide two rows properly |
+| [no-share](#no-share), 43 | Hides Share and Invite | **keep:** nothing else hides them |
 
 ### Finding your way
 
 | Plugin, lines | Its job | Verdict and why |
 | --- | --- | --- |
-| [projects](#projects), 2181 | Shows the project you are in and takes you to any other | **simplify:** four jobs in one, and small faults |
+| [projects](#projects), 2181 | Shows the project you are in and takes you to any other | **simplify:** four jobs in one |
 | [auto-session-name](#auto-session-name), 283 | Names a session by what it was about | **keep:** Pi's own name is only your first words |
 | [panes-as-tabs](#panes-as-tabs), 628 | Terminals, Steps and Changes at full width, with a key in and back | **keep:** Pi has no setting for where a pane opens |
 | [rail-keys](#rail-keys), 257 | Arrow keys through the sidebar's sessions | **keep:** another place, no shared code |
@@ -210,15 +210,11 @@ Pi has no overview of projects: its Home shows apps and things. But **Cmd+K find
 sidebar follows. Ours adds the list without typing, the tree, what goes on in each, and the way back to your last
 session there. The README should say so.
 
-2. `counts.ts:38-42`, tried: a failed session isn't counted. In a folded project, or one the sidebar doesn't show, a
-   failed run leaves no sign outside the dashboard. About 8 lines.
 3. `search.ts:121-132`, tried: a question from a session in no project isn't in the amber number on the closed row. A
    test says it is meant so; ask yourself whether you would miss it.
 4. `dashboard.tsx:303-333`, read: Escape is a listener on the whole window, a copy of the one in `panes-as-tabs`.
-   No page of Pi's that we found goes back at Escape. Remove it: 32 lines less.
-5. `whole.ts:13-16`, read: when the server refuses the next page of a long list, it is asked again at once, for ever.
-   Needs more than 50 projects or sessions, so rare. About 5 lines.
-6. `switcher.tsx`, read: while the projects load, the open list says "Nothing found". About 4 lines.
+   No page of Pi's that we found goes back at Escape. Tried on 2027-01-02: it takes Escape from nothing else there, the
+   command menu and Settings keep it. Remove it when the file is refactored: 32 lines less.
 
 **Could go:** `README.md:39-42`, which helps only with settings of older versions.
 
@@ -234,19 +230,12 @@ Pi places a pane as its own plugin says, and has no setting for it, so the plugi
 Pi has **Switch session…** in the command menu, but no keys in the sidebar. The README doesn't name it, nor why this is
 better: you see each session as you step through.
 
-1. `cursor.ts:100-115`, read: after Enter it waits up to 1.5 s for the message field and then takes the focus, also if
-   you clicked elsewhere meanwhile. Stop waiting at a click. About 4 lines.
-2. `cursor.ts:155-160`, read: Escape goes back to where you were at the **last command**, also if you came with Tab this
-   time. 1 line.
-3. It has no test, though it reads seven marks of Pi's page.
-
 ### no-share
 
-There is no setting for this in Pi.
+There is no setting for this in Pi. That the two commands are found only in English stays.
 
-1. `no-share.module.css:13-14`, read: in the command menu the two commands leave empty rows with a **⋯**, which is worse
-   than the words were. Hide the line around them: `div:has(> [data-command-row="Share…"])`. 2 lines. That they are
-   found only in English stays.
+1. The command menu doesn't know that they are hidden: where one of them would be the first found (`share`), Enter still
+   runs it, unseen. A stylesheet can't change that.
 
 ### theme
 
@@ -269,13 +258,10 @@ a line. If the composer meter goes, its rules here go too.
 
 Pi has no board of tasks. Its Canvas is for drawing.
 
-- **Two things called "Board"** can be added in Pi: ours and Canvas (`messages.ts`, and
-  `plugins/canvas/messages.ts:10`). "Kanban board" would tell them apart. 2 lines.
 - **Who moves a task?** The tools tell every agent to move its task to In progress and Review, while `team` leaves that
   to Main. A coordinator reads the first. A guess that both may do it.
-- **Known, from the card about this review,** beside the lost texts that are in work: an upload's error stands under the
-  open task; a second drag during a save does nothing; a task added late opens over another; the focus is lost after a
-  delete; and each move of a task changes the prompt of all sessions, which can cost a new reading of the whole chat.
+- **Known, from the card about this review:** each move of a task changes the prompt of all sessions, which can cost a
+  new reading of the whole chat.
 
 ### team
 

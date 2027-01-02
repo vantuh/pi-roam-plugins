@@ -5,7 +5,7 @@ import { kanbanPlugin } from "./plugin.ts";
 
 export const messages = kanbanPlugin.messages({
 	en: {
-		kindTitle: "Board",
+		kindTitle: "Kanban board",
 		view: "Board",
 		tickRead: "Read",
 		tickWrite: "Write",
@@ -64,5 +64,6 @@ export const messages = kanbanPlugin.messages({
 		viewPicture: (name: string) => `View ${name}`,
 		download: (name: string) => `Download ${name}`,
 		detach: (name: string) => `Delete ${name}`,
+		attachFailed: (task: string, error: string) => `“${task}”: ${error}`,
 	},
 });

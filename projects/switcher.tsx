@@ -43,7 +43,7 @@ type Choice = Omit<Branch, "workspace"> & { readonly workspace: WorkspaceId | ty
 /** The rail's header section: the project's tile and name; nothing while there is no project. */
 export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; readonly model: RailModel }) {
 	const { t } = useMessages(messages);
-	const { projects, counts } = useLists();
+	const { projects, counts, error } = useLists();
 	const page = usePageView();
 	const all = root === model.rootPath[0];
 	const elsewhere = useMemo(() => waitingElsewhere(projects ?? [], counts, root), [projects, counts, root]);
@@ -138,7 +138,9 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 						<SearchableDropdown.InputGroup>
 							<SearchableDropdown.Input aria-label={t("search")} placeholder={t("search")} ref={field} />
 						</SearchableDropdown.InputGroup>
-						<SearchableDropdown.Empty>{t("nothingFound")}</SearchableDropdown.Empty>
+						<SearchableDropdown.Empty>
+							{projects === undefined ? (error ?? t("loading")) : t("nothingFound")}
+						</SearchableDropdown.Empty>
 						<SearchableDropdown.List aria-label={t("app")} className={styles.list}>
 							{choices.map((choice) => (
 								<ChoiceRow

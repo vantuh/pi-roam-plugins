@@ -119,12 +119,19 @@ function BoardScreen({
 	const action = useAction(held);
 	// The uploads are the board's: one goes on when its task's details close.
 	const uploads = useAction(held);
+	/** The last one refused, and the task it was for. */
+	const [refused, setRefused] = useState<{ readonly task: string; readonly error: string } | undefined>(undefined);
 	const attach =
 		write === undefined
 			? undefined
 			: (task: string, files: readonly File[]) => {
+					setRefused(undefined);
 					for (const file of files)
-						void uploads.overlap(async (ctx) => attachFile(write, task, await shrunk(file), ctx));
+						void uploads
+							.overlap(async (ctx) => attachFile(write, task, await shrunk(file), ctx))
+							.then((result) => {
+								if (result.kind === "failed") setRefused({ task, error: result.error });
+							});
 				};
 	const [picked, setPicked] = useState<Picked>(undefined);
 	const [dragged, setDragged] = useState<string | undefined>(undefined);
@@ -139,6 +146,7 @@ function BoardScreen({
 	const [moving, setMoving] = useState<string | undefined>(undefined);
 	const moved = moving === undefined ? undefined : tasks.find((task) => task.task === moving);
 	const shown = picked?.kind === "task" ? tasks.find((task) => task.task === picked.task) : undefined;
+	const refusedFor = tasks.find((task) => task.task === refused?.task);
 	// A task's link opens it over the board, whose own address stays after: a closed task's never opens it again.
 	const { value: linked, replace } = route;
 	useEffect(() => {
@@ -154,7 +162,8 @@ function BoardScreen({
 		if (write === undefined) return;
 		const now = tasks.find((row) => row.task === task);
 		if (now === undefined || now.column === column) return;
-		void action.run((ctx) => write.update({ task, column }, ctx));
+		// Each move counts, also while another is being saved.
+		void action.overlap((ctx) => write.update({ task, column }, ctx));
 	};
 	const close = () => setPicked(undefined);
 	const writeNew = (column?: Column) => {
@@ -190,7 +199,8 @@ function BoardScreen({
 						);
 						endMic(newTask, task);
 						writing.clear();
-						setPicked({ kind: "task", task });
+						// Unless the person closed it or opened another meanwhile.
+						setPicked((now) => (now?.kind === "new" ? { kind: "task", task } : now));
 					}}
 					place={micPlace(newTask)}
 					write={write}
@@ -200,6 +210,7 @@ function BoardScreen({
 		) : shown === undefined ? null : (
 			<TaskDetails
 				attachments={attachments.filter((file) => file.task === shown.task)}
+				attachError={refusedFor === shown ? refused?.error : undefined}
 				board={held.can.read}
 				dispatch={dispatch}
 				drafts={drafts}
@@ -233,7 +244,9 @@ function BoardScreen({
 					</div>
 				)}
 				<ErrorLine text={action.error} />
-				<ErrorLine text={uploads.error} />
+				{refused === undefined || refusedFor === undefined || refusedFor === shown ? null : (
+					<ErrorLine text={t("attachFailed", refusedFor.title, refused.error)} />
+				)}
 				<LostDrafts drafts={drafts} tasks={tasks} />
 				<div
 					className={styles.columns}
@@ -365,6 +378,16 @@ function countsOf(tasks: readonly Task[]): Record<Column, number> {
 function firstLine(markdown: string): string {
 	const line = markdown.split("\n").find((text) => text.trim() !== "") ?? "";
 	return line.replace(/^[#>*\-\s]+/, "").trim();
+}
+
+/** What has the focus after `task` is deleted: the next card of its column, else the one before, else the board's start. */
+function besideCard(task: string): HTMLElement | null | undefined {
+	const item = document.querySelector(`[data-kanban-task="${task}"]`)?.closest("li");
+	const beside = item?.nextElementSibling ?? item?.previousElementSibling;
+	return (
+		beside?.querySelector<HTMLElement>("[data-kanban-task]") ??
+		item?.closest("[data-kanban-board]")?.querySelector("button")
+	);
 }
 
 /** Whether a key press is Enter; held down it is one press, so a refusal is read before the next. */
@@ -555,6 +578,7 @@ function NewTask({
 function TaskDetails({
 	task,
 	attachments,
+	attachError,
 	board,
 	target,
 	write,
@@ -566,6 +590,8 @@ function TaskDetails({
 }: {
 	readonly task: Task;
 	readonly attachments: readonly Attachment[];
+	/** Why the last file couldn't be attached. */
+	readonly attachError: string | undefined;
 	readonly board: Reads | undefined;
 	/** The board, for the task's link. */
 	readonly target: Target;
@@ -717,9 +743,12 @@ function TaskDetails({
 							<ConfirmPopover
 								act={t("remove")}
 								onConfirm={async (ctx) => {
+									const next = besideCard(task.task);
 									await write.remove({ task: task.task }, ctx);
 									drafts.drop(task.task);
 									onClose();
+									// Once the sheet is gone, which gives the focus back to the card that is gone too.
+									requestAnimationFrame(() => next?.focus());
 								}}
 								text={task.title}
 								title={t("remove")}
@@ -788,6 +817,7 @@ function TaskDetails({
 				}
 			/>
 			<ErrorLine text={action.error} />
+			<ErrorLine text={attachError} />
 			{write === undefined ? null : (
 				<div className={styles.foot}>
 					{writing ? (
