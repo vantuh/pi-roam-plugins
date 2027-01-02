@@ -17,7 +17,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useConversationLocation, useSessionAgent } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { guarded } from "../projects/wrap.tsx";
 import styles from "./branch.module.css";
 import { type Branch, Branches, type Checkout } from "./contract.ts";
@@ -47,12 +47,14 @@ function BranchBadge({
 	readonly session: SessionId;
 	readonly conversation: ConversationKey;
 }) {
+	const { t } = useMessages(messages);
 	const location = useConversationLocation(session, conversation);
 	const at = location.kind === "ready" ? location.chosen : null;
 	const hold = useHeld(Branches, { session }, NO_READ);
 	const branches = hold.kind === "ready" ? hold.held.plain : undefined;
 	const turn = useNewestEntry(session, conversation);
-	const [moves, setMoves] = useState(0);
+	const [asks, setAsks] = useState(0);
+	const askAgain = useCallback(() => setAsks((count) => count + 1), []);
 	const [checkout, setCheckout] = useState<Checkout>(null);
 	const action = useAction();
 	const ask = useEffectEvent((signal: AbortSignal) => {
@@ -64,21 +66,41 @@ function BranchBadge({
 			});
 	});
 	const folder = at === null ? undefined : `${at.machine}\0${at.folder}`;
-	// biome-ignore lint/correctness/useExhaustiveDependencies: asked again for a new folder, entry or switch.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: asked again for a new folder, entry or `askAgain`.
 	useEffect(() => {
 		if (folder === undefined || branches === undefined) return;
 		const aborted = new AbortController();
 		ask(aborted.signal);
 		return () => aborted.abort();
-	}, [folder, branches, turn, moves]);
+	}, [folder, branches, turn, asks]);
+	// Somebody may have switched it elsewhere, in a terminal, while the page was behind.
+	useEffect(() => {
+		const back = () => {
+			if (document.visibilityState === "visible") askAgain();
+		};
+		document.addEventListener("visibilitychange", back);
+		window.addEventListener("focus", back);
+		return () => {
+			document.removeEventListener("visibilitychange", back);
+			window.removeEventListener("focus", back);
+		};
+	}, [askAgain]);
 	if (at === null || branches === undefined || checkout === null) return null;
+	if (checkout === "unreachable")
+		return (
+			<span data-vantuh-branch="" title={t("unreachable")}>
+				<span className={`${styles.away} ${styles.name}`}>
+					<CallSplitIcon aria-hidden className={styles.icon} /> {t("away")}
+				</span>
+			</span>
+		);
 	return (
 		<BranchMenu
+			askAgain={askAgain}
 			at={at}
 			branches={branches}
 			conversation={conversation}
 			current={checkout.branch}
-			onMoved={() => setMoves((count) => count + 1)}
 			session={session}
 		/>
 	);
@@ -107,14 +129,14 @@ function BranchMenu({
 	at,
 	branches,
 	current,
-	onMoved,
+	askAgain,
 }: {
 	readonly session: SessionId;
 	readonly conversation: ConversationKey;
 	readonly at: Location;
 	readonly branches: BranchesApi;
 	readonly current: string;
-	readonly onMoved: () => void;
+	readonly askAgain: () => void;
 }) {
 	const { t } = useMessages(messages);
 	const [open, setOpen] = useState(false);
@@ -163,7 +185,7 @@ function BranchMenu({
 				if (result.kind !== "done") return;
 				setOpen(false);
 				setQuery("");
-				onMoved();
+				askAgain();
 			});
 	};
 	const label = current === "HEAD" ? t("detached") : current;
@@ -177,7 +199,8 @@ function BranchMenu({
 				onInputValueChange={setQuery}
 				onOpenChange={(next) => {
 					setOpen(next);
-					if (!next) setQuery("");
+					if (next) askAgain();
+					else setQuery("");
 				}}
 				onValueChange={pick}
 				open={open}

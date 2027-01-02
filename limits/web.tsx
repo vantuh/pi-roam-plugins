@@ -13,7 +13,9 @@ import {
 	MonitoringIcon,
 	Popover,
 	RefreshIcon,
+	RowNote,
 	useHeld,
+	useMe,
 	useMessages,
 	usePopup,
 	useSheet,
@@ -63,6 +65,8 @@ const LOOKS: readonly Look[] = ["rail", "composer"];
 function LookRow(named: PreferenceControlProps) {
 	const [look, set] = usePreference(LimitsLook);
 	const { t } = useMessages(messages);
+	const me = useMe();
+	if (me?.kind === "person" && !me.owner) return <RowNote>{t("ownersOnly")}</RowNote>;
 	return (
 		<PreferenceChoice
 			data={{ "data-preference-choice": LimitsLook.name }}

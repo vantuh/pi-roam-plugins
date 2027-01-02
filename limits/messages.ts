@@ -40,6 +40,7 @@ export const messages = limitsPlugin.messages({
 		look: "Where they show",
 		lookLine:
 			"Rings at the foot of the sidebar, every provider at once; or a meter in the composer's footer, the conversation's provider.",
+		ownersOnly: "Only this Pi's owners see usage limits.",
 		rail: "Sidebar rings",
 		composer: "Composer meter",
 		left: (ms: number) => `↺ ${span(ms)}`,

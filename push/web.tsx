@@ -136,8 +136,9 @@ function NotificationsSection() {
 			setPhase({ kind: "blocked", why });
 			return;
 		}
-		const device = await subscriptionNow();
-		const answer = await overlap((ctx) => push.device({ endpoint: device?.endpoint ?? null }, ctx));
+		const answer = await overlap(async (ctx) =>
+			push.device({ endpoint: (await subscriptionNow())?.endpoint ?? null }, ctx),
+		);
 		if (answer.kind === "failed") {
 			setFailure(answer.error);
 			return;
@@ -148,17 +149,20 @@ function NotificationsSection() {
 	}, [push, overlap]);
 
 	useEffect(() => {
+		setFailure(undefined);
 		void refresh();
 	}, [refresh]);
 
-	if (push === undefined) return hold.kind === "failed" ? <ErrorLine text={hold.error} /> : null;
-	if (phase.kind === "checking") return null;
-	if (phase.kind === "blocked")
+	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
+	const why = hold.kind === "unavailable" ? "ownersOnly" : phase.kind === "blocked" ? phase.why : undefined;
+	if (why !== undefined)
 		return (
 			<RowList>
-				<RowNote>{t(phase.why)}</RowNote>
+				<RowNote>{t(why)}</RowNote>
 			</RowList>
 		);
+	if (push === undefined || phase.kind !== "ready")
+		return <ErrorLine text={failure === undefined ? undefined : t("notChecked", failure)} />;
 
 	const turnOn = () => {
 		// Asked here, before any await: Safari allows the prompt only within the press.
@@ -168,14 +172,16 @@ function NotificationsSection() {
 		void run(async (ctx) => {
 			if ((await asked) !== "granted") throw new Error(t("notAllowed"));
 			const registration = await activeWorker(t("notActive"));
-			const { publicKey } = await push.prepare({ contact }, ctx);
-			const existing = await registration.pushManager.getSubscription();
+			const key = keyBytes((await push.prepare({ contact }, ctx)).publicKey);
+			let existing = await registration.pushManager.getSubscription();
+			// One made with an earlier key of this Pi's gets nothing that is signed with the one of now.
+			if (existing !== null && String(new Uint8Array(existing.options.applicationServerKey ?? [])) !== String(key)) {
+				await existing.unsubscribe();
+				existing = null;
+			}
 			const device =
 				existing ??
-				(await registration.pushManager.subscribe({
-					userVisibleOnly: true,
-					applicationServerKey: keyBytes(publicKey),
-				}));
+				(await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key }));
 			const { endpoint, keys } = device.toJSON();
 			const p256dh = keys?.p256dh;
 			const auth = keys?.auth;

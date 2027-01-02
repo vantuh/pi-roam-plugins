@@ -1,6 +1,7 @@
 /* The badge in the composer's footer and its menu. */
 
-.trigger {
+.trigger,
+.away {
 	max-inline-size: 16rem;
 	color: var(--semantic-color-text-secondary);
 	font: var(--semantic-typography-ui-tertiary);
@@ -17,6 +18,7 @@
 	flex: none;
 	inline-size: 1em;
 	block-size: 1em;
+	vertical-align: -0.125em;
 }
 
 .popup[data-vantuh-branch-popup] {

@@ -3,7 +3,7 @@
 // `tests/web-search.test.mjs` (MIT, github.com/Niko1221/Strata).
 
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -292,6 +292,26 @@ test("a cooldown is shared through the state file: another process asks no block
 		assert.equal((await two.search.search({ query: "second" })).source, "exa");
 		assert.equal(two.hostCalls("duckduckgo.com").length, 0);
 		assert.ok(two.search.status().duckduckgo.blockedForMs > 29 * MINUTE);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("the starts are shared through the state file: two processes have one budget; a damaged file fails no search", async () => {
+	const dir = mkdtempSync(join(tmpdir(), "web-search-state-"));
+	try {
+		const statePath = join(dir, "cooldowns.json");
+		const clock = { t: 5_000_000 };
+		const script = (call: Call) => (duck(call.url) ? page(DDG) : page(EXA_OK));
+		const both = [world(script, { statePath, clock }), world(script, { statePath, clock })];
+		for (let i = 0; i < 14; i++) await both[i % 2]!.search.search({ query: `question ${i}` });
+		const at = both.flatMap((w) => w.hostCalls("duckduckgo.com").map((c) => c.at)).sort((a, b) => a - b);
+		assert.equal(at.length, 10);
+		for (let i = 1; i < at.length; i++) assert.ok(at[i]! - at[i - 1]! >= 10_000, `gap ${i}`);
+
+		clock.t += 10 * MINUTE;
+		writeFileSync(statePath, '{"duckduckgo":{"starts":"none"}}');
+		assert.equal((await both[0]!.search.search({ query: "later" })).source, "duckduckgo");
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

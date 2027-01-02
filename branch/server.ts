@@ -16,6 +16,7 @@ import {
 	forbidden,
 	invalid,
 	type PiRoamPrincipal,
+	PluginError,
 	type Reference,
 	type SessionId,
 	type Watchable,
@@ -33,6 +34,7 @@ import {
 import { placeReachNow } from "@earendil-works/pi-roam/v1/server/files";
 import { type Branch, Branches } from "./contract.ts";
 import { messages } from "./messages.ts";
+import { branchPlugin } from "./plugin.ts";
 
 export default defineFacet((host) => {
 	serveBranches(host);
@@ -49,8 +51,10 @@ function serveBranches(host: FacetHost<PiRoamPrincipal>): void {
 			const gitAt = (at: LocationInput, ctx: Ctx) => repositoryAt(things, keep.value, session, at, caller, ctx);
 			return {
 				current: async ({ at }, ctx) => {
-					const git = await gitAt(at, ctx).catch(() => undefined);
-					if (git === undefined) return null;
+					const git = await gitAt(at, ctx).catch((error: unknown) =>
+						error instanceof Unreachable ? "unreachable" : null,
+					);
+					if (!(git instanceof Git)) return git;
 					// Throws where there is no repository at all.
 					if ((await git.run(["rev-parse", "--git-dir"], ctx)).exitCode !== 0) return null;
 					// No name: a detached HEAD. A repository with no commit yet still names its HEAD's reference.
@@ -185,6 +189,13 @@ async function mustRepository(git: Git, ctx: Ctx): Promise<Git> {
 	return git;
 }
 
+/** The refusal of a machine that can't be reached now. */
+class Unreachable extends PluginError {
+	constructor(words: string) {
+		super(branchPlugin.id("unreachable"), words, { message: messages.message("unreachable") });
+	}
+}
+
 /** Machine `machine`'s host as the server reaches it in `session` now; refused when it can't. */
 async function reached(
 	things: Reference<typeof Things>,
@@ -198,13 +209,9 @@ async function reached(
 		host = await reachMachine(things, keep, session, machine, context);
 	} catch (error) {
 		context.abortSignal?.throwIfAborted();
-		throw invalid("args", `branch: machine ${machine} can't be reached: ${String(error)}`, {
-			message: messages.message("unreachable"),
-		});
+		throw new Unreachable(`branch: machine ${machine} can't be reached: ${String(error)}`);
 	}
-	if (host === undefined) {
-		throw invalid("args", `branch: no machine ${machine}`, { message: messages.message("unreachable") });
-	}
+	if (host === undefined) throw new Unreachable(`branch: no machine ${machine}`);
 	return host;
 }
 

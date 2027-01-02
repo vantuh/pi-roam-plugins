@@ -1,14 +1,16 @@
 // GitHub for `web_fetch`: a repository (or a folder of it) read through GitHub's API as its description, its files and
-// its README; a file read raw from `raw.githubusercontent.com`. GitHub's HTML pages are mostly the site around the code
+// its README; a file read raw from `raw.githubusercontent.com`, a private repository's through the API. GitHub's HTML pages are mostly the site around the code
 // (a file's page builds its text with JavaScript), so these read what an agent wants instead. Other GitHub pages
 // (issues, pull requests, releases) are left to the ordinary page reader. Repository reads follow what pi-web-access's
 // `github-api.ts` (MIT, Nico Bailon) asks for, through `fetch` rather than its clone of the repository.
 //
 // The API allows 60 requests an hour without a token: `GITHUB_TOKEN`, `GH_TOKEN` or the GitHub CLI's sign-in
-// (`gh auth token`) raises it to 5000 and lets private repositories be read. When the API refuses (its limit, a
+// (`gh auth token`) raises it to 5000 and lets private repositories be read. It goes to `api.github.com` alone, also when
+// that redirects, and into no answer or error. When the API refuses (its limit, a
 // repository it doesn't show), the caller falls back to the HTML page.
 
 import { execFile } from "node:child_process";
+import { readBody } from "./page.ts";
 
 /** What a github.com address names: a repository, a folder (`tree`) or a file (`blob`) at a ref. */
 export type GitHubTarget = {
@@ -67,6 +69,8 @@ export function gitHubTarget(address: string): GitHubTarget | undefined {
 
 const API = "https://api.github.com";
 const RAW = "https://raw.githubusercontent.com";
+/** A file's own bytes from the API, instead of JSON about it. */
+const RAW_TYPE = "application/vnd.github.raw+json";
 const TIMEOUT_MS = 20_000;
 /** The most paths listed for a repository or a folder. */
 const TREE_MAX = 300;
@@ -89,22 +93,49 @@ export type GitHubDeps = {
 };
 
 export function createGitHubReader({ fetch: fetchImpl = globalThis.fetch, token = defaultToken() }: GitHubDeps = {}) {
-	async function api(path: string, signal: AbortSignal): Promise<unknown> {
+	/** The API's answer at `path`; none when it refuses. */
+	async function ask(path: string, accept: string, signal: AbortSignal): Promise<Response | undefined> {
 		const auth = await token();
-		const res = await fetchImpl(`${API}${path}`, {
-			headers: {
-				accept: "application/vnd.github+json",
-				"x-github-api-version": "2022-11-28",
-				"user-agent": "vantuh-web-search",
-				...(auth === undefined ? {} : { authorization: `Bearer ${auth}` }),
-			},
-			signal,
-		});
-		if (!res.ok) {
+		let url = `${API}${path}`;
+		// A renamed repository is a redirect or two within the API; one to any other host is not followed.
+		for (let hop = 0; hop < 4 && url.startsWith(`${API}/`); hop++) {
+			const res = await fetchImpl(url, {
+				headers: {
+					accept,
+					"x-github-api-version": "2022-11-28",
+					"user-agent": "vantuh-web-search",
+					...(auth === undefined ? {} : { authorization: `Bearer ${auth}` }),
+				},
+				redirect: "manual",
+				signal,
+			});
+			if (res.ok) return res;
 			await res.body?.cancel().catch(() => {});
-			return undefined;
+			const to = res.headers.get("location");
+			if (res.status < 300 || res.status > 399 || to === null) return undefined;
+			url = new URL(to, url).href;
 		}
-		return res.json();
+		return undefined;
+	}
+
+	async function api(path: string, signal: AbortSignal): Promise<unknown> {
+		return (await ask(path, "application/vnd.github+json", signal))?.json();
+	}
+
+	/** The file at `path` of `ref` through the API, with the token: a private repository's. */
+	async function privateFile(
+		target: GitHubTarget,
+		ref: string,
+		path: string,
+		signal: AbortSignal,
+	): Promise<Response | undefined> {
+		if ((await token()) === undefined) return undefined;
+		const at = `/repos/${target.owner}/${target.repo}/contents/${encoded(path)}?ref=${encodeURIComponent(ref)}`;
+		const res = await ask(at, RAW_TYPE, signal);
+		// A folder comes as JSON.
+		if (res?.headers.get("content-type")?.startsWith(RAW_TYPE) !== false) return res;
+		await res.body?.cancel().catch(() => {});
+		return undefined;
 	}
 
 	/** The file at `rest` (a ref, then a path: each split of it is tried, the shortest ref first) read raw. */
@@ -113,29 +144,35 @@ export function createGitHubReader({ fetch: fetchImpl = globalThis.fetch, token 
 		for (let at = 1; at < parts.length && at <= 4; at++) {
 			const ref = parts.slice(0, at).join("/");
 			const path = parts.slice(at).join("/");
-			const raw = `${RAW}/${target.owner}/${target.repo}/${ref}/${path.split("/").map(encodeURIComponent).join("/")}`;
-			const res = await fetchImpl(raw, { headers: { "user-agent": "vantuh-web-search" }, signal });
-			if (res.status === 404) {
+			const raw = `${RAW}/${target.owner}/${target.repo}/${ref}/${encoded(path)}`;
+			let res = await fetchImpl(raw, { headers: { "user-agent": "vantuh-web-search" }, signal });
+			const open = res.status !== 404;
+			if (!open) {
 				await res.body?.cancel().catch(() => {});
-				continue;
+				const found = await privateFile(target, ref, path, signal);
+				if (found === undefined) continue;
+				res = found;
 			}
 			if (!res.ok) {
 				await res.body?.cancel().catch(() => {});
 				return undefined;
 			}
-			const bytes = new Uint8Array(await res.arrayBuffer());
-			if (bytes.byteLength > FILE_MAX) throw new GitHubBinary(`${path} is larger than 5 MB: not read.`);
-			if (/\.pdf$/i.test(path)) return { kind: "pdf", url: raw, bytes };
-			if (binary(bytes))
-				throw new GitHubBinary(`${path} is no text file. Download it with a shell command: curl -LO ${raw}`);
+			const bytes = res.body === null ? new Uint8Array() : await readBody(res.body, FILE_MAX);
+			if (bytes === undefined) throw new GitHubBinary(`${path} is larger than 5 MB: not read.`);
+			const url = `https://github.com/${target.owner}/${target.repo}/blob/${ref}/${path}`;
+			if (/\.pdf$/i.test(path)) return { kind: "pdf", url: open ? raw : url, bytes };
+			if (binary(bytes)) {
+				const command = open ? `curl -LO ${raw}` : `gh repo clone ${target.owner}/${target.repo}`;
+				throw new GitHubBinary(`${path} is no text file. Download it with a shell command: ${command}`);
+			}
 			const text = new TextDecoder().decode(bytes);
 			const fence = "`".repeat(Math.max(3, longestRun(text, "`") + 1));
 			const language = /\.([a-z0-9]+)$/i.exec(path)?.[1]?.toLowerCase() ?? "";
 			const markdown = /\.(?:md|markdown|mdx)$/i.test(path) ? text : `${fence}${language}\n${text}\n${fence}`;
 			return {
-				url: `https://github.com/${target.owner}/${target.repo}/blob/${ref}/${path}`,
+				url,
 				title: `${target.owner}/${target.repo}: ${path} (${ref})`,
-				markdown: `Raw: ${raw}\n\n${markdown}`,
+				markdown: open ? `Raw: ${raw}\n\n${markdown}` : markdown,
 			};
 		}
 		return undefined;
@@ -254,6 +291,9 @@ function defaultToken(): () => Promise<string | undefined> {
 		return asked;
 	};
 }
+
+/** `path` as a part of an address. */
+const encoded = (path: string): string => path.split("/").map(encodeURIComponent).join("/");
 
 /** Bytes that hold a NUL in their first 8 KiB: no text. */
 function binary(bytes: Uint8Array): boolean {

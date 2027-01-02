@@ -120,6 +120,47 @@ test("a file: read raw (no API), code fenced with its language, Markdown as it i
 	await assert.rejects(pages.read("https://github.com/acme/tool/blob/main/logo.png"), /no text file/);
 });
 
+test("a private repository's file: through the API with the token, which goes to no other host", async () => {
+	const moved = "https://api.github.com/repositories/7/contents/src/index.ts?ref=main";
+	const raw = (body: BodyInit) => () =>
+		new Response(body, { headers: { "content-type": "application/vnd.github.raw+json; charset=utf-8" } });
+	const to = (location: string) => () => new Response(null, { status: 301, headers: { location } });
+	const w = web({
+		[`${API}/contents/src/index.ts?ref=main`]: to(moved),
+		[moved]: raw("export const a = 1;\n"),
+		[`${API}/contents/logo.png?ref=main`]: raw(Uint8Array.from([0x89, 0x50, 0, 0])),
+		[`${API}/contents/src?ref=main`]: json([{ name: "index.ts" }]),
+		[`${API}/contents/away.ts?ref=main`]: to("https://elsewhere.example/away.ts"),
+		"https://elsewhere.example/away.ts": raw("not asked for"),
+	});
+	const pages = reader(w);
+	const file = (path: string) => pages.read(`https://github.com/acme/tool/blob/main/${path}`);
+	const code = await file("src/index.ts");
+	assert.equal(code.markdown, "```ts\nexport const a = 1;\n\n```");
+	assert.equal(code.url, "https://github.com/acme/tool/blob/main/src/index.ts");
+	await assert.rejects(file("logo.png"), /no text file.*gh repo clone acme\/tool$/);
+	// A folder, and a redirect to another host: GitHub's own page is asked instead, which isn't there.
+	await assert.rejects(file("src"), /HTTP 404/);
+	await assert.rejects(file("away.ts"), /HTTP 404/);
+	assert.ok(w.calls.some((c) => c.auth !== undefined));
+	for (const { url, auth } of w.calls)
+		assert.equal(auth !== undefined, url.startsWith("https://api.github.com/"), url);
+	assert.ok(!w.calls.some((c) => c.url.includes("elsewhere")));
+});
+
+test("a file larger than 5 MB is refused without loading the rest", async () => {
+	let sent = 0;
+	const endless = new ReadableStream<Uint8Array>({
+		pull(controller) {
+			sent += 1;
+			controller.enqueue(new Uint8Array(1024 * 1024));
+		},
+	});
+	const w = web({ "https://raw.githubusercontent.com/acme/tool/main/big.txt": () => new Response(endless) });
+	await assert.rejects(reader(w).read("https://github.com/acme/tool/blob/main/big.txt"), /larger than 5 MB/);
+	assert.ok(sent < 9, `${sent} MB were sent`);
+});
+
 test("GitHub's API refusing (its hourly limit) falls back to the HTML page", async () => {
 	const w = web({
 		[API]: () => new Response('{"message":"API rate limit exceeded"}', { status: 403 }),

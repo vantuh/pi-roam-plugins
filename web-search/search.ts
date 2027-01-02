@@ -13,8 +13,9 @@
 //   - a source whose next free slot, behind the searches already waiting, is more than 20 s away is passed over for this
 //     search, not waited for;
 //   - a source that refuses (a refusal status, a challenge page, Exa's rate limit) gets no request for a cooldown that
-//     doubles each time it refuses again (DuckDuckGo 30 minutes up to 2 hours); a `Retry-After` is honoured. The
-//     cooldowns are kept in a file (`statePath`), so every worker process on this machine sees them;
+//     doubles each time it refuses again (DuckDuckGo 30 minutes up to 2 hours); a `Retry-After` is honoured;
+//   - the sources count by address, so the starts and the cooldowns are kept in a file (`statePath`) that every worker
+//     process on this machine shares;
 //   - Exa's per-second limit (a 429 asking to wait 5 s or less) is waited out, twice at most;
 //   - the same question is answered from a cache for 30 minutes, so a model that repeats itself costs nothing;
 //   - a timeout, a network error or a server error gets one retry after a short pause, then the next source;
@@ -34,7 +35,7 @@ import type { SearchResult, SourceId } from "./results.ts";
 export const USER_AGENT =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-/** Where the cooldowns are kept, shared by every worker process of this user. */
+/** Where the starts and the cooldowns are kept, shared by every worker process of this user. */
 export const STATE_PATH = join(homedir(), ".cache", "vantuh-web-search", "cooldowns.json");
 
 const MINUTE = 60_000;
@@ -110,7 +111,7 @@ export type SearchDeps = {
 	readonly random?: () => number;
 	/** Exa's key, read at each search (`EXA_API_KEY` by default). */
 	readonly exaKey?: () => string | undefined;
-	/** The file the cooldowns are shared through (`STATE_PATH` by default); `null`: this process only. */
+	/** The file the starts and the cooldowns are shared through (`STATE_PATH` by default); `null`: this process only. */
 	readonly statePath?: string | null;
 };
 
@@ -128,15 +129,30 @@ export type WebSearch = {
 
 type Clock = Required<Pick<SearchDeps, "now" | "sleep" | "random">>;
 
+/** A source's starts in the file every process shares; empty where it can't be read. */
+type SharedStarts = { read(): number[]; write(starts: readonly number[]): void };
+
 /** Starts `gapMs` (and a little randomness) apart, at most `maxStarts` in any `windowMs`. */
 class Pacer {
-	/** When requests started, and when those that wait will: a slot is taken at once, so the next search sees it. */
-	#starts: number[] = [];
+	/**
+	 * When this process's requests started, and when those that wait will: a slot is taken at once, so the next search
+	 * sees it.
+	 */
+	#own: number[] = [];
 	readonly #clock: Clock;
 	readonly #policy: Policy;
-	constructor(clock: Clock, policy: Policy) {
+	readonly #shared: SharedStarts;
+	constructor(clock: Clock, policy: Policy, shared: SharedStarts) {
 		this.#clock = clock;
 		this.#policy = policy;
+		this.#shared = shared;
+	}
+
+	/** The starts of every process that count at `t`, in order. */
+	#starts(t: number): number[] {
+		const counts = (start: number) => start > t - this.#policy.windowMs && start <= t + WAIT_MAX_MS;
+		this.#own = this.#own.filter(counts);
+		return [...new Set([...this.#own, ...this.#shared.read().filter(counts)])].sort((a, b) => a - b);
 	}
 
 	/** Waits for the next free slot; `false` at once (and no slot taken) when it comes after `latest`. */
@@ -145,17 +161,18 @@ class Pacer {
 		const { gapMs, jitterMs, maxStarts, windowMs } = this.#policy;
 		if (signal?.aborted) throw new SearchUnavailable(CANCELLED_MESSAGE, "cancelled");
 		const t = now();
-		this.#starts = this.#starts.filter((start) => start > t - windowMs);
-		const starts = this.#starts;
+		const starts = this.#starts(t);
 		const last = starts.at(-1);
 		const spaced = last === undefined ? t : last + gapMs + Math.floor(random() * jitterMs);
 		const full = starts.length < maxStarts ? t : starts[starts.length - maxStarts]! + windowMs;
 		const slot = Math.max(t, spaced, full);
 		if (slot > latest) return false;
-		starts.push(slot);
+		this.#own.push(slot);
+		this.#shared.write([...starts, slot]);
 		if (slot > t) await sleep(slot - t);
 		if (signal?.aborted) {
-			this.#starts = this.#starts.filter((start) => start !== slot);
+			this.#own = this.#own.filter((start) => start !== slot);
+			this.#shared.write(this.#starts(now()).filter((start) => start !== slot));
 			throw new SearchUnavailable(CANCELLED_MESSAGE, "cancelled");
 		}
 		return true;
@@ -164,6 +181,9 @@ class Pacer {
 
 /** A source's cooldown: until when it gets no request, and the pause its next refusal starts. */
 type Cooldown = { blockedUntil: number; nextMs: number };
+
+/** What the shared file holds of each source. */
+type Shared = { readonly [id in SourceId]?: Partial<Cooldown> & { readonly starts?: readonly number[] } };
 
 /** A source: its pacing, its cooldown and how often it refused. */
 type Source = {
@@ -205,44 +225,54 @@ export function createWebSearch({
 }: SearchDeps = {}): WebSearch {
 	const cache = new Map<string, { at: number; answer: Omit<SearchAnswer, "cached"> }>();
 	const clock = { now, sleep, random };
+
+	// The shared file is best effort: unreadable or unwritable, each process keeps its own starts and cooldowns, and a
+	// search never fails for it. Two processes that write in the same moment can lose one's entry.
+	const shared = (): Shared => {
+		if (statePath === null) return {};
+		try {
+			const saved: unknown = JSON.parse(readFileSync(statePath, "utf8"));
+			return typeof saved === "object" && saved !== null ? saved : {};
+		} catch {
+			return {};
+		}
+	};
+	const share = (id: SourceId, change: Shared[SourceId]) => {
+		if (statePath === null) return;
+		try {
+			const saved = shared();
+			mkdirSync(dirname(statePath), { recursive: true, mode: 0o700 });
+			const tmp = `${statePath}.${process.pid}.tmp`;
+			writeFileSync(tmp, JSON.stringify({ ...saved, [id]: { ...saved[id], ...change } }), { mode: 0o600 });
+			renameSync(tmp, statePath);
+		} catch {
+			// Best effort, as above.
+		}
+	};
+
 	const sources: Source[] = (["duckduckgo", "exa"] as const).map((id) => ({
 		id,
 		policy: POLICIES[id],
-		pacer: new Pacer(clock, POLICIES[id]),
+		pacer: new Pacer(clock, POLICIES[id], {
+			read: () => {
+				const starts: unknown = shared()[id]?.starts;
+				return Array.isArray(starts) ? starts.filter((start) => typeof start === "number") : [];
+			},
+			write: (starts) => share(id, { starts }),
+		}),
 		cooldown: { blockedUntil: 0, nextMs: POLICIES[id].cooldownMs },
 		refusals: 0,
 	}));
 
-	// The shared file is best effort: unreadable or unwritable, each process keeps its own cooldowns, and a search
-	// never fails for it.
 	const load = () => {
-		if (statePath === null) return;
-		try {
-			const saved: unknown = JSON.parse(readFileSync(statePath, "utf8"));
-			for (const s of sources) {
-				const entry = (saved as Record<string, Partial<Cooldown> | undefined>)?.[s.id];
-				const { blockedUntil, nextMs } = entry ?? {};
-				if (typeof blockedUntil !== "number" || typeof nextMs !== "number" || !(nextMs > 0)) continue;
-				// A cooldown past the cap comes from a clock that moved back, or a damaged file.
-				if (!(blockedUntil <= now() + s.policy.cooldownMaxMs)) continue;
-				if (blockedUntil >= s.cooldown.blockedUntil)
-					s.cooldown = { blockedUntil, nextMs: Math.min(nextMs, s.policy.cooldownMaxMs) };
-			}
-		} catch {
-			// No file yet, or one that can't be read: this process's own cooldowns stand.
-		}
-	};
-	const save = () => {
-		if (statePath === null) return;
-		try {
-			mkdirSync(dirname(statePath), { recursive: true, mode: 0o700 });
-			const tmp = `${statePath}.${process.pid}.tmp`;
-			writeFileSync(tmp, JSON.stringify(Object.fromEntries(sources.map((s) => [s.id, s.cooldown]))), {
-				mode: 0o600,
-			});
-			renameSync(tmp, statePath);
-		} catch {
-			// Best effort, as above.
+		const saved = shared();
+		for (const s of sources) {
+			const { blockedUntil, nextMs } = saved[s.id] ?? {};
+			if (typeof blockedUntil !== "number" || typeof nextMs !== "number" || !(nextMs > 0)) continue;
+			// A cooldown past the cap comes from a clock that moved back, or a damaged file.
+			if (!(blockedUntil <= now() + s.policy.cooldownMaxMs)) continue;
+			if (blockedUntil >= s.cooldown.blockedUntil)
+				s.cooldown = { blockedUntil, nextMs: Math.min(nextMs, s.policy.cooldownMaxMs) };
 		}
 	};
 	const blocked = (s: Source) => {
@@ -256,14 +286,14 @@ export function createWebSearch({
 		if (s.cooldown.blockedUntil <= now()) {
 			const pause = Math.max(s.cooldown.nextMs, Math.min(retryAfterMs(res, now()) ?? 0, s.policy.cooldownMaxMs));
 			s.cooldown = { blockedUntil: now() + pause, nextMs: Math.min(pause * 2, s.policy.cooldownMaxMs) };
-			save();
+			share(s.id, s.cooldown);
 		}
 	};
 	const accepted = (s: Source) => {
 		load();
 		if (s.cooldown.nextMs !== s.policy.cooldownMs && s.cooldown.blockedUntil <= now()) {
 			s.cooldown = { blockedUntil: 0, nextMs: s.policy.cooldownMs };
-			save();
+			share(s.id, s.cooldown);
 		}
 	};
 

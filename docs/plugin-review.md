@@ -47,7 +47,7 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 | --- | --- | --- |
 | [kanban](#kanban), 2876 | A board that people and agents share | **keep:** no part of it works alone |
 | [team](#team), 6238 | Hands work to other sessions and lands it after your yes | **keep whole:** decided on 2026-12-29, and nothing speaks strongly against it |
-| [send-modes](#send-modes), 405 | Steer, queue or interrupt, in sight beside Send | **keep:** its README should name what Pi has |
+| [send-modes](#send-modes), 405 | Steer, queue or interrupt, in sight beside Send | **keep:** Pi's own choice is out of sight and has no Interrupt |
 | [dictation](#dictation), 1264 | Speech into text on your machine | **keep:** Pi has no speech of its own |
 | [read-aloud](#read-aloud), 1351 | Reads an answer to you | **keep:** Pi has nothing like it |
 | [branch](#branch), 644 | Shows and switches the git branch | **keep:** Pi can't switch it |
@@ -61,7 +61,7 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 | [limits](#limits), 1925 | How much of your subscriptions is used | **keep:** both looks are used |
 | [context](#context), 693 | What takes up the context window | **keep:** you look at it |
 | [speed](#speed), 89 | Tokens per second of the last answer | **keep:** the smallest there can be |
-| [finished](#finished), 335 | A chime and a toast in an open page | **keep:** a line about two windows is missing in its README |
+| [finished](#finished), 335 | A chime and a toast in an open page | **keep:** Pi has no sound and no toast |
 | [push](#push), 1066 | A notification on your devices | **simplify a little:** the question for a contact could go |
 | [pwa-sign-in](#pwa-sign-in), 82 | Sign in to Pi on an iPhone's Home Screen | **keep:** Pi's signed-out page has no such field |
 
@@ -151,12 +151,6 @@ Pi has neither tool. Its MCP plugin could reach Exa's server, which offers both,
 query and address goes to Exa alone, and DuckDuckGo, the GitHub overview and the switches per place are gone. Not
 advised.
 
-3. `tools.ts:21`, read: the budget of ten searches in ten minutes is kept per session, but DuckDuckGo counts by address.
-   With a Main and three coordinators that is four times as much, and a block hits your own browser too. Keep the starts
-   in the file that shares the cooldowns. About 15 lines.
-4. `github.ts:126`, read: a file is loaded whole before its size is checked. About 5 lines.
-5. Known: files of a private GitHub repository can't be read, as the token goes only to the overview.
-
 **Could go:** an old answer format of Exa's (`exa.ts:50-68`, 18 lines). Readability too, with about 50 lines: on 21 of
 24 pages tried, Defuddle alone kept 94% or more of the words. It lost most of a front page and half of a GitHub issue,
 so first see that the fallback catches those.
@@ -174,14 +168,7 @@ Pi has two diffs, one in the Changes pane and one in the edit's own card, but ha
 
 Pi has no sound, no toast and no notification, so both this and `push` are needed.
 
-1. Two open windows both chime. The README should say so.
-
 ### push
-
-1. `web.tsx:139-144`, `:155`, read: if the first question to the server fails, the Notifications page stays empty and
-   doesn't say why. About 4 lines. (Known: it is empty for those who aren't owners, too.)
-2. `web.tsx:172-178`, read: turning it on takes an old subscription without comparing its key. After the file with the
-   keys was lost it says on and stays silent. Rare. About 5 lines.
 
 **Could go:** the question for a contact, about 50 lines. The standard makes it optional ([RFC
 8292](https://www.rfc-editor.org/rfc/rfc8292.html#section-2.1)), and the page's own address is filled in already. We
@@ -193,8 +180,6 @@ didn't check whether Apple takes a push without it.
 
 Pi has Steer on Enter, Queue on Alt+Enter, and both in a menu behind a right-click on Send
 (`plugins/transcript/send-menu.tsx`). New here are Interrupt, a Queue that stays picked, and that you can see it.
-
-3. The README reads as if Pi could only guess. It should name Pi's right-click, and what this adds.
 
 ### auto-session-name
 
@@ -220,10 +205,7 @@ itself. After an update of Pi, compare what its `AGENTS.md` lists. Nothing else 
 
 Pi shows no limits of a provider, so the plugin is needed.
 
-1. `web.tsx`, `LookRow`, read: who isn't an owner sees a setting that does nothing.
-2. Known: it calls itself Claude Code at Anthropic, which the README says.
-
-**Could go as well:** Kiro before 3.0 (`parseKiroReport` in `readers.ts`, about 15 lines).
+**Could go:** Kiro before 3.0 (`parseKiroReport` in `readers.ts`, about 15 lines).
 
 ### projects
 
@@ -309,11 +291,7 @@ Seven small mistakes stand on a card of their own. Beyond them:
 
 Pi shows the branch at the top of the Changes pane, but can't switch it.
 
-1. `web.tsx:67-72`, read: after you switch in a terminal, the old branch stands there until the next message. Ask again
-   when the menu opens and when the page comes back to sight. About 5 lines.
-2. `server.ts:52`, read: a machine that can't be reached looks like a folder without git: the badge is just gone. About
-   8 lines, or a line under "Limits".
-3. No tests. Refused names and worktrees are worth one.
+3. Refused names and worktrees have no test.
 
 ### read-aloud
 
@@ -324,7 +302,6 @@ Nothing in Pi does this, and each odd step has its reason in `AGENTS.md`. Nothin
 
 Pi's own command tool says "no default timeout".
 
-1. `messages.ts:19`, tried: 100 seconds read "1.6666666666666667 minutes". 1 line.
 2. The agent learns of the two silent minutes only when it has lost them. A sentence in the tool's description would
    tell it before, if the plugin can change that (a guess).
 

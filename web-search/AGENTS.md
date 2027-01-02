@@ -22,15 +22,14 @@ DuckDuckGo blocks the whole IP, browsers included, for 7 to 30 minutes once too 
 after 3 to 34; 10 s apart and at most 10 in 10 minutes: 60 searches from three processes with no block):
 
 - a browser's User-Agent and the page's own request shape (Referer, Origin, Sec-Fetch-*);
-- per source the starts are spaced and counted: DuckDuckGo 10 to 11.5 s apart and 10 in 10 minutes, Exa 1 s and 20 a
+- per source the starts are spaced and counted, for all worker processes together: DuckDuckGo 10 to 11.5 s apart and 10 in 10 minutes, Exa 1 s and 20 a
   minute (Exa's are guesses). A slow request can still run when the next starts;
 - a source whose next free slot is more than 20 s away is passed over for that search. A search takes its slot before it
   waits, so of eight at once two go to DuckDuckGo and six to Exa. A retry has to fit into the same 20 s, but for those
   of Exa's per-second limit;
 - a source that refuses (a bot check, 403/429, a challenge page, Exa's rate limit) gets no request for a cooldown that
   doubles each time (DuckDuckGo 30 minutes up to 2 hours, Exa 1 minute up to 1 hour; `Retry-After` honoured), also none
-  from searches that wait for their slot. It is kept in `~/.cache/vantuh-web-search/cooldowns.json`, so every worker
-  process sees it;
+  from searches that wait for their slot;
 - Exa's per-second limit (a 429 asking to wait 5 s or less) is waited out, twice at most;
 - the same query is answered from a 30-minute cache;
 - Exa's free rate refuses with HTTP 200 and `_meta["ai.exa/rateLimited"]`, not always marked as an error;
@@ -39,7 +38,9 @@ after 3 to 34; 10 s apart and at most 10 in 10 minutes: 60 searches from three p
   read and without its "no results" notice is Exa's turn, and an answer of Exa's like that is a failure;
 - when every source refuses, the tool's error tells the model not to retry.
 
-The pacing and caches are kept once per worker process, shared by its conversations; the cooldowns across them.
+The caches are kept once per worker process, shared by its conversations. The starts and the cooldowns are in one file,
+`~/.cache/vantuh-web-search/cooldowns.json`, for every process of this user, as the sources count by address. It has no
+lock: two processes that write in the same moment can lose one's entry, which costs one request too many.
 
 ## Fetch
 
@@ -53,7 +54,9 @@ The pacing and caches are kept once per worker process, shared by its conversati
 - Cloudflare's bot check ("Just a moment…") is refused plainly instead of read as the page.
 - A PDF (served as one, or as a download named `.pdf`) comes page by page under `## Page n`, through unpdf.
 - GitHub (`github.ts`): an overview goes through the API (two levels of files, or one when that is too many; at most 300),
-  a file through `raw.githubusercontent.com`, without the token, at most 5 MB, a PDF too. When the API refuses, the HTML
+  a file through `raw.githubusercontent.com`, without the token, at most 5 MB, a PDF too. One that isn't there is asked
+  of the API when there is a token: it may be a private repository's. The token goes to `api.github.com` alone:
+  `github.ts` follows redirects itself, and none to another host. When the API refuses, the HTML
   page is read. Issues, pull requests and other GitHub pages are read as pages.
 - The charset comes from a BOM, then `Content-Type`, then a `<meta>`, else UTF-8.
 - At most 40 000 characters a call and never past the harness's 50 KiB and 2000 lines: the answer ends with the `offset`

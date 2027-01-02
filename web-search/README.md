@@ -22,7 +22,7 @@ Each query goes out from your address, as your agent wrote it.
 
 - **DuckDuckGo** gets it first.
 - **Exa** (Exa Labs Inc., USA) gets it when DuckDuckGo gives no answer or its turn is more than 20 seconds away: most
-  often when a session searches more than ten times in ten minutes, or several times at once. Exa
+  often when your agents together search more than ten times in ten minutes, or several times at once. Exa
   [says](https://exa.ai/privacy-policy) that it uses queries to improve its products and to train its models. With a
   key it also knows whose they are.
 
@@ -34,7 +34,7 @@ for a minute up to an hour.
 
 - **Turn a tool off** for a place in its Settings, under **Agent tools → Web search**.
 - **More GitHub:** with a `GITHUB_TOKEN`, a `GH_TOKEN` or a signed-in `gh`, GitHub allows 5000 requests an hour instead
-  of 60, and private repositories show their overview.
+  of 60, and private repositories can be read. The token goes to GitHub's API alone.
 - **More Exa:** `EXA_API_KEY` in Pi's environment raises its free rate.
 
 ## Limits
@@ -43,7 +43,6 @@ for a minute up to an hour.
 - Exa may drop a `site:` from a query when nothing on that site matches. The agent is told when it did.
 - A page built by JavaScript or behind a sign-in may have little to read; the agent is told when it looks so. A page
   behind Cloudflare's bot check is refused.
-- Files of a private GitHub repository can't be read, only its overview.
 - **`web_fetch` opens addresses on your machine and network too**, such as `localhost`. Turning off an agent's shell
   doesn't close that way.
 - Bodies over 5 MB are refused, also a PDF on GitHub.

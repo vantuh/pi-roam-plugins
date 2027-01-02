@@ -1,15 +1,18 @@
 // `Branches { session }` on the server: the git branch where a session's conversation works (`at`, its location as
 // typed), the repository's local branches, a switch and a new branch. Data only: every facet imports it.
 
-import { arr, method, nul, obj, Server, SessionId, type Static, str, union } from "@earendil-works/pi-roam/v1";
+import { arr, lit, method, nul, obj, Server, SessionId, type Static, str, union } from "@earendil-works/pi-roam/v1";
 import { LocationInput } from "@earendil-works/pi-roam/v1/harness";
 import { branchPlugin } from "./plugin.ts";
 
 /** A branch name as git takes it. */
 const BranchName = str({ min: 1, max: 250 });
 
-/** Where `at`'s folder is checked out: its branch (`HEAD` when detached); `null` outside a repository. */
-export const Checkout = union([nul(), obj({ branch: str() })]);
+/**
+ * Where `at`'s folder is checked out: its branch (`HEAD` when detached); `null` outside a repository, or for somebody
+ * who may not use the machine.
+ */
+export const Checkout = union([nul(), lit("unreachable"), obj({ branch: str() })]);
 export type Checkout = Static<typeof Checkout>;
 
 /** A local branch, and the folder of another worktree that has it checked out (`null`: none, or the folder's own). */

@@ -13,6 +13,7 @@ export const messages = branchPlugin.messages({
 		noBranch: (name: string) => `There is no local branch “${name}”.`,
 		failed: (words: string) => `git failed: ${words}`,
 		detached: "detached",
+		away: "offline",
 		badgeTitle: (branch: string) => `Branch: ${branch}. Switch or create a branch`,
 		search: "Find or create a branch",
 		branches: "Branches",

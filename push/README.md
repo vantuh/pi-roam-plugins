@@ -40,4 +40,3 @@ sends.
 - With Finished runs turned off nothing tells you of a run that ends while you are at Pi.
 - A device that is offline for more than an hour may never get it. A failed one isn't sent again, only written to Pi's
   log, and a restart of Pi can lose one.
-- Someone who isn't an owner sees an empty Notifications page in their settings.

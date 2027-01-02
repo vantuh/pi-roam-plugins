@@ -357,7 +357,7 @@ async function discard(res: Response): Promise<void> {
 }
 
 /** The body, or undefined once it passes the cap: reading stops there instead of buffering the rest. */
-async function readBody(body: ReadableStream<Uint8Array>, max = BODY_MAX): Promise<Uint8Array | undefined> {
+export async function readBody(body: ReadableStream<Uint8Array>, max = BODY_MAX): Promise<Uint8Array | undefined> {
 	const reader = body.getReader();
 	const chunks: Uint8Array[] = [];
 	let size = 0;

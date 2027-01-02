@@ -16,6 +16,6 @@ export const messages = bashTimeoutPlugin.messages({
 		idleLine: "A command that prints nothing on either stream for this long counts as stuck and is killed.",
 		minutesValue: (minutes: number) => (minutes === 1 ? "1 minute" : `${minutes} minutes`),
 		secondsValue: (seconds: number) =>
-			seconds < 60 ? `${seconds} seconds` : seconds === 60 ? "1 minute" : `${seconds / 60} minutes`,
+			seconds % 60 !== 0 ? `${seconds} seconds` : seconds === 60 ? "1 minute" : `${seconds / 60} minutes`,
 	},
 });

@@ -94,3 +94,26 @@ it("shows the second toast of a session as long as the first", { skip: BROWSER_S
 	await setTimeout(6000);
 	assert.equal(await p.browser.evaluate(SHOWN), true);
 });
+
+it("chimes in one window of two", { skip: BROWSER_SKIP }, async () => {
+	// The click opens the second window and gives both sound. Each chime is two notes.
+	await p.browser.evaluate(`window.notes = 0;
+		window.count = ({ AudioContext: { prototype } }) => {
+			const make = prototype.createOscillator;
+			prototype.createOscillator = function () { notes++; return make.call(this); };
+		};
+		count(window);
+		const button = document.body.appendChild(document.createElement("button"));
+		button.id = "open-second";
+		button.style.cssText = "position: fixed; inset: 0; z-index: 9999";
+		button.onclick = () => { window.second = open(location.href); button.remove(); }`);
+	await p.browser.click("#open-second");
+	await p.browser.wait("second.document.querySelector('main') !== null");
+	await p.browser.evaluate("count(second)");
+	await setTimeout(1000);
+	await works();
+	await facts("idle");
+	await p.browser.wait(`${SHOWN} && second.document.querySelector('${TOAST}') !== null`);
+	await setTimeout(1500);
+	assert.equal(await p.browser.evaluate("notes"), 2);
+});

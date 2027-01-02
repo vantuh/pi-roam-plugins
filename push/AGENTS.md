@@ -22,5 +22,7 @@ What it does for people is in `README.md`.
   Apple). Signing (VAPID, ES256) and encryption (RFC 8291, `aes128gcm`) are Node's crypto alone. A push lives an hour at
   the push service (`TTL_SECONDS`). A device is forgotten when its service says it is gone (404, 410); any
   other failure goes to `reportError` with the service's host alone, never the endpoint.
+- **The key.** A browser keeps its subscription when the server has lost its file, and gives it out again, though nothing
+  signed with the new key reaches it. So turning it on compares the keys and subscribes anew.
 - `test/run-end.test.ts` lets the runs of real sessions end on a faux model and reads the push a made-up device gets;
   its `fetch` is a stand-in, so nothing leaves the machine. The page in front, behind and closed is a browser test.

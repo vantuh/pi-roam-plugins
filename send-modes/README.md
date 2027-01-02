@@ -1,10 +1,12 @@
 # Send modes
 
-You think of something while the agent works. Should it hear that now, later, or drop everything? Send asks you instead
-of guessing: while a run goes on it has a menu with three ways.
+You think of something while the agent works. Should it hear that now, later, or drop everything?
+
+Pi has the first two: Enter steers, Alt+Enter queues, and a right-click on Send (a long press on a phone) offers both.
+This plugin puts the choice in sight, adds a third, and keeps Queue picked: while a run goes on, Send has a menu.
 
 - **Steer** (the default): the agent reads it after its current step.
-- **Queue**: it reads it when this run ends.
+- **Queue**: it reads it when this run ends. Send stays on it until you pick another.
 - **Interrupt**: the run stops now, then the message goes. Next time Send is on Steer again.
 
 A run can take a moment to stop. Until then the button says **Stopping…** and nothing else is sent; what you write

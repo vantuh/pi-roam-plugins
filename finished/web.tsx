@@ -43,7 +43,7 @@ function FinishedHold() {
 	const runs = useRef<RunEnds>(undefined);
 
 	const ended = useEffectEvent((session: WorkspaceId, name: string, outcome: Outcome) => {
-		chime();
+		void chimeOnce(session);
 		if (session === onScreen && document.visibilityState === "visible") return;
 		const toast = { session, name, outcome };
 		setToasts((before) => [...before.filter((each) => each.session !== session), toast]);
@@ -120,25 +120,46 @@ function Toasts({
 /** One audio context for the page, made at the first chime (browsers allow sound only after a click or a key). */
 let audio: AudioContext | undefined;
 
-/** Two falling notes, quiet. */
-function chime(): void {
+/** How long the window that chimes for a session keeps the others quiet: they hear of its end a moment apart. */
+const ALONE_MS = 2500;
+
+/** Chimes for `session` in one window of this browser alone, the first that has sound. */
+async function chimeOnce(session: WorkspaceId): Promise<void> {
 	try {
 		audio ??= new AudioContext();
-		const start = audio.currentTime + 0.01;
-		for (const [index, frequency] of [880, 660].entries()) {
-			const at = start + index * 0.14;
-			const tone = audio.createOscillator();
-			const gain = audio.createGain();
-			tone.type = "sine";
-			tone.frequency.value = frequency;
-			gain.gain.setValueAtTime(0.0001, at);
-			gain.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
-			gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
-			tone.connect(gain).connect(audio.destination);
-			tone.start(at);
-			tone.stop(at + 0.4);
-		}
+		const sound = audio;
+		// It doesn't answer while the browser refuses this window sound: then another one may have it. A headset that sleeps
+		// needs a moment too.
+		await Promise.race([sound.resume(), sleep(2000)]);
+		if (sound.state !== "running") return;
+		// The browser has locks over https and on localhost alone.
+		if (!window.isSecureContext) return chime(sound);
+		await navigator.locks.request(`vantuh.finished:${session}`, { ifAvailable: true }, async (lock) => {
+			if (lock === null) return;
+			chime(sound);
+			await sleep(ALONE_MS);
+		});
 	} catch {
 		// No sound where the browser refuses it.
+	}
+}
+
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** Two falling notes, quiet. */
+function chime(audio: AudioContext): void {
+	const start = audio.currentTime + 0.01;
+	for (const [index, frequency] of [880, 660].entries()) {
+		const at = start + index * 0.14;
+		const tone = audio.createOscillator();
+		const gain = audio.createGain();
+		tone.type = "sine";
+		tone.frequency.value = frequency;
+		gain.gain.setValueAtTime(0.0001, at);
+		gain.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
+		gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
+		tone.connect(gain).connect(audio.destination);
+		tone.start(at);
+		tone.stop(at + 0.4);
 	}
 }
