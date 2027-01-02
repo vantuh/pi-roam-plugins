@@ -1,0 +1,18 @@
+/* The card's last whole height (`steady-card.tsx`). */
+.box > * {
+	min-block-size: var(--kept, 0);
+}
+
+/* Without its title for a moment, our question stays where it was: the room is between it and the card's label. */
+.box > :has(> [data-team-question]) > :first-child {
+	margin-block-end: auto;
+}
+
+/* Its words may go and come again: the browser keeps the card itself in place, not one of them. */
+.box > * > * {
+	overflow-anchor: none;
+}
+
+.box[data-waits] > * > :not(:first-child) {
+	display: none;
+}

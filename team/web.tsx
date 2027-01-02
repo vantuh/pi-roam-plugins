@@ -1,10 +1,10 @@
-// The page's way in: Pi Roam loads this file in the browser. It adds the Team page, the forms of the two questions and
-// the project's tree in the sidebar. It tells the projects plugin and the kanban board who each project's Main is, and the
-// projects plugin which tasks are over.
+// The page's way in: Pi Roam loads this file in the browser. It adds the Team page, the forms of the two questions,
+// their card's steady height and the project's tree in the sidebar. It tells the projects plugin and the kanban board who
+// each project's Main is, and the projects plugin which tasks are over.
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { GroupIcon, pageHold, Recommended, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { GroupIcon, pageHold, Recommended, RequestCard, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
 import { RailRowView, RailView } from "@earendil-works/pi-roam/v1/web/coding";
 import { entryRenderer } from "@earendil-works/pi-roam/v1/web/transcript";
 import { HiddenNote } from "../memory/hidden-note.tsx";
@@ -15,6 +15,7 @@ import { NoteEntry, TeamKind, TeamView } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { LandForm, MergeRequestForm } from "./page/questions.tsx";
 import { TeamScreen } from "./page/screen.tsx";
+import { SteadyCard } from "./page/steady-card.tsx";
 import { teamPlugin } from "./plugin.ts";
 import { LandQuestion, MergeRequestQuestion } from "./questions.ts";
 import { MainsAnnounced } from "./sidebar/mains.tsx";
@@ -42,6 +43,7 @@ export default defineFacet((host, self) => {
 	requestForm(self, MergeRequestQuestion, guarded("team: question for a merge request", MergeRequestForm, Stopped), {
 		keepDraft: true,
 	});
+	wrapPart(host, teamPlugin.id("card"), RequestCard, SteadyCard);
 	// These three draw around parts of Pi Roam's sidebar. The projects plugin does the same, and the plugin that is
 	// first by name puts all of them in place: otherwise both would replace the sidebar for a moment
 	// (`../projects/web.tsx`).

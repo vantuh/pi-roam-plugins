@@ -34,6 +34,7 @@ import {
 	useState,
 	useSyncExternalStore,
 } from "react";
+import { useAtRest } from "../projects/at-rest.ts";
 import { type Around, Guard, wrapPart } from "../projects/wrap.tsx";
 import { usePicture } from "./bytes.ts";
 import { messages } from "./messages.ts";
@@ -121,10 +122,11 @@ function Foot({ BuiltIn, ...props }: AnswerFootProps) {
 function Row({ answered, arrived, ...shared }: Shared & { readonly answered: number; readonly arrived: boolean }) {
 	const { t } = useMessages(messages);
 	const { at, held, viewer } = shared;
-	const seen = useSyncExternalStore(held.subscribe, () => held.seen(answered));
+	const found = useSyncExternalStore(held.subscribe, () => held.seen(answered));
 	const row = useRef<HTMLDivElement>(null);
-	const whole = seen !== undefined && seen.before === undefined;
-	const near = useNear(row, !whole);
+	const whole = found !== undefined && found.before === undefined;
+	const seen = useAtRest(row, found, whole);
+	const near = useNear(row, !whole, "300%");
 	const hold = useHeld(AgentConversation, at, READ_NONE);
 	const read = hold.kind === "ready" ? hold.held.can.read : undefined;
 	const { overlap } = useAction(hold.kind === "ready" ? hold.held : undefined);
@@ -156,7 +158,7 @@ function Row({ answered, arrived, ...shared }: Shared & { readonly answered: num
 		[images],
 	);
 	const count = pictures.length;
-	if (count === 0) return whole ? null : <div ref={row} />;
+	if (count === 0) return whole && seen === found ? null : <div ref={row} />;
 	const more = (shown: number, className: string | undefined) =>
 		count > shown ? (
 			<ImageViewer.Trigger
@@ -200,7 +202,7 @@ function Thumb(props: Shared & { readonly picture: Picture; readonly pictures: r
 	const { t } = useMessages(messages);
 	const { at, picture, pictures, index, viewer } = props;
 	const button = useRef<HTMLButtonElement>(null);
-	const wanted = useNear(button, true);
+	const wanted = useNear(button, true, "100%");
 	const hold = useHeld(AgentConversation, at, READ_NONE);
 	const { src, failed } = usePicture(hold.kind === "ready" ? hold.held : undefined, picture.image, {
 		wanted,
@@ -230,17 +232,17 @@ function Thumb(props: Shared & { readonly picture: Picture; readonly pictures: r
 	);
 }
 
-/** Whether `element` came near the screen once; `asked`: whether to look at all. */
-function useNear(element: RefObject<HTMLElement | null>, asked: boolean): boolean {
+/** Whether `element` came near the screen once; `asked`: whether to look at all; `margin`: how near, in screens. */
+function useNear(element: RefObject<HTMLElement | null>, asked: boolean, margin: string): boolean {
 	const [near, setNear] = useState(false);
 	useEffect(() => {
 		if (near || !asked || element.current === null) return;
 		const observer = new IntersectionObserver((seen) => setNear(seen.some(({ isIntersecting }) => isIntersecting)), {
-			scrollMargin: "100%",
+			scrollMargin: margin,
 		});
 		observer.observe(element.current);
 		return () => observer.disconnect();
-	}, [element, near, asked]);
+	}, [element, near, asked, margin]);
 	return near;
 }
 

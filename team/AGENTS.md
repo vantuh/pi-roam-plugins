@@ -37,10 +37,21 @@ What it does for people is in `README.md`; how the code hangs together, with eve
   withdrawn. Its key makes a repeated raise the same request.
 - **The question's look:** the form in `page/questions.tsx` has to do without `../theme`, which frames the card and styles
   the buttons by `data-team-question`, `data-team-keys` and `data-team-given`. The answer's line reads the request once
-  more (`useRequest`) for who and when, and then hides Pi Roam's own "Answered by …" (`data-request-settled`, right before
-  the form); if Pi Roam changes that, the name stands there twice.
+  more (`useRequest`) for who and when. Pi Roam's own "Answered by …" (`data-request-settled`, right before the form) is
+  hidden from the start: a line that goes later moves the chat. If Pi Roam changes that, the name stands there twice.
   Nothing above the buttons may come late and move them away from under a finger: "Open changes" keeps its room, unseen,
   until it is known whether it can be offered.
+- **The card keeps its height** (`page/steady-card.tsx`, around Pi Roam's `RequestCard`, so for every agent's question).
+  Pi Roam takes a card's words away until it has read the question again: all of them when the page connects again, an
+  answered one's form whenever any question changes or a session is made, named or moved anywhere, the title at the latter.
+  A card of 1,700px was 54px high for that moment, and the chat on an iPhone stood at its other end after it. So the card
+  has its last whole height as its least one, all the time: set as the words go, or by `:has()`, it came too late, as
+  Safari had laid the list out and scrolled already. The first words of a card above the reader wait for the list's rest
+  (`../projects/at-rest.ts`). While the page has no connection the card is as high as before, but empty: what it says is
+  Pi Roam's to show. So it is too where that read fails or the question is gone, until the chat is opened anew or the next
+  read works: rare, and giving the room back would be the jump again.
+  It leans on the card being the one element `RequestCard` draws, its title an `h3` one step below it and our form right in
+  it. If Pi Roam changes that, cards shrink again or stay too high. Once it keeps the words itself, the file can go.
 - **"Open changes" shows the checked commit, not the branch:** Pi Roam's git backend compares with `origin/main` and takes a
   range from the commit before its first, so it would show unpushed commits and what a merge brought. `tasks/asked-change.ts`
   is a backend beside it (`VcsBackends`), of a higher priority, for the worktrees of tasks that are asked about: it names
@@ -113,8 +124,8 @@ What it does for people is in `README.md`; how the code hangs together, with eve
 for the time limits of commands, and looks at pipes; `test/stops.test.ts` moves it on for coordinators that stopped or talk
 with a person; `test/agents.test.ts` has scripted models go the whole way through the real tools and
 prompts; `test/cards.test.ts` has this plugin beside `../kanban`, in a browser too; `test/store.test.ts` opens an older
-store; `test/models.test.ts` chooses the roles' models, in a browser too; `test/page.test.ts` presses Merge, reads
-Main's chat and finds the memory's row in a browser; `test/memory.test.ts` has this plugin beside `../memory` and without
+store; `test/models.test.ts` chooses the roles' models, in a browser too; `test/page.test.ts` presses Merge, looks at
+the card's height while its words are gone, reads Main's chat and finds the memory's row in a browser; `test/memory.test.ts` has this plugin beside `../memory` and without
 it, and hands over the notes from before; `test/open-changes.test.ts` looks at the asked commit in the Changes pane, with
 real git and in a browser; `test/rail.test.ts` looks at the sidebar with this plugin alone and beside projects,
 panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the worktrees

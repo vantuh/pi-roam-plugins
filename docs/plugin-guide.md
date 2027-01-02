@@ -125,6 +125,13 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
 - **The phone has its own form below 48rem** (`useNarrowViewport()`); a narrow pane on a desktop is styled with
   `@container` *(Pi: `page.md`, "Phone and desktop")*. Things to press are at least 24 by 24 px. On touch a field's
   letters are 16px, or iOS zooms in.
+- **In a chat on an iPhone nothing changes its height above the reader by itself.** Safari keeps what one reads in place
+  only while the list stands still, not under a finger nor in a glide, and a chat that jumps is worse than a row that is
+  missing. So keep the room from the start, or let what comes late wait for the list's rest with
+  [`useAtRest`](../projects/at-rest.ts), as [pictures](../pictures/AGENTS.md) does. What goes and comes back keeps its room
+  meanwhile, as the [team's card](../team/AGENTS.md). Make no size container (`container-type`) in a row, ask the chat's
+  width instead: one of ours had Safari lose the place by screens. And never write a scroll position in there: Pi Roam's
+  list does that, and Safari drops it or stops the flick.
 - **Colours, spaces and letters are Elanor's tokens** (`var(--semantic-…)`), so [theme](../theme/) and both schemes
   work. Fixed colours belong to theme, and where a colour carries the meaning, as the [projects'](../projects/).
 - **Quiet.** A colour tells projects apart or says how something is doing, and a shape or a word says it too. Amber only
@@ -205,6 +212,20 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
 
 [`quiet-chromium.sh`](../projects/test/quiet-chromium.sh) starts the Chromium that Playwright downloaded, without sound.
 Started as it is, its tones come out of the speakers of whoever works on that machine.
+
+**Scrolling on an iPhone** shows only in Safari itself, as Chromium keeps the reader's place where Safari doesn't. It can be
+measured without a window, in a simulator of your own (`xcrun simctl create`, `bootstatus -b`, at the end `delete`; its
+start is the heaviest part):
+
+- A UI test made with Xcode moves real fingers, with a glide: `press(forDuration:thenDragTo:withVelocity:thenHoldForDuration:)`
+  on Safari's `XCUIApplication`, started by `xcodebuild test-without-building`. It waits for the glide's end between two
+  drags; fingers that follow faster need XCTest's private `XCPointerEventPath` and `XCSynthesizedEventRecord`. Have it ask
+  a small server for its next gesture, so that one start serves a whole day.
+- A proxy before a `testServer` signs the page in, adds a script to it, and can cut its WebSocket, as a phone does in the
+  lift. The script logs at each frame the scroll position, each row's height and how far an element in the middle moved.
+  A jump is a frame in which that moves otherwise than in the frames around it.
+- Build the chat as it is in life (pictures, answered cards, answers of several screens): in a short one little jumps. Then
+  take one thing away at a time, a stylesheet with `link.disabled`.
 
 - **Test the main path and each bug that really happened,** with the cheapest kind that can prove it: a function alone,
   a server, an agent with a scripted model, a browser last *(Pi: `testing.md`, "Which test")*. Break the line once and

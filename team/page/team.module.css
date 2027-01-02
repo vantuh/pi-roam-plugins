@@ -211,7 +211,10 @@
 	white-space: pre-wrap;
 }
 
-/* Pi Roam's card says "Answered by …" right before the form. It is hidden once the plugin's own line has the name. */
-[data-request-settled]:has(+ .question [data-team-given-by]) {
+/*
+ * Pi Roam's card says "Answered by …" right before the form. The plugin's own line says it, if a moment later: hidden only
+ * then, it would take a line's height away above who reads further down.
+ */
+[data-request-settled]:has(+ .question [data-team-given]) {
 	display: none;
 }

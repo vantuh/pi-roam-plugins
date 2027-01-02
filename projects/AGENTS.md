@@ -24,6 +24,11 @@ stand-in shows the whole tree (`TitleGone` in `current.tsx`): kept to a project 
 neither say where it is nor lead out. `test/net.test.ts` finds a component without the net, `test/throws.test.ts` breaks
 nearly all of them in a browser.
 
+`at-rest.ts` is for every plugin that puts something into a chat's rows late: it waits until the list stands still, as an
+iPhone keeps the reader's place only then. It hears no finger that lands on a glide and holds it, as Safari sends no event
+for it, but there `scrollend` comes only once that finger lifts. Pi Roam 1.13 is to keep the place in a glide too; then
+see whether this can go. Gone, `data-transcript-scroller` has changes come at once again.
+
 `wrapPart` draws around a component of Pi Roam's. Pi Roam shows one replacement of a token; so the first of ours by name
 draws all of ours around the built-in part, the first outermost. A plugin with two layers around one token calls
 `wrapPart` for the first by name first, else Pi Roam reports a conflict. A rail's model therefore

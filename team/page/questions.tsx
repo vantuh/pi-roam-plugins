@@ -128,8 +128,8 @@ function Question<I>({
 
 /**
  * What was answered, by whom and when. Pi Roam gives the form only the reader's own answer, so the rest is read from
- * the question itself, as Pi Roam's card does. The card's own line "Answered by …" is hidden once this one has the name
- * (`team.module.css`), or the name would stand there twice.
+ * the question itself, as Pi Roam's card does. The card's own line "Answered by …" is hidden wherever this one
+ * stands (`team.module.css`), or the name would stand there twice.
  */
 function GivenAnswer<I>({ form, yes }: { readonly form: FormProps<I>; readonly yes: string }) {
 	const { t } = useMessages(messages);

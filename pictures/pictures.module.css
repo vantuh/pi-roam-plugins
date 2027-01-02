@@ -5,7 +5,6 @@
  */
 .row {
 	--high: 4.5rem;
-	container: pictures / inline-size;
 	margin-block: var(--semantic-dimension-space-gap-medium) var(--semantic-dimension-space-gap-small);
 
 	&[data-lone] {
@@ -75,12 +74,16 @@
 	}
 }
 
-/* Narrow: the last three. What isn't drawn isn't read either. */
+/*
+ * Narrow: the last three. What isn't drawn isn't read either. The chat around it is asked for its width, a container the
+ * row stands in anyway. One of the row's own would have Safari 27 lose the reader's place whenever a row is drawn above
+ * (`AGENTS.md`).
+ */
 .narrow {
 	display: none;
 }
 
-@container pictures (width < 34rem) {
+@container (width < 36rem) {
 	.row:not([data-lone]) .line {
 		--high: 4rem;
 	}

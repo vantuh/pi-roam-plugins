@@ -154,6 +154,7 @@ They draw what the server says and call its methods. They must not guard anythin
 - `page/screen.tsx`: the Team page, made of three parts: `page/tasks.tsx`,
   `page/landing-settings.tsx` (how work lands) and `page/models.tsx` (the model of each role). `page/part.tsx`: the frame around each.
 - `page/questions.tsx`: how a person sees the two questions. `page/open-changes.tsx`: the link from there to the code.
+  `page/steady-card.tsx`: keeps the card around them, which is Pi Roam's, from shrinking while it is read again.
   `page/team.module.css`: the styles of the page and the questions.
 - `sidebar/tree.ts`: which session stands in which group. `sidebar/rail.tsx`: makes the tree of it, and draws the groups.
 - `sidebar/members.tsx`: the rows of Main, coordinators and subagents. `sidebar/rail.module.css`: the sidebar's styles.

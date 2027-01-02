@@ -53,6 +53,7 @@ it("merges on a press in the chat, and shows the team", { skip: BROWSER_SKIP }, 
 	commit(next.worktree, "README.md", "# The site\n");
 	await w.submit(next.session, "docs: say it better");
 	await w.task("asked", ({ request }) => request !== "", "Say it better");
+	await keepsHeight();
 	await p.open(`/at/w/${next.session}?app=${CodingApp}`);
 	await p.browser.settled("[data-team-question] button");
 	// An answer that is refused says so, and can be given again.
@@ -78,6 +79,27 @@ it("merges on a press in the chat, and shows the team", { skip: BROWSER_SKIP }, 
 		/Another one[\s\S]*Say what the site is[\s\S]*How work lands/,
 	);
 });
+
+/**
+ * The open chat's answered card stays as high as it is while Pi Roam takes its words away and reads them again, which it
+ * does whenever a session is made. On an iPhone the chat jumped by what was missing.
+ */
+async function keepsHeight(): Promise<void> {
+	await p.browser.evaluate(`(() => {
+		const card = document.querySelector("[data-reveal-border]:has(> [data-team-question])");
+		const height = () => Math.round(card.getBoundingClientRect().height);
+		window.cardSeen = { whole: height(), without: [] };
+		new MutationObserver(() => {
+			if (card.querySelector("[data-team-question]") === null) window.cardSeen.without.push(height());
+		}).observe(card, { childList: true });
+	})()`);
+	await w.started("Something else");
+	await p.browser.wait("window.cardSeen.without.length > 0");
+	await p.browser.settled("[data-team-given] [data-team-given-by]");
+	const { whole, without } = await p.browser.evaluate<{ whole: number; without: number[] }>("window.cardSeen");
+	assert.ok(whole > 100);
+	assert.deepEqual([...new Set(without)], [whole]);
+}
 
 /** The answer on the card: `line` with who and when, and Pi Roam's own line about it gone. */
 async function answered(given: "yes" | "no", line: RegExp): Promise<void> {

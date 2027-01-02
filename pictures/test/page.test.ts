@@ -165,6 +165,8 @@ it("shows three on a phone and the rest behind a count, and Back closes", { skip
 		"Show all 9 pictures",
 	]);
 	assert.ok(await p.browser.evaluate(`document.documentElement.scrollWidth <= innerWidth`));
+	// A container of the row's own has Safari throw the reader by screens as rows are drawn above (`AGENTS.md`).
+	assert.equal(await p.browser.evaluate(`getComputedStyle(document.querySelector('${ROW}')).containerType`), "normal");
 	await p.browser.evaluate(`${more}.click()`);
 	await large(0);
 	await p.browser.back();
