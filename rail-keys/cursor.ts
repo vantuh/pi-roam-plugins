@@ -48,7 +48,7 @@ function sessionLinks(): HTMLAnchorElement[] {
 	return [...root.querySelectorAll<HTMLAnchorElement>(ROW)].filter((link) => isSession(link) && shown(link));
 }
 
-/** The row's session id, if `element` is a session row of the shown rail. */
+/** `element`, if it is a session row of the shown rail. */
 function rowOf(element: Element | null): HTMLAnchorElement | undefined {
 	if (!(element instanceof HTMLAnchorElement) || !element.matches(ROW) || !isSession(element)) return undefined;
 	return element.closest(RAIL) === rail() ? element : undefined;
@@ -189,12 +189,10 @@ export function cursor(): Cursor {
 		});
 	};
 
-	// Any press with the pointer ends the hold and the wait for a composer.
-	const onPointer = () => release();
-
 	document.addEventListener("keydown", onKey, true);
 	document.addEventListener("focusin", onFocus, true);
-	document.addEventListener("pointerdown", onPointer, true);
+	// Any press with the pointer ends the hold and the wait for a composer.
+	document.addEventListener("pointerdown", release, true);
 
 	return {
 		start: () => {
@@ -209,7 +207,7 @@ export function cursor(): Cursor {
 			release();
 			document.removeEventListener("keydown", onKey, true);
 			document.removeEventListener("focusin", onFocus, true);
-			document.removeEventListener("pointerdown", onPointer, true);
+			document.removeEventListener("pointerdown", release, true);
 		},
 	};
 }

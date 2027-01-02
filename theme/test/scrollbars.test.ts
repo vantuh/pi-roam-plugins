@@ -1,5 +1,5 @@
 // The page's scrollbars in a browser: thin and in the theme's colour, and the ones that Pi Roam hides stay hidden.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { it } from "node:test";

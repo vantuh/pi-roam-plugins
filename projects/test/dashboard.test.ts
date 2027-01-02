@@ -1,6 +1,6 @@
 // The dashboard in a browser: a press on a session, on a project and on "+N more", what changes while it is open and what
 // then stays under a hand, a project's Main (`../../team`), a quiet day, a phone, and Escape.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { cp } from "node:fs/promises";

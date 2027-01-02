@@ -6,7 +6,8 @@ import { it } from "node:test";
 import type { KindName, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { cursorOf, found, listOf, projectPath, treeOf, waitingElsewhere } from "../search.ts";
+import { waitingElsewhere } from "../row/counts.ts";
+import { cursorOf, found, listOf, projectPath, treeOf } from "../switcher/search.ts";
 
 const id = (name: string) => name as WorkspaceId;
 

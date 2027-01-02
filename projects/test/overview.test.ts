@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { EpochMs, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ReadAt } from "@earendil-works/pi-roam/v1/sessions";
-import { keptLayout, type Layout, type Overview, overviewOf, restOf } from "../overview.ts";
+import { keptLayout, type Layout, type Overview, overviewOf, restOf } from "../dashboard/overview.ts";
 
 const id = (name: string) => name as WorkspaceId;
 const row = (name: string, parent: string, at: number) => ({

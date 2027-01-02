@@ -1,6 +1,6 @@
 // The amber number on a session's row while its agent waits for the person, in a browser: with each of the plugins that
 // draw around the rail, alone and together, exactly one a row; and the session's own mark back once nothing waits.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";

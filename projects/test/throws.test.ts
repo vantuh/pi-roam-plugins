@@ -1,6 +1,6 @@
 // Parts of our plugins that throw, in a browser: only they are missing, Pi goes on, and the error is reported with its
 // plugin's name. The parts throw by an edit of the copy of `wrap.tsx` that the test's server runs.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";

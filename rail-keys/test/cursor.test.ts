@@ -1,5 +1,5 @@
 // The sidebar's sessions cursor in a browser: step, go in, go back, and what it leaves alone once the person moved on.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, it } from "node:test";

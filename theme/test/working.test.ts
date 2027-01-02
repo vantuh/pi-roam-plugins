@@ -1,5 +1,5 @@
 // The sign of a working agent in a browser: the same at a session's row and before a project's count, going round, and
-// still with reduced motion. Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// still with reduced motion. Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { it } from "node:test";

@@ -1,10 +1,25 @@
 # Building theme
 
-What it does for people is in `README.md`. The web facet only loads `theme.module.css`, `head.module.css`,
-`changes.module.css` and `requests.module.css`: no settings, no agent tools. It maps Elanor's design tokens onto
-Catppuccin; colour names below are Catppuccin's.
+What it does for people is in `README.md`. The web facet only loads the stylesheets: no settings, no agent tools. Colour
+names below are Catppuccin's.
 
-## Sizes
+| Stylesheet | What |
+| --- | --- |
+| `theme.module.css` | the palette, Elanor's design tokens onto it, fonts and sizes |
+| `transcript.module.css` | the chat: messages, a run's line and steps, code, tables, chips |
+| `composer.module.css` | the message box and the row under it |
+| `frame.module.css` | around the chat: sidebar, tabs, scrollbars, segmented controls, a session's status |
+| `head.module.css` | the sidebar's head: Search and New |
+| `changes.module.css` | the Changes pane |
+| `requests.module.css` | the card that asks |
+
+## Colours (`theme.module.css`)
+
+- Each colour holds both schemes, `light-dark(Latte, Mocha)`: Elanor sets `color-scheme` from Pi's Light, Dark or System.
+- Who reads such a token from a script gets `light-dark(…)`, no colour. Pi's Home does so with four of the logo's for its
+  canvas, so these are registered as colours (`@property`).
+
+## Sizes (`theme.module.css`)
 
 - 15px body, prose and composer (prose at 1.625), 12px metadata at a regular weight. With a coarse pointer the interface
   and every field are 16px, or iOS zooms in; prose stays 15px.
@@ -12,7 +27,7 @@ Catppuccin; colour names below are Catppuccin's.
 - A Markdown table wears the soft frame, its header row on mantle in semibold, rows ruled in surface0, 6px 12px in every
   cell.
 
-## The transcript
+## The transcript (`transcript.module.css`)
 
 - A person's message spans the column, mantle with a 3px mauve stripe.
 - A run's line ("Ran a command · 1 step") is framed, its chevron first, its duration in 12px mono, a failed count in a
@@ -25,7 +40,7 @@ Catppuccin; colour names below are Catppuccin's.
   Markdown document or file fills its view the same way.
 - Chips (uploads, pastes, quotes, mentions) are square; a skill's mention is yellow.
 
-## The composer and the frame
+## The composer and the frame (`composer.module.css`, `frame.module.css`)
 
 - The composer is crust behind a surface1 frame that turns mauve while you write. Send is a filled mauve square, Stop a
   red tint. While the agent works a band of mauve light glides along the foot (not while writing, nor with reduced
@@ -66,7 +81,7 @@ Catppuccin; colour names below are Catppuccin's.
   card's form while it reads the request again, so for that moment it is green.
 - Pi puts Decline first. `order` shows it last; `reading-flow` lets Tab follow, but not in Safari, where Decline comes first.
 - `test/requests.test.ts` reads the frame's three colours in a browser. Run it after each update of Pi Roam
-  (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`).
+  (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh`).
 
 ## The sidebar's head (`head.module.css`)
 
@@ -84,13 +99,15 @@ Catppuccin; colour names below are Catppuccin's.
 
 ## Changes (`changes.module.css`)
 
-- The Pierre diff sits on the panel (mantle) in 12px mono. A changed line is the panel mixed with green or red as Pierre
-  mixes (80% panel in Mocha, 88% in Latte), its numbers a step lighter and in the hue, a 4px bar of the hue instead of
-  the +/- sign, changed words the hue at 20% (15% in Latte). A selected line takes blue.
+- The diff sits on the panel (mantle) in 12px mono. A changed line is the panel mixed with green or red (80% panel in
+  Mocha, 88% in Latte), its numbers a step lighter and in the hue, a 4px bar of the hue instead of the +/- sign, changed
+  words the hue at 20% (15% in Latte). A selected line takes blue.
 - A hunk's line is 32px, raised (surface0), its words muted, in sans, from the code's column. A split side with no
-  partner line is hatched as Pierre's buffer. The gutter is Pierre's: numbers in 6ch, a 2px panel gap before the code.
+  partner line is hatched. Numbers are in 6ch, with a 2px panel gap before the code.
 - The files are one list on the panel, no card each. A header is a sticky 36px row with a soft rule over it, in 12px, the
   path in ink, the counts green and red. A file's status is its letter in a hue: modified yellow, added green, deleted
   red, renamed blue.
 - The tree and the commits sit on the panel, the picked one raised with a mauve ring. The tree has 30px rows and a deeper
   indent, no file count on a folder, its summary in 12px mono.
+- Most of it hangs on the class names of Pi's own `vcs.module.css` (`[class*="_vcs_…"]`), and no test looks at them: after an
+  update the pane can be half in one look and half in the other, so look at it then.

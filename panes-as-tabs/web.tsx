@@ -30,7 +30,7 @@ import { ChangesPaneToken } from "@earendil-works/pi-roam/v1/web/vcs";
 import { guarded } from "../projects/wrap.tsx";
 import { useAsTabs } from "./as-tabs.ts";
 import { type BackToChat, useBackToChat } from "./back-to-chat.ts";
-import { useEscape } from "./escape.ts";
+import { useEscapeToChat } from "./escape.ts";
 import { messages } from "./messages.ts";
 import { CHANGES, offers, TERMINALS } from "./panes.ts";
 import { panesAsTabsPlugin } from "./plugin.ts";
@@ -79,7 +79,7 @@ function Panes({ session, conversation }: SideCommandsProps<undefined>) {
 	const parts = useRegistry(SessionParts);
 	const backToChat = useBackToChat(session, conversation);
 	useAsTabs(session);
-	useEscape(session, backToChat);
+	useEscapeToChat(session, backToChat);
 	if (side === undefined) return null;
 	return (
 		<>

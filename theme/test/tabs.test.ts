@@ -1,6 +1,6 @@
 // A session's tabs in a browser: at the very top of the page, alone and side by side, with the row's other controls level
 // with them; under an app's title bar where Pi Roam puts them.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { it } from "node:test";

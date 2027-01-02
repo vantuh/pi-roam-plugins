@@ -1,6 +1,6 @@
 // The row under the message box of a wide composer, in a browser: tok/s, the cache rate and the context stand at the
 // middle of the field and nothing moves them. And just above a phone's width, where the names still have to give way.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, it } from "node:test";

@@ -1,29 +1,23 @@
 /*
- * The Changes pane (pi.vcs) in the look of pi-durable-agent's git-history: its Pierre diff with the `diff-roles` theme
- * (web/src/ui/diff/pierre.ts) and its file tree (extensions/git-history/web/file-tree.css).
+ * The Changes pane (pi.vcs): one list of files on the panel (mantle), the diff in 12px mono, a change told by its hue.
  *
- * - The diff sits on the panel (mantle) in 12px mono at a 1.25rem line. A changed line is the panel mixed with green or
- *   red in lab (80% panel in the dark flavours, 88% in Latte, as Pierre mixes), its numbers a step lighter (85%, 91%)
- *   and in the hue, a 4px bar of the hue down its left edge instead of a +/- sign (Pierre's `bars` indicators). A
- *   changed word is the hue at 20% (15% in Latte). The side with no partner line is the panel 8% towards the ink.
- * - The gutter is Pierre's: numbers in a 6ch column with a 2px panel gap before the code. A split side with nothing
- *   across from it is Pierre's buffer: a solid gutter, the code's part hatched at -45deg. Long lines are cut, not
- *   ellipsised; no rule between the halves.
- * - A hunk's line is Pierre's `metadata` separator: 32px, raised (surface0), its text in sans and muted, starting where
- *   the code starts.
- * - The files are one list on the panel, as git-history's: no card around each, a soft rule over each header, 8px of
- *   panel under its last line.
- * - A selected line, and a number under the pointer, take blue (Pierre's modified colour) the way a change takes its hue.
- * - A file's header is git-history's: 36px, mono, on the panel, a soft rule above, the whole path in ink, the counts
- *   green and red; it stays at the top while its diff scrolls past.
- * - The file tree and the commits are on the panel; the picked row is raised with an accent (mauve) ring inside, as
- *   git-history marks the commit it shows. A file's status is its letter in the hue, no wash under it.
+ * - A changed line is the panel mixed with green or red in lab, its numbers a step lighter and in the hue, a 4px bar of
+ *   the hue down its left edge instead of a +/- sign, a changed word a wash of the hue. A selected line, and a number
+ *   under the pointer, take blue the way a change takes its hue.
+ * - A split side with nothing across from it has a solid gutter and its code's part hatched at -45deg. Long lines are
+ *   cut, not ellipsised; no rule between the halves.
+ * - A hunk's line is 32px, raised (surface0), its text in sans and muted, starting where the code starts.
+ * - No card around a file: a soft rule over its header, 8px of panel under its last line. The header is 36px, the whole
+ *   path in ink, the counts green and red; it stays at the top while its diff scrolls past.
+ * - The file tree and the commits: the picked row is raised with an accent (mauve) ring inside. A file's status is its
+ *   letter in the hue, no wash under it.
  *
  * Selectors are elements, attributes and pi.vcs's own `data-vcs-*` hooks; where pi.vcs gives none, a `[class*=…]`
- * on its CSS module's generated name (`chord_<hash>_vcs_<class>`). shortcut: those break if pi.vcs renames a class.
+ * on its CSS module's generated name (`chord_<hash>_vcs_<class>`), which breaks if pi.vcs renames a class.
  */
 
-/* Pierre mixes differently per scheme: the dark flavours, then Latte. */
+/* How much of the panel stays in a changed line, in its number and in a line without partner, and how much of the hue
+ * shows under a changed word: for dark, then for light. */
 html:root {
 	--chg-line: 80%;
 	--chg-gutter: 85%;
@@ -45,7 +39,7 @@ html:root[data-color-scheme="light"] {
 	}
 }
 
-/* The diff: the panel, 12px mono at Pierre's line. */
+/* The diff. */
 html [data-vcs-diff] {
 	background: var(--ctp-mantle);
 	color: var(--ctp-text);
@@ -54,7 +48,7 @@ html [data-vcs-diff] {
 	line-height: 1.25rem;
 }
 
-/* Pierre's gutter: wide enough for 4 digits and the bar, a 2px gap of panel before the code; no sign column. */
+/* The gutter: wide enough for 4 digits and the bar, a 2px gap of panel before the code; no sign column. */
 html [data-vcs-diff] [class*="_vcs_row"] {
 	grid-template-columns: 6ch 6ch 0.5ch auto;
 }
@@ -69,7 +63,7 @@ html [data-vcs-diff] [class*="_vcs_number"] {
 	color: var(--ctp-subtext1);
 }
 
-/* Pierre scrolls a long line; a half here cuts it, at least without the ellipsis. */
+/* A long line is cut without an ellipsis. */
 html [data-vcs-diff] [class*="_vcs_half"] [class*="_vcs_code"] {
 	text-overflow: clip;
 }
@@ -118,10 +112,10 @@ html [data-vcs-diff] [data-change="remove"] [class*="_vcs_word"] {
 }
 
 /*
- * A split side with nothing across from it: Pierre's buffer, a solid gutter and the code's part hatched. Each line is
- * its own box, so the hatch's tile is one line (1lh square): a line's stripes meet the next line's, where an 8px tile on a
- * 20px line broke them at every line. Percentages run along the tile's diagonal (1lh × √2); a 45° stripe tiles only
- * when its period is 50% / n of it, here 25% (7px on a 20px line), stripe to gap 1:3 as Pierre's.
+ * A split side with nothing across from it: a solid gutter and the code's part hatched. Each line is its own box, so the
+ * hatch's tile is one line (1lh square): a line's stripes meet the next line's, where an 8px tile on a 20px line broke
+ * them at every line. Percentages run along the tile's diagonal (1lh × √2); a 45° stripe tiles only when its period is
+ * 50% / n of it, here 25% (7px on a 20px line), stripe to gap 1:3.
  */
 html [data-vcs-diff] [data-change="empty"] {
 	--chg-buf: color-mix(in lab, var(--ctp-mantle) var(--chg-buffer), var(--ctp-text));
@@ -153,7 +147,7 @@ html [data-vcs-diff] button[class*="_vcs_number"]:hover {
 	color: var(--ctp-blue);
 }
 
-/* A hunk's line: Pierre's metadata separator, 32px, its words in sans from where the code starts. */
+/* A hunk's line: 32px, its words in sans from where the code starts. */
 html [data-vcs-diff] [data-vcs-hunk] {
 	align-items: center;
 	min-block-size: 32px;
@@ -209,11 +203,10 @@ html section[data-vcs-file] > header {
 	background: var(--ctp-mantle);
 }
 
-html section[data-vcs-file] > header :is([class*="_vcs_fileLabel"], [class*="_vcs_status"]) {
-	font-size: 12px;
-}
-
-html section[data-vcs-file] > header :is([class*="_vcs_allLines"], [class*="_vcs_viewed"]) {
+html
+	section[data-vcs-file]
+	> header
+	:is([class*="_vcs_fileLabel"], [class*="_vcs_status"], [class*="_vcs_allLines"], [class*="_vcs_viewed"]) {
 	font-size: 12px;
 }
 
@@ -240,7 +233,7 @@ html [class*="_vcs_counts"] > [class*="_vcs_removed"] {
 	color: var(--ctp-red);
 }
 
-/* A file's status: its letter in the hue, as a tag wears its colour; modified is Pierre's changed (yellow). */
+/* A file's status: its letter in the hue; modified is yellow. */
 html [class*="_vcs_status"][data-status] {
 	background: transparent;
 	color: var(--ctp-yellow);
@@ -273,7 +266,7 @@ html :is([data-vcs-tree-file], [data-vcs-tree-folder]) {
 	border-radius: 0;
 }
 
-/* git-history's 30px rows; a phone keeps pi.vcs's larger touch rows. */
+/* 30px rows; a phone keeps pi.vcs's larger touch rows. */
 @media (width >= 48rem) {
 	html :is([data-vcs-tree-file], [data-vcs-tree-folder]) {
 		min-block-size: 30px;
@@ -293,12 +286,12 @@ html [data-vcs-tree-folder] [class*="_vcs_treeChevron"] {
 	color: var(--ctp-subtext1);
 }
 
-/* git-history's tree names a folder only, no count of its files. */
+/* A folder has its name only, no count of its files. */
 html [data-vcs-tree-folder] [class*="_vcs_treeCount"] {
 	display: none;
 }
 
-/* The summary over the tree in git-history's meta line: 12px mono, muted. */
+/* The summary over the tree: 12px mono, muted. */
 html [class*="_vcs_navigatorSummary"],
 html [class*="_vcs_navigatorSummary"] * {
 	font-family: var(--semantic-font-family-code);
@@ -310,7 +303,7 @@ html [class*="_vcs_navigatorSummary"] {
 	color: var(--ctp-subtext1);
 }
 
-/* The commits: git-history's rows, ruled apart, the title in ink, sha and who/when in faint mono. */
+/* The commits: ruled apart, the title in ink, sha and who/when in faint mono. */
 html button[class*="_vcs_revision"] {
 	padding: 8px 12px;
 	border-block-end: 1px solid var(--ctp-surface0);

@@ -1,5 +1,5 @@
 // The sidebar's head in a browser, with the project's title of `../projects` below it: Search and New in one row, in the
-// title's columns, each doing its own. Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// title's columns, each doing its own. Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { it } from "node:test";

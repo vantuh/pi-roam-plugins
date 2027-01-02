@@ -116,7 +116,7 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
   shows the line for `keybindings.json`. Keys inside a field or a list are heard on that element. Pi allows no key
   listener on the window or the document *(Pi: `page.md`, "Commands and keys")*. One of ours needs its reason in
   `AGENTS.md`. It leaves alone what was handled already, what is typed into a field, and everything while a dialog or
-  menu is open, as [`escape.ts`](../panes-as-tabs/escape.ts) does. On a phone Pi's closed sidebar counts as
+  menu is open, as [`escape.ts`](../projects/escape.ts) does. On a phone Pi's closed sidebar counts as
   a dialog, so there it never acts.
 - **Everything works without a mouse:** dragging has a second way, icons have names, nothing appears only on hover.
   Escape closes what is on top, and the focus goes back to where it came from. If that row is gone, to the next one or a

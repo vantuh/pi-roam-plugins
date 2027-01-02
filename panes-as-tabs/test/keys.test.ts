@@ -1,6 +1,6 @@
 // The two commands and what they open, in a browser: a person's keybindings.json finds them under the names of the
 // plugins they came from, their panes take the whole width, and each does without the other's pane.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";

@@ -60,7 +60,7 @@
 /*
  * Masonry by the grid's own placing: each card goes to the column that is free first, so those that need the person
  * stand on top, and unfolding one moves only cards after it. A card spans its height in rows of 0.25rem
- * (`dashboard.tsx`), so its parts have fixed heights.
+ * (`cards.tsx`), so its parts have fixed heights.
  */
 .cards {
 	display: grid;

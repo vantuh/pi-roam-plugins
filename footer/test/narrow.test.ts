@@ -1,5 +1,5 @@
 // The row under the message box on a phone, in a browser: one line inside the field, whatever the names in it are.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, it } from "node:test";

@@ -1,6 +1,6 @@
 // An edit's card in a browser: a line number opens the file at that line as it is now, and in a narrow pane the two
 // sides stand below each other. Its links and its layout are the page's, so it takes a page.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, it } from "node:test";

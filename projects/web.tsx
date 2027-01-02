@@ -1,21 +1,22 @@
-// The projects on the page: a project's row in the coding rail (its letters in its colour and its counts:
-// `project-row.tsx`, the rail's row look for the project kind), the project's name above the rows with the rail kept to
-// it (`switcher.tsx`, `current.tsx`), and the dashboard with its Home tile.
+// What the projects put on the page: a project's row in the sidebar (`row/`), the current project's name above the rows
+// with the sidebar kept to it (`switcher/`), the number on a session that waits (`asking.tsx`), and the dashboard with its
+// Home tile (`dashboard/`).
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
-import { appView, command, FolderIcon, homePath, pageHold, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { appView, command, FolderIcon, pageHold } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailRows, CodingRailSections, RailView } from "@earendil-works/pi-roam/v1/web/coding";
-import { type HomeTileProps, homePart, type PixelGlyph } from "@earendil-works/pi-roam/v1/web/home";
-import { useLayoutEffect } from "react";
+import { homePart } from "@earendil-works/pi-roam/v1/web/home";
 import { askingRail } from "./asking.tsx";
-import { ProjectRail } from "./current.tsx";
-import { Dashboard } from "./dashboard.tsx";
+import { Dashboard } from "./dashboard/dashboard.tsx";
+import { ProjectsTile } from "./dashboard/home-tile.tsx";
 import { ProjectsHold, useHeldWaiting } from "./lists.ts";
 import { messages } from "./messages.ts";
 import { ProjectsApp, projectsPlugin } from "./plugin.ts";
-import { ProjectCounts, ProjectTile } from "./project-row.tsx";
-import { NoSwitcher, ProjectSwitcher, SwitchProject, SwitchProjectHold } from "./switcher.tsx";
+import { ProjectCounts, ProjectTile } from "./row/project-row.tsx";
+import { SwitchProject, SwitchProjectHold } from "./switcher/command.tsx";
+import { NoSwitcher, ProjectRail } from "./switcher/rail.tsx";
+import { ProjectSwitcher } from "./switcher/switcher.tsx";
 import { guarded, wrapPart } from "./wrap.tsx";
 
 export default defineFacet((host, self) => {
@@ -50,36 +51,3 @@ export default defineFacet((host, self) => {
 	});
 	self.contribute(Translations, messages.translations);
 });
-
-/** Home's tile beside Coding: four project squares in the logo's colours, opening the dashboard. */
-const PROJECTS_GLYPH: PixelGlyph = {
-	columns: 5,
-	cells: [
-		[0, 0, "coral"],
-		[0, 1, "coral"],
-		[1, 0, "coral"],
-		[1, 1, "coral"],
-		[0, 3, "yellow"],
-		[0, 4, "yellow"],
-		[1, 3, "yellow"],
-		[1, 4, "yellow"],
-		[3, 0, "blue"],
-		[3, 1, "blue"],
-		[4, 0, "blue"],
-		[4, 1, "blue"],
-		[3, 3, "cyan"],
-		[3, 4, "cyan"],
-		[4, 3, "cyan"],
-		[4, 4, "cyan"],
-	],
-};
-
-/** Tells Home its tile before the page paints, so the tile is there with the page. */
-function ProjectsTile({ onTile }: HomeTileProps) {
-	const { t } = useMessages(messages);
-	const title = t("app");
-	useLayoutEffect(() => {
-		onTile({ title, glyph: PROJECTS_GLYPH, path: homePath([], ProjectsApp) });
-	}, [onTile, title]);
-	return null;
-}

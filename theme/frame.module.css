@@ -1,0 +1,148 @@
+/*
+ * What stands around a chat: the scrollbars, the sidebar, the tabs, the segmented controls, and a session's status.
+ * Where Pi and Elanor give no token or `data-` mark, a selector matches a class name they generate (`[class*=…]`).
+ */
+
+/*
+ * Scrollbars: a thin quiet thumb without a track. The standard properties, not `::-webkit-scrollbar`: that one would keep
+ * the bars standing that a Mac with a trackpad lays over the page only while it scrolls, and take room for them. And the
+ * colour is inherited, so it reaches the text editor's shadow root. Chrome strengthens the thumb under the pointer; on
+ * the Mac it rounds its ends, as Elanor does its own. A touch screen keeps the system's.
+ */
+@media (any-pointer: fine) and (not (forced-colors: active)) {
+	html {
+		scrollbar-color: var(--ctp-surface2) transparent;
+	}
+
+	/* The width isn't inherited. In Elanor's own layer, so that a bar Elanor or Pi hides (`none`) stays hidden. */
+	@layer elanor.components {
+		* {
+			scrollbar-width: thin;
+		}
+	}
+
+	/* Elanor's own, in the same colour: a list's, and the ones it draws, the composer's among them. */
+	html [class*="dropdown-list-module_list"] {
+		scrollbar-color: var(--ctp-surface2) transparent;
+	}
+
+	html:root:root [data-visibility] > [data-orientation] {
+		background: var(--ctp-surface2);
+	}
+}
+
+/*
+ * The coding sidebar a step darker (mantle) than the conversation, with a rule between them; titles in full ink, the
+ * open one raised.
+ */
+html aside[class*="_coding_sidebar"] {
+	border-inline-end: 1px solid var(--ctp-surface0);
+	background-color: var(--ctp-mantle);
+}
+
+html [class*="_rail_line"] [class*="_rail_name"] {
+	color: var(--ctp-text);
+}
+
+html [class*="_rail_line"]:has([data-active]) {
+	background: var(--ctp-surface0);
+}
+
+/*
+ * A session's tabs start at the top of the page. In a browser Pi's top row is a large control high, 4px more than a tab;
+ * here it is a tab high (the sum is `--tab-height`'s, pane-splits.module.css, set too deep in the page to be read here).
+ * An app's title bar keeps its own height. Pi lifts ⋯ by those 4px to stand level with the account, so it needs none.
+ */
+html:root [data-bar="row"] {
+	--row-height: var(
+		--titlebar-area-height,
+		calc(var(--semantic-dimension-size-large) - var(--semantic-dimension-space-padding-x-small))
+	);
+}
+
+html:root [data-title-row="up"] [data-pane-tabs][data-top-band] > [data-pane-group-menu] {
+	margin-block-end: 0;
+}
+
+/*
+ * Every segmented control (Changes' Uncommitted / Branch and Unified / Split): a grey frame on the background it stands
+ * on, the picked one filled with the accent.
+ */
+html [class*="segmented-control-module_root"] {
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid var(--ctp-surface1);
+	background: transparent;
+}
+
+html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"] {
+	background: transparent;
+	color: var(--ctp-subtext1);
+}
+
+html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"]:hover:not([data-pressed]) {
+	background: var(--semantic-color-background-fill-ghost-hover);
+	color: var(--ctp-text);
+}
+
+html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"][data-pressed] {
+	background: var(--ctp-mauve);
+	color: var(--ctp-crust);
+}
+
+/*
+ * A session's status (the rail, its header, a project's row, the dashboard) as one square in the state's colour, as
+ * everything here is square: green for an answer not read yet, red for a failed run.
+ */
+html [data-session-mark]:is([data-session-mark="unread"], [data-session-mark="failed"]) > span {
+	inline-size: 0.625rem;
+	block-size: 0.625rem;
+	border-radius: 0;
+}
+
+html [data-session-mark][data-session-mark="unread"] > span {
+	background: var(--ctp-green);
+}
+
+/*
+ * While its agent works, four small squares in the place of Pi's comet, and before a project's count (`../projects`):
+ * the lit one goes round, the one behind it half as bright. They are drawn once and turned by a quarter, which
+ * costs no paint (by `transform`; with `rotate` Chromium paints them anew). The margin makes the box even: centred, it
+ * stands on whole pixels.
+ */
+html [data-session-mark][data-session-mark="working"] > span {
+	display: none;
+}
+
+html :is([data-session-mark="working"], [data-vantuh-working])::before {
+	--dim: color-mix(in srgb, var(--ctp-mauve) 30%, transparent);
+	flex: none;
+	inline-size: 11px;
+	block-size: 11px;
+	margin: 0 1px 1px 0;
+	background:
+		linear-gradient(var(--ctp-mauve) 0 0) 0 0,
+		linear-gradient(color-mix(in srgb, var(--ctp-mauve) 50%, transparent) 0 0) 0 100%,
+		linear-gradient(var(--dim) 0 0) 100% 0,
+		linear-gradient(var(--dim) 0 0) 100% 100%;
+	background-repeat: no-repeat;
+	background-size: 5px 5px;
+	content: "";
+}
+
+/* Closer to its number than Pi's square, so that both fit into the column of the rows' signs. */
+html [data-vantuh-working] {
+	gap: 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html :is([data-session-mark="working"], [data-vantuh-working])::before {
+		animation: working-round 1s steps(4) infinite;
+	}
+}
+
+@keyframes working-round {
+	to {
+		transform: rotate(1turn);
+	}
+}

@@ -9,8 +9,7 @@ import { type Cursor, cursor } from "./cursor.ts";
 import { messages } from "./messages.ts";
 import { railKeysPlugin } from "./plugin.ts";
 
-/** Sessions cursor. */
-export const SessionsCursor: Command = {
+const SessionsCursor: Command = {
 	id: railKeysPlugin.id("cursor"),
 	title: messages.message("cursor"),
 	icon: MenuIcon,

@@ -1,9 +1,9 @@
-// What goes on in each project, for its row in the coding rail and in the switcher: pure, over the two Selections' rows and the
-// waiting requests.
+// What goes on in each project, for its row in the sidebar and in the switcher: pure, over the two Selections' rows and
+// the waiting requests.
 
 import type { SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
-import type { Waiting } from "./waiting.ts";
+import type { Waiting } from "../waiting.ts";
 
 /** The agents at work (subagents too), the requests waiting for the person, the sessions that failed or are unread. */
 export type Counts = Readonly<Record<"working" | "waiting" | "failed" | "unread", number>>;
@@ -45,4 +45,17 @@ export function countsOf(
 		add(place ?? workspace, "waiting", 1);
 	}
 	return counts;
+}
+
+/** How many questions wait in projects outside `root` (each counts what is below it). */
+export function waitingElsewhere(
+	projects: readonly Pick<Row, "row" | "parent">[],
+	counts: ReadonlyMap<WorkspaceId, Counts>,
+	root: WorkspaceId,
+): number {
+	const ids = new Set<string>(projects.map(({ row }) => row));
+	if (!ids.has(root)) return 0;
+	const waiting = (project: string) => counts.get(project as WorkspaceId)?.waiting ?? 0;
+	const all = projects.filter(({ parent }) => !ids.has(parent)).reduce((sum, { row }) => sum + waiting(row), 0);
+	return all - waiting(root);
 }

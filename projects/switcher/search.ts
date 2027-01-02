@@ -3,7 +3,6 @@
 import type { PathRow, SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
-import type { Counts } from "./counts.ts";
 
 type Row = Pick<SelectionRow, "row" | "parent" | "name">;
 
@@ -13,7 +12,7 @@ export type Visits = {
 };
 
 /** A project as a list has it; `path`: the names of those it lies in, "work / OPD", if any. */
-export type Listed = { readonly workspace: WorkspaceId; readonly name: string; readonly path: string | undefined };
+type Listed = { readonly workspace: WorkspaceId; readonly name: string; readonly path: string | undefined };
 
 /** A row of the switcher's tree: how many projects it lies in, and whether it only shows for one inside it. */
 export type Branch = Listed & { readonly depth: number; readonly quiet: boolean };
@@ -116,17 +115,4 @@ export function cursorOf(
 	const list = listOf(projects, visits);
 	if (query.trim() !== "") return found(list, query)[0]?.workspace;
 	return list.find(({ workspace }) => workspace !== current && visits[workspace] !== undefined)?.workspace;
-}
-
-/** How many questions wait in projects outside `root` (each counts what is below it). */
-export function waitingElsewhere(
-	projects: readonly Row[],
-	counts: ReadonlyMap<WorkspaceId, Counts>,
-	root: WorkspaceId,
-): number {
-	const ids = new Set<string>(projects.map(({ row }) => row));
-	if (!ids.has(root)) return 0;
-	const waiting = (project: string) => counts.get(project as WorkspaceId)?.waiting ?? 0;
-	const all = projects.filter(({ parent }) => !ids.has(parent)).reduce((sum, { row }) => sum + waiting(row), 0);
-	return all - waiting(root);
 }

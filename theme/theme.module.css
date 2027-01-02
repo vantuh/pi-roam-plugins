@@ -1,140 +1,68 @@
 /*
- * Catppuccin over Elanor's design tokens (design-tokens/dist/elanor/tokens.css).
- * Roam's own Light / Dark / System choice still switches: Dark is Mocha, Light is Latte.
+ * Catppuccin over Elanor's design tokens (design-tokens/dist/elanor/tokens.css), and the sizes of text.
  * Selectors start with `html` so they outrank Elanor's `:root[data-color-scheme=…]` (0,2,0) by specificity,
  * not by stylesheet order. Only element and pseudo-class selectors here, so CSS-module scoping renames nothing.
  */
 
-/* Mocha */
-html:root[data-color-scheme="dark"] {
-	--ctp-rosewater: #f5e0dc;
-	--ctp-flamingo: #f2cdcd;
-	--ctp-pink: #f5c2e7;
-	--ctp-mauve: #cba6f7;
-	--ctp-red: #f38ba8;
-	--ctp-maroon: #eba0ac;
-	--ctp-peach: #fab387;
-	--ctp-yellow: #f9e2af;
-	--ctp-green: #a6e3a1;
-	--ctp-teal: #94e2d5;
-	--ctp-sky: #89dceb;
-	--ctp-sapphire: #74c7ec;
-	--ctp-blue: #89b4fa;
-	--ctp-lavender: #b4befe;
-	--ctp-text: #cdd6f4;
-	--ctp-subtext1: #bac2de;
-	--ctp-subtext0: #a6adc8;
-	--ctp-overlay2: #9399b2;
-	--ctp-overlay1: #7f849c;
-	--ctp-overlay0: #6c7086;
-	--ctp-surface2: #585b70;
-	--ctp-surface1: #45475a;
-	--ctp-surface0: #313244;
-	--ctp-base: #1e1e2e;
-	--ctp-mantle: #181825;
-	--ctp-crust: #11111b;
-	--ctp-shadow: rgb(17 17 27 / 0.45);
+/* Latte, then Mocha. Elanor sets `color-scheme` from Pi's choice of Light, Dark or System. */
+html:root {
+	--ctp-rosewater: light-dark(#dc8a78, #f5e0dc);
+	--ctp-flamingo: light-dark(#dd7878, #f2cdcd);
+	--ctp-pink: light-dark(#ea76cb, #f5c2e7);
+	--ctp-mauve: light-dark(#8839ef, #cba6f7);
+	--ctp-red: light-dark(#d20f39, #f38ba8);
+	--ctp-maroon: light-dark(#e64553, #eba0ac);
+	--ctp-peach: light-dark(#fe640b, #fab387);
+	--ctp-yellow: light-dark(#df8e1d, #f9e2af);
+	--ctp-green: light-dark(#40a02b, #a6e3a1);
+	--ctp-teal: light-dark(#179299, #94e2d5);
+	--ctp-sky: light-dark(#04a5e5, #89dceb);
+	--ctp-sapphire: light-dark(#209fb5, #74c7ec);
+	--ctp-blue: light-dark(#1e66f5, #89b4fa);
+	--ctp-lavender: light-dark(#7287fd, #b4befe);
+	--ctp-text: light-dark(#4c4f69, #cdd6f4);
+	--ctp-subtext1: light-dark(#5c5f77, #bac2de);
+	--ctp-subtext0: light-dark(#6c6f85, #a6adc8);
+	--ctp-overlay2: light-dark(#7c7f93, #9399b2);
+	--ctp-overlay1: light-dark(#8c8fa1, #7f849c);
+	--ctp-overlay0: light-dark(#9ca0b0, #6c7086);
+	--ctp-surface2: light-dark(#acb0be, #585b70);
+	--ctp-surface1: light-dark(#bcc0cc, #45475a);
+	--ctp-surface0: light-dark(#ccd0da, #313244);
+	--ctp-base: light-dark(#eff1f5, #1e1e2e);
+	--ctp-mantle: light-dark(#e6e9ef, #181825);
+	--ctp-crust: light-dark(#dce0e8, #11111b);
+	--ctp-shadow: light-dark(rgb(76 79 105 / 0.14), rgb(17 17 27 / 0.45));
 }
 
-/* Latte */
-html:root[data-color-scheme="light"] {
-	--ctp-rosewater: #dc8a78;
-	--ctp-flamingo: #dd7878;
-	--ctp-pink: #ea76cb;
-	--ctp-mauve: #8839ef;
-	--ctp-red: #d20f39;
-	--ctp-maroon: #e64553;
-	--ctp-peach: #fe640b;
-	--ctp-yellow: #df8e1d;
-	--ctp-green: #40a02b;
-	--ctp-teal: #179299;
-	--ctp-sky: #04a5e5;
-	--ctp-sapphire: #209fb5;
-	--ctp-blue: #1e66f5;
-	--ctp-lavender: #7287fd;
-	--ctp-text: #4c4f69;
-	--ctp-subtext1: #5c5f77;
-	--ctp-subtext0: #6c6f85;
-	--ctp-overlay2: #7c7f93;
-	--ctp-overlay1: #8c8fa1;
-	--ctp-overlay0: #9ca0b0;
-	--ctp-surface2: #acb0be;
-	--ctp-surface1: #bcc0cc;
-	--ctp-surface0: #ccd0da;
-	--ctp-base: #eff1f5;
-	--ctp-mantle: #e6e9ef;
-	--ctp-crust: #dce0e8;
-	--ctp-shadow: rgb(76 79 105 / 0.14);
+/* Pi's Home paints its logo on a canvas with what these tokens say, which has to be a plain colour, not `light-dark()`. */
+@property --semantic-color-logo-symbol-1 {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
 }
 
-/* System: no attribute, the OS decides. Same palettes as above. */
-@media (prefers-color-scheme: dark) {
-	html:root:not([data-color-scheme]) {
-		--ctp-rosewater: #f5e0dc;
-		--ctp-flamingo: #f2cdcd;
-		--ctp-pink: #f5c2e7;
-		--ctp-mauve: #cba6f7;
-		--ctp-red: #f38ba8;
-		--ctp-maroon: #eba0ac;
-		--ctp-peach: #fab387;
-		--ctp-yellow: #f9e2af;
-		--ctp-green: #a6e3a1;
-		--ctp-teal: #94e2d5;
-		--ctp-sky: #89dceb;
-		--ctp-sapphire: #74c7ec;
-		--ctp-blue: #89b4fa;
-		--ctp-lavender: #b4befe;
-		--ctp-text: #cdd6f4;
-		--ctp-subtext1: #bac2de;
-		--ctp-subtext0: #a6adc8;
-		--ctp-overlay2: #9399b2;
-		--ctp-overlay1: #7f849c;
-		--ctp-overlay0: #6c7086;
-		--ctp-surface2: #585b70;
-		--ctp-surface1: #45475a;
-		--ctp-surface0: #313244;
-		--ctp-base: #1e1e2e;
-		--ctp-mantle: #181825;
-		--ctp-crust: #11111b;
-		--ctp-shadow: rgb(17 17 27 / 0.45);
-	}
+@property --semantic-color-logo-symbol-2 {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
 }
 
-@media (prefers-color-scheme: light) {
-	html:root:not([data-color-scheme]) {
-		--ctp-rosewater: #dc8a78;
-		--ctp-flamingo: #dd7878;
-		--ctp-pink: #ea76cb;
-		--ctp-mauve: #8839ef;
-		--ctp-red: #d20f39;
-		--ctp-maroon: #e64553;
-		--ctp-peach: #fe640b;
-		--ctp-yellow: #df8e1d;
-		--ctp-green: #40a02b;
-		--ctp-teal: #179299;
-		--ctp-sky: #04a5e5;
-		--ctp-sapphire: #209fb5;
-		--ctp-blue: #1e66f5;
-		--ctp-lavender: #7287fd;
-		--ctp-text: #4c4f69;
-		--ctp-subtext1: #5c5f77;
-		--ctp-subtext0: #6c6f85;
-		--ctp-overlay2: #7c7f93;
-		--ctp-overlay1: #8c8fa1;
-		--ctp-overlay0: #9ca0b0;
-		--ctp-surface2: #acb0be;
-		--ctp-surface1: #bcc0cc;
-		--ctp-surface0: #ccd0da;
-		--ctp-base: #eff1f5;
-		--ctp-mantle: #e6e9ef;
-		--ctp-crust: #dce0e8;
-		--ctp-shadow: rgb(76 79 105 / 0.14);
-	}
+@property --semantic-color-logo-symbol-3 {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
+}
+
+@property --semantic-color-logo-wordmark {
+	syntax: "<color>";
+	inherits: true;
+	initial-value: transparent;
 }
 
 /*
- * Elanor's semantic tokens onto the palette, once for both schemes. `:root:root` gives (0,2,1), above Elanor's
- * scheme blocks. Roles follow pi-durable-agent's docs/theme.md: mauve is the one accent, surfaces base/mantle/crust.
+ * Elanor's semantic tokens onto the palette. `:root:root` gives (0,2,1), above Elanor's scheme blocks. Mauve is the one
+ * accent; surfaces are base, mantle (a step darker) and crust (sunken).
  */
 html:root:root {
 	--semantic-color-background-canvas: var(--ctp-base);
@@ -295,8 +223,23 @@ html:root:root {
 	--semantic-shadow-popup: 0 10px 15px -3px var(--ctp-shadow), 0 4px 6px -4px var(--ctp-shadow);
 	--semantic-shadow-sticky: 0 4px 6px -4px var(--ctp-shadow);
 
-	/* pi-durable-agent: system sans for the chrome and prose, JetBrains Mono for code. The Nerd Font's Mono build first:
-	   the one installed here, with the prompt's powerline and icon glyphs in one cell each (the terminal's too). */
+	/*
+	 * Data-viz colours (the cache and context popovers' bars and dots, any chart), each the Catppuccin hue nearest its
+	 * own: blue, peach, red, teal, green, yellow, pink, maroon, rosewater, then a grey.
+	 */
+	--semantic-color-background-fill-data-viz-100: var(--ctp-blue);
+	--semantic-color-background-fill-data-viz-200: var(--ctp-peach);
+	--semantic-color-background-fill-data-viz-300: var(--ctp-red);
+	--semantic-color-background-fill-data-viz-400: var(--ctp-teal);
+	--semantic-color-background-fill-data-viz-500: var(--ctp-green);
+	--semantic-color-background-fill-data-viz-600: var(--ctp-yellow);
+	--semantic-color-background-fill-data-viz-700: var(--ctp-pink);
+	--semantic-color-background-fill-data-viz-800: var(--ctp-maroon);
+	--semantic-color-background-fill-data-viz-900: var(--ctp-rosewater);
+	--semantic-color-background-fill-data-viz-1000: var(--ctp-overlay1);
+
+	/* System sans for the chrome and prose, JetBrains Mono for code. The Nerd Font's Mono build first: the one installed
+	   here, with the prompt's powerline and icon glyphs in one cell each (the terminal's too). */
 	--semantic-font-family-ui: ui-sans-serif, system-ui, -apple-system, sans-serif;
 	--semantic-font-family-prose: ui-sans-serif, system-ui, -apple-system, sans-serif;
 	--semantic-font-family-code:
@@ -309,252 +252,9 @@ html:root:root {
 	--semantic-dimension-radius-default: 0;
 	--semantic-dimension-radius-medium: 0;
 	--semantic-dimension-radius-large: 0;
-}
 
-/*
- * Scrollbars: a thin quiet thumb without a track. The standard properties, not `::-webkit-scrollbar`: that one would keep
- * the bars standing that a Mac with a trackpad lays over the page only while it scrolls, and take room for them. And the
- * colour is inherited, so it reaches the text editor's shadow root. Chrome strengthens the thumb under the pointer; on
- * the Mac it rounds its ends, as Elanor does its own. A touch screen keeps the system's.
- */
-@media (any-pointer: fine) and (not (forced-colors: active)) {
-	html {
-		scrollbar-color: var(--ctp-surface2) transparent;
-	}
-
-	/* The width isn't inherited. In Elanor's own layer, so that a bar Elanor or Pi hides (`none`) stays hidden. */
-	@layer elanor.components {
-		* {
-			scrollbar-width: thin;
-		}
-	}
-
-	/* Elanor's own, in the same colour: a list's, and the ones it draws, the composer's among them. */
-	html [class*="dropdown-list-module_list"] {
-		scrollbar-color: var(--ctp-surface2) transparent;
-	}
-
-	html:root:root [data-visibility] > [data-orientation] {
-		background: var(--ctp-surface2);
-	}
-}
-
-/*
- * The coding sidebar paints the canvas like the conversation; pi-durable-agent's sidebar is a step darker (mantle).
- * shortcut: matches Chord's generated class name; switch to a token if Roam gives the sidebar its own.
- */
-html aside[class*="_coding_sidebar"] {
-	background-color: var(--ctp-mantle);
-}
-
-/*
- * A session's tabs start at the top of the page. In a browser Pi's top row is a large control high, 4px more than a tab;
- * here it is a tab high (the sum is `--tab-height`'s, pane-splits.module.css, set too deep in the page to be read here).
- * An app's title bar keeps its own height. Pi lifts ⋯ by those 4px to stand level with the account, so it needs none.
- */
-html:root [data-bar="row"] {
-	--row-height: var(
-		--titlebar-area-height,
-		calc(var(--semantic-dimension-size-large) - var(--semantic-dimension-space-padding-x-small))
-	);
-}
-
-html:root [data-title-row="up"] [data-pane-tabs][data-top-band] > [data-pane-group-menu] {
-	margin-block-end: 0;
-}
-
-/*
- * The conversation fills its view instead of a centred 832px column (transcript's column.module.css); the column's
- * own padding stays, so texts keep their keylines and the composer still hangs.
- * shortcut: matches Chord's generated class name; switch to a token if Roam gives the column width its own.
- */
-html [class*="_column_column"] {
-	max-inline-size: none;
-	/*
-	 * Markdown's paragraphs are Elanor's Text, capped at this token (52rem); lists and tables are not, so an answer's
-	 * paragraphs stopped at 832px between full-width lists. Only `max-inline-size` reads it, so `none` is safe.
-	 */
-	--semantic-dimension-size-max-width-text: none;
-	/*
-	 * How far a framed box hangs out of the column's text (16px), and how far its words sit inside its edge. Only in a
-	 * wide column, where the composer hangs too (`--transcript-composer-hang`, 1 past 42rem). A narrow column's padding
-	 * is 12px: a box hung by it would touch the screen's edge, so there the boxes stand inside the column, flush with the
-	 * composer and the prose, their words 12px in.
-	 */
-	--hang: calc(var(--transcript-composer-hang, 0) * var(--semantic-dimension-space-padding-x-large));
-	--box-inset: max(var(--hang), var(--semantic-dimension-space-padding-large));
-}
-
-/*
- * A rendered Markdown document (pi.markdown-documents) and a Markdown file (pi.files) fill their view as the conversation
- * does, instead of stopping at 832px at its left. The box and its paragraphs both read this token.
- */
-html :is([data-markdown-documents-text], [data-files-markdown]) {
-	--semantic-dimension-size-max-width-text: none;
-}
-
-/*
- * A person's message spans the column too, as pi-durable-agent's does: one bubble row as wide as the conversation,
- * marked by a mauve bar at its start instead of sitting at an edge. Elanor's message rules live in a cascade layer,
- * so these unlayered ones win whatever their specificity.
- * shortcut: matches Elanor's generated class name; `data-transcript-user` is the transcript's own hook.
- */
-html article[data-transcript-user] {
-	grid-template-areas: "bubble" "footer";
-	grid-template-columns: minmax(0, 1fr);
-}
-
-html article[data-transcript-user] > [class*="message-module_bubble"] {
-	max-inline-size: none;
-	/* pi-durable-agent's user-message.tsx: panel (mantle) fill, a 3px accent stripe, 8px 12px 8px 16px inside. */
-	border-inline-start: 3px solid var(--ctp-mauve);
-	background: var(--ctp-mantle);
-	padding-block: 8px;
-	padding-inline: 13px 12px;
-}
-
-/*
- * A run's line in the transcript ("Ran a command · 1 step", the transcript's `data-transcript-activity`) framed, as
- * pi-durable-agent frames a turn's activity: Elanor's Ticker line already draws its hover and pressed fills on a
- * `::before` reaching past the text; that box gets the frame too, so the text keeps its keyline inside it.
- */
-html [data-transcript-activity]::before {
-	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
-	inset-inline: calc(-1 * var(--hang, var(--semantic-dimension-space-padding-x-large)));
-}
-
-/* In a narrow column the frame stands inside it (no hang), so the words step in from the frame instead. */
-html [data-transcript-activity] {
-	padding-inline: calc(var(--box-inset, 0px) - var(--hang, 0px));
-}
-
-/*
- * The composer's box as pi-durable-agent's: sunken (crust) behind a surface1 frame that turns mauve while you write in
- * it, the same on hover (Elanor lightens it). The box is Elanor's `Composer.InputGroup`, marked by the transcript's
- * `data-composer-field`; this stylesheet is unlayered, so it wins over Elanor's `@layer elanor.components`.
- */
-html [data-composer-field] {
-	background: var(--ctp-crust);
-	border-color: var(--ctp-surface1);
-	transition: border-color var(--semantic-transition-feedback);
-}
-
-html [data-composer-field]:hover {
-	background: var(--ctp-crust);
-}
-
-html [data-composer-field]:focus-within {
-	border-color: var(--ctp-mauve);
-}
-
-/*
- * While the agent works, a band of light glides along the box's foot (Ultimate's, https://github.com/HazAT/ultimate).
- * Stop says that it works; it gives way to Send while something is written, and the light with it. Transform only, so
- * the compositor moves it. The band is as wide as the light and stops at the box's edges: past them it would widen what
- * scrolls around the composer (a clip-path hides it there, but still counts).
- */
-html [data-composer-field]:has([data-composer-stop]) {
-	position: relative;
-}
-
-html [data-composer-field]:has([data-composer-stop])::after {
-	position: absolute;
-	inset-block-end: 0;
-	inset-inline: 30%;
-	block-size: 2px;
-	background: linear-gradient(90deg, transparent, var(--ctp-mauve), transparent);
-	content: "";
-	pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	html [data-composer-field]:has([data-composer-stop])::after {
-		animation: composer-glide 2.4s ease-in-out infinite alternate;
-	}
-}
-
-@keyframes composer-glide {
-	from {
-		transform: translateX(-75%);
-	}
-
-	to {
-		transform: translateX(75%);
-	}
-}
-
-/* Send: a filled mauve square with the arrow in crust; faded while there is nothing to send. */
-html [data-composer-send] {
-	background: var(--ctp-mauve);
-	color: var(--ctp-crust);
-}
-
-html [data-composer-send]:hover:not(:disabled) {
-	background: color-mix(in srgb, var(--ctp-mauve) 88%, var(--ctp-crust));
-	color: var(--ctp-crust);
-}
-
-html [data-composer-send]:disabled {
-	background: var(--ctp-mauve);
-	color: var(--ctp-crust);
-	opacity: 0.4;
-}
-
-/* Stop: a red tint with a red square, as pi-durable-agent's. */
-html [data-composer-stop] {
-	background: color-mix(in srgb, var(--ctp-red) 20%, transparent);
-	color: var(--ctp-red);
-}
-
-html [data-composer-stop]:hover {
-	background: color-mix(in srgb, var(--ctp-red) 30%, transparent);
-	color: var(--ctp-red);
-}
-
-/*
- * The steps view's marks colour-coded as pi-durable-agent's (web/src/transcript/activity/mark.tsx): each step's icon on
- * a 15% tint of its colour. Done is green, a call that changed a file (edit, write) yellow so the eye catches it, a
- * thought pink, a running call mauve, a failed one red, a note quiet. The steps view's Timeline (transcript's
- * stand-ins/timeline.tsx) marks each step `data-transcript-step` (its tool's name, `thought`, `note`) and `data-status`
- * (done, running, failed); its icon is the header's first child. `>` keeps a script's own calls to their own marks.
- */
-html [data-transcript-step] > * > [aria-hidden="true"]:first-child {
-	--mark: var(--ctp-green);
-	color: var(--mark);
-}
-
-html [data-transcript-step] > * > [aria-hidden="true"]:first-child svg {
-	box-sizing: border-box;
-	padding: 2px;
-	background: color-mix(in srgb, var(--mark) 15%, transparent);
-}
-
-html [data-transcript-step="edit"][data-status="done"] > * > [aria-hidden="true"]:first-child,
-html [data-transcript-step="write"][data-status="done"] > * > [aria-hidden="true"]:first-child {
-	--mark: var(--ctp-yellow);
-}
-
-html [data-transcript-step][data-status="running"] > * > [aria-hidden="true"]:first-child {
-	--mark: var(--ctp-mauve);
-}
-
-html [data-transcript-step="thought"][data-status] > * > [aria-hidden="true"]:first-child {
-	--mark: var(--ctp-pink);
-}
-
-html [data-transcript-step="note"] > * > [aria-hidden="true"]:first-child {
-	--mark: var(--ctp-overlay2);
-}
-
-html [data-transcript-step][data-status="failed"] > * > [aria-hidden="true"]:first-child {
-	--mark: var(--ctp-red);
-}
-
-/*
- * pi-durable-agent's type scale (docs/theme.md): 15px for the body, the prose and the composer, prose at 1.625; 14px
- * chrome stays Elanor's ui-secondary; 12px metadata at a regular weight (Elanor's tertiary is 550).
- */
-html:root:root {
+	/* 15px for the body, the prose and the composer, prose at 1.625; 14px chrome stays Elanor's ui-secondary; 12px metadata
+	   at a regular weight (Elanor's tertiary is 550). */
 	--semantic-typography-prose-primary-font-size: 15px;
 	--semantic-typography-prose-primary-line-height: 1.625;
 	--semantic-typography-ui-primary-font-size: 15px;
@@ -575,299 +275,5 @@ html:root:root {
 	html:root:root select,
 	html:root:root [contenteditable] {
 		font-size: max(16px, 1em);
-	}
-}
-
-/*
- * Phone, writing: the composer's dock keeps no room below itself while its field has the focus, so the field and its
- * footer row stand right on the keyboard (6px, the composer's own padding). Pi Roam does this only when it sees the
- * keyboard take room (`data-keyboard-up`); on iOS the dock kept its 24px or the home indicator's 34px safe area, which
- * stays while the keyboard covers it, so the gap above the keyboard was too big.
- */
-@media (pointer: coarse) and (not (any-pointer: fine)) {
-	html [data-main-foot]:has([data-composer] [data-composer-field]:focus-within) {
-		padding-block-end: 0;
-	}
-}
-
-/* Inline code as pi-durable-agent's: mono at 0.88em on a raised (surface0) chip with a soft frame. */
-html code[class*="inline-code-module_root"] {
-	padding: 1px 4px;
-	border: 1px solid var(--ctp-surface0);
-	font-size: 0.88em;
-}
-
-/*
- * A fenced block as pi-durable-agent's code-block.tsx: sunken (crust) inside the soft frame every box wears, 12px mono
- * at a relaxed line, 10px 12px inside. `data-code-snippet` is Elanor's CodeSnippet's own hook.
- */
-html [data-code-snippet][data-variant="block"] {
-	border: 1px solid var(--ctp-surface0);
-	background: var(--ctp-crust);
-}
-
-html [data-code-snippet] code {
-	font-size: 12px;
-	line-height: 1.625;
-}
-
-html [data-code-snippet][data-variant="block"] pre {
-	padding-block: 10px;
-	padding-inline-start: 12px;
-}
-
-/*
- * A run's line laid out as pi-durable-agent's activity-group.tsx: the chevron first, then the summary, the duration in
- * 12px mono last; a failed count is a red badge (a 15% tint inside a 40% frame) instead of red words. Elanor's Ticker
- * keeps its chevron and duration in one end box: `display: contents` hands both to the line, `order` puts the chevron
- * first. shortcut: matches Elanor's and the transcript's generated class names.
- */
-html [data-transcript-activity] {
-	gap: 10px;
-}
-
-html [data-transcript-activity] > [class*="ticker-module_end"] {
-	display: contents;
-}
-
-html [data-transcript-activity] > [class*="ticker-module_end"] > svg:last-child {
-	order: -1;
-}
-
-html [data-transcript-activity] > [class*="ticker-module_end"] > span {
-	color: var(--ctp-subtext0);
-	font-family: var(--semantic-font-family-code);
-	font-size: 12px;
-	font-weight: 400;
-	font-variant-numeric: tabular-nums;
-}
-
-html [data-transcript-activity] [class*="_rows_extra"][data-semantic="negative"] {
-	margin-inline-start: 10px;
-	padding-inline: 8px;
-	border: 1px solid color-mix(in oklab, var(--ctp-red) 40%, transparent);
-	background: color-mix(in oklab, var(--ctp-red) 15%, transparent);
-	font-family: var(--semantic-font-family-code);
-	font-size: 12px;
-	line-height: 18px;
-}
-
-html [data-transcript-activity] [class*="_rows_extra"][data-semantic="negative"]::before {
-	content: none;
-}
-
-/*
- * The sessions rail as pi-durable-agent's sidebar: a rule on the side it shares with the conversation, titles in full
- * ink, the open one on a raised (surface0) fill. shortcut: matches the coding app's generated class names.
- */
-html aside[class*="_coding_sidebar"] {
-	border-inline-end: 1px solid var(--ctp-surface0);
-}
-
-html [class*="_rail_line"] [class*="_rail_name"] {
-	color: var(--ctp-text);
-}
-
-html [class*="_rail_line"]:has([data-active]) {
-	background: var(--ctp-surface0);
-}
-
-/*
- * The figures under the composer (tok/s, cache, context, the branch, the usage limits) in 12px mono, as
- * pi-durable-agent's footer draws its numbers. The pickers keep sans: they show models' names, not their ids.
- */
-html [data-composer-footer] :is([data-figure], [data-vantuh-speed], [data-vantuh-branch], [data-vantuh-limits]),
-html [data-composer-footer] :is([data-figure], [data-vantuh-speed], [data-vantuh-branch], [data-vantuh-limits]) * {
-	font-family: var(--semantic-font-family-code);
-}
-
-/*
- * One left edge and one keyline down the transcript, as pi-durable-agent's column has. Every framed box hangs out of
- * the column's text as far as the composer and a run's line do (`--hang`, 16px; none in a narrow column, see the
- * column's rule), so its words stand on the prose's keyline: a person's message (3px stripe and 13px inside), a card
- * (Plugin changes, a lone tool call). An answer's prose and its foot hang out as far too: they start at
- * the boxes' edge, as in pi-durable-agent, where the words inside a box sit a step in from the prose.
- * shortcut: matches the transcript's generated class names.
- */
-html article[data-transcript-user],
-html article[class*="_rows_answer"],
-html [class*="_rows_card"] {
-	margin-inline: calc(-1 * var(--hang, 0px));
-}
-
-html article[data-transcript-user] > [class*="message-module_bubble"] {
-	padding-inline-start: calc(var(--box-inset, 16px) - 3px);
-}
-
-html [class*="_rows_card"] [class*="file-card-module_root"] {
-	max-inline-size: none;
-	padding-inline: var(--box-inset, 16px);
-}
-
-/* "Start of conversation" centred on the whole column, not on the first 832px of it (Elanor's Text caps a `p`). */
-html p[class*="_rows_edge"] {
-	max-inline-size: none;
-}
-
-/*
- * Elanor's data-viz colours (the cache and context popovers' bars and dots, any chart) onto the palette, each to the
- * Catppuccin hue nearest its own: blue, peach, red, teal, green, yellow, pink, maroon, rosewater, then a grey.
- */
-html:root:root {
-	--semantic-color-background-fill-data-viz-100: var(--ctp-blue);
-	--semantic-color-background-fill-data-viz-200: var(--ctp-peach);
-	--semantic-color-background-fill-data-viz-300: var(--ctp-red);
-	--semantic-color-background-fill-data-viz-400: var(--ctp-teal);
-	--semantic-color-background-fill-data-viz-500: var(--ctp-green);
-	--semantic-color-background-fill-data-viz-600: var(--ctp-yellow);
-	--semantic-color-background-fill-data-viz-700: var(--ctp-pink);
-	--semantic-color-background-fill-data-viz-800: var(--ctp-maroon);
-	--semantic-color-background-fill-data-viz-900: var(--ctp-rosewater);
-	--semantic-color-background-fill-data-viz-1000: var(--ctp-overlay1);
-}
-
-/*
- * The footer's pieces (pickers, branch, figures, where it works, limits) hover and stay open on the sunken (crust)
- * fill, as pi-durable-agent's status bar (sessions-status.tsx: `hover:bg-sunken aria-expanded:bg-sunken`) instead of
- * a tint of the text. The variables are inherited, so only the row's own pieces change; popups are portalled out.
- */
-html [data-composer-footer] {
-	--semantic-color-background-fill-ghost-hover: var(--ctp-crust);
-	--semantic-color-background-fill-ghost-active: var(--ctp-crust);
-	--semantic-color-background-fill-ghost-neutral-hover: var(--ctp-crust);
-	--semantic-color-background-fill-ghost-neutral-active: var(--ctp-crust);
-}
-
-/*
- * Chips square as pi-durable-agent's badges: an upload, a paste, a quote and every mention (a file, a skill, a person),
- * in the transcript and in the composer. Elanor's soft chip is a pill (`radius-full`, kept round above for switches);
- * its remove button's own rule is (0,3,0), so the children's selector outranks it.
- */
-html [data-chip-kind],
-html:root [data-chip-kind][data-chip-kind] > *,
-html:root [data-chip-kind][data-chip-kind] > *::before {
-	border-radius: 0;
-}
-
-/*
- * A skill's mention chip as pi-durable-agent's skill badge (web/src/transcript/turn/user-message.tsx, tone "warn"):
- * yellow words and icon on a 15% yellow wash inside a 40% yellow frame. `data-mention-type` is the generic chip's own
- * hook; a skill the agent can't read keeps Elanor's warning look.
- */
-html [data-chip-kind="mention"][data-mention-type="pi.prompt.skill"]:not([data-mention-unavailable]) {
-	--chip-fill: color-mix(in srgb, var(--ctp-yellow) 15%, transparent);
-	--chip-fill-hover: color-mix(in srgb, var(--ctp-yellow) 22%, transparent);
-	--chip-fill-active: color-mix(in srgb, var(--ctp-yellow) 28%, transparent);
-	--chip-edge: color-mix(in srgb, var(--ctp-yellow) 40%, transparent);
-	color: var(--ctp-yellow);
-}
-
-html [data-chip-kind="mention"][data-mention-type="pi.prompt.skill"]:not([data-mention-unavailable]) > * {
-	color: inherit;
-}
-
-/*
- * A Markdown table as pi-durable-agent's (components/ui/table.tsx): the soft (surface0) frame every box wears around
- * its scroll box, the header row on the panel (mantle) fill in semibold, surface0 rules between rows, 6px 12px in
- * every cell, the first and last columns too (Elanor sets those flush with the text). Elanor's table rules live in a
- * cascade layer, so these unlayered ones win. shortcut: matches Elanor's generated class names.
- */
-html [class*="markdown-module_root"] [class*="table-module_container"] {
-	border: 1px solid var(--ctp-surface0);
-}
-
-html [class*="markdown-module_root"] [class*="table-module_row"] {
-	border-color: var(--ctp-surface0);
-}
-
-html [class*="markdown-module_root"] [class*="table-module_cell"][class*="table-module_cell"] {
-	padding: 6px 12px;
-}
-
-html [class*="markdown-module_root"] thead [class*="table-module_cell"] {
-	background: var(--ctp-mantle);
-	font-weight: 600;
-}
-
-/*
- * Every segmented control (Changes' Uncommitted / Branch and Unified / Split): a grey frame on the background it stands
- * on, the picked one filled with the accent. shortcut: matches Elanor's generated class names.
- */
-html [class*="segmented-control-module_root"] {
-	gap: 2px;
-	padding: 2px;
-	border: 1px solid var(--ctp-surface1);
-	background: transparent;
-}
-
-html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"] {
-	background: transparent;
-	color: var(--ctp-subtext1);
-}
-
-html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"]:hover:not([data-pressed]) {
-	background: var(--semantic-color-background-fill-ghost-hover);
-	color: var(--ctp-text);
-}
-
-html [class*="segmented-control-module_root"] > [class*="segmented-control-module_item"][data-pressed] {
-	background: var(--ctp-mauve);
-	color: var(--ctp-crust);
-}
-
-/*
- * A session's status (the rail, its header, a project's row, the dashboard) as one square in the state's colour, as
- * everything here is square: green for an answer not read yet, red for a failed run.
- */
-html [data-session-mark]:is([data-session-mark="unread"], [data-session-mark="failed"]) > span {
-	inline-size: 0.625rem;
-	block-size: 0.625rem;
-	border-radius: 0;
-}
-
-html [data-session-mark][data-session-mark="unread"] > span {
-	background: var(--ctp-green);
-}
-
-/*
- * While its agent works, four small squares in the place of Pi's comet, and before a project's count (`../projects`):
- * the lit one goes round, the one behind it half as bright. They are drawn once and turned by a quarter, which
- * costs no paint (by `transform`; with `rotate` Chromium paints them anew). The margin makes the box even: centred, it
- * stands on whole pixels.
- */
-html [data-session-mark][data-session-mark="working"] > span {
-	display: none;
-}
-
-html :is([data-session-mark="working"], [data-vantuh-working])::before {
-	--dim: color-mix(in srgb, var(--ctp-mauve) 30%, transparent);
-	flex: none;
-	inline-size: 11px;
-	block-size: 11px;
-	margin: 0 1px 1px 0;
-	background:
-		linear-gradient(var(--ctp-mauve) 0 0) 0 0,
-		linear-gradient(color-mix(in srgb, var(--ctp-mauve) 50%, transparent) 0 0) 0 100%,
-		linear-gradient(var(--dim) 0 0) 100% 0,
-		linear-gradient(var(--dim) 0 0) 100% 100%;
-	background-repeat: no-repeat;
-	background-size: 5px 5px;
-	content: "";
-}
-
-/* Closer to its number than Pi's square, so that both fit into the column of the rows' signs. */
-html [data-vantuh-working] {
-	gap: 1px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-	html :is([data-session-mark="working"], [data-vantuh-working])::before {
-		animation: working-round 1s steps(4) infinite;
-	}
-}
-
-@keyframes working-round {
-	to {
-		transform: rotate(1turn);
 	}
 }

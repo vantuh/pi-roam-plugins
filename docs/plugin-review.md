@@ -27,7 +27,7 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 
 | Plugin, lines | Its job | Verdict and why |
 | --- | --- | --- |
-| [theme](#theme), 1425 | Catppuccin colours and a calmer page | **simplify:** each palette stands there twice |
+| [theme](#theme), 1380 | Catppuccin colours and a calmer page | **keep:** Pi has no colours but its own |
 | [footer](#footer), 139 | Puts the row under the composer in order | **keep:** Pi has no other way to place these pieces |
 | [side-diff](#side-diff), 539 | An edit in Steps with old and new side by side | **simplify:** copied words that have drifted |
 | [no-share](#no-share), 43 | Hides Share and Invite | **keep:** nothing else hides them |
@@ -36,7 +36,7 @@ Already in work, so not in this list: on the kanban board an agent's edit can be
 
 | Plugin, lines | Its job | Verdict and why |
 | --- | --- | --- |
-| [projects](#projects), 2181 | Shows the project you are in and takes you to any other | **simplify:** four jobs in one |
+| [projects](#projects), 2181 | Shows the project you are in and takes you to any other | **keep:** four jobs, each in a folder of its own now |
 | [auto-session-name](#auto-session-name), 283 | Names a session by what it was about | **keep:** Pi's own name is only your first words |
 | [panes-as-tabs](#panes-as-tabs), 628 | Terminals, Steps and Changes at full width, with a key in and back | **keep:** Pi has no setting for where a pane opens |
 | [rail-keys](#rail-keys), 257 | Arrow keys through the sidebar's sessions | **keep:** another place, no shared code |
@@ -73,10 +73,10 @@ A second job is one that you could want, or turn off, alone.
 
 | Job | Where | Lines |
 | --- | --- | --- |
-| The current project at the top of the sidebar, and the search over all | `current.tsx`, `switcher.tsx`, `search.ts` | about 640 |
-| Colour, letters and counts on a project's row | `colors.ts`, `letters.ts`, `project-row.tsx`, `counts.ts` | about 280 |
+| The current project at the top of the sidebar, and the search over all | `switcher/` | about 640 |
+| Colour, letters and counts on a project's row | `row/` | about 280 |
 | The amber number on a session that waits for you | `asking.tsx`, `waiting.ts` | about 160 |
-| The dashboard, with its tile on Home | `dashboard.tsx`, `overview.ts`, `still.ts` | about 770 |
+| The dashboard, with its tile on Home | `dashboard/` | about 770 |
 
 - **What ties them:** all four read one list of every project and session, held once for the page (`lists.ts`), and draw
   the same coloured tile. `team` takes six files from here, the amber number among them.
@@ -210,11 +210,10 @@ Pi has no overview of projects: its Home shows apps and things. But **Cmd+K find
 sidebar follows. Ours adds the list without typing, the tree, what goes on in each, and the way back to your last
 session there. The README should say so.
 
-3. `search.ts:121-132`, tried: a question from a session in no project isn't in the amber number on the closed row. A
+3. `row/counts.ts` (`waitingElsewhere`), tried: a question from a session in no project isn't in the amber number on the closed row. A
    test says it is meant so; ask yourself whether you would miss it.
-4. `dashboard.tsx:303-333`, read: Escape is a listener on the whole window, a copy of the one in `panes-as-tabs`.
-   No page of Pi's that we found goes back at Escape. Tried on 2027-01-02: it takes Escape from nothing else there, the
-   command menu and Settings keep it. Remove it when the file is refactored: 32 lines less.
+4. `dashboard/dashboard.tsx`, tried: on the dashboard Escape goes back. No page of Pi's that we found does so. It takes
+   Escape from nothing else there, the command menu and Settings keep it. Would you miss it? If not, it can go.
 
 **Could go:** `README.md:39-42`, which helps only with settings of older versions.
 
@@ -239,20 +238,13 @@ There is no setting for this in Pi. That the two commands are found only in Engl
 
 ### theme
 
-1. `theme.module.css:9-133`, read: each of the two palettes stands there twice, for the setting and for the system.
-   `light-dark()` holds both in one list, and `requests.module.css:10` uses it already. About 95 lines less.
-2. `changes.module.css`, 338 lines, read: it hangs on 28 class names of Pi's Changes pane. They are all there in 1.12.0,
-   but `AGENTS.md` doesn't list them, and no test looks at them. After an update the pane can be half in one look and
-   half in the other. A browser test of a few colours would tell.
-3. Comments explain the look by `pi-durable-agent`, an older project the reader doesn't have (21 lines in
-   `theme.module.css`), and by "Pierre", a diff that Pi 1.12.0 doesn't use. Say what it looks like instead, when the
-   file is touched anyway.
+1. `changes.module.css`, read: it hangs on 28 class names of Pi's Changes pane. They are all there in 1.12.0, but no test
+   looks at them. After an update the pane can be half in one look and half in the other. A browser test of a few colours
+   would tell.
 
 ### footer
 
-Pi lets a plugin replace this row (`ComposerFooterView`), but without the pieces that other plugins add to it, and with
-all figures in one piece (`plugins/transcript/composer.tsx:421`). So a stylesheet is right. `AGENTS.md` should say so in
-a line. If the composer meter goes, its rules here go too.
+If the composer meter goes, its rules here go too.
 
 ### kanban
 

@@ -1,6 +1,6 @@
 // The sidebar's title and its list in a browser: the project the page is in at any depth, the tree and where its cursor
 // starts, a pick that opens the session last seen there, All projects, and the command.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, it } from "node:test";

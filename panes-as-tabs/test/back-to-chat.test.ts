@@ -1,6 +1,6 @@
 // Back to the chat in a browser: the Terminal command run again while its pane is shown, on a desktop and a phone, and
 // Escape in the Steps and Changes panes and a terminal's `exit` on a desktop. The composer has the focus after.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";

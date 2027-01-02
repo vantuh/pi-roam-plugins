@@ -1,44 +1,25 @@
-// The sidebar's title: the project it keeps to (`current.tsx`). A press drops down every project below the one it lies in,
-// with a field to search them; the command does the same, in the command menu where no sidebar shows.
+// The sidebar's title: the project it keeps to (`current.ts`). A press drops down every project below the one it lies in,
+// with a field to search them; the command does the same (`command.tsx`).
 
 import { SearchableDropdown } from "@earendil-works/elanor-react";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
-import {
-	AppsIcon,
-	CheckIcon,
-	type Command,
-	FolderIcon,
-	useCommand,
-	useMessages,
-	usePageView,
-	usePopup,
-} from "@earendil-works/pi-roam/v1/web";
+import { AppsIcon, useMessages, usePageView, usePopup } from "@earendil-works/pi-roam/v1/web";
 import type { RailModel } from "@earendil-works/pi-roam/v1/web/coding";
-import { CommandGroup, CommandItem, useCommandMenuQuery } from "@earendil-works/pi-roam/v1/web/commands";
-import { type CSSProperties, type Ref, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { WaitingNumber } from "./asking.tsx";
-import { ALL, TitleGone, useGoTo, useVisits } from "./current.tsx";
-import { useLists } from "./lists.ts";
-import { messages } from "./messages.ts";
-import { projectsPlugin } from "./plugin.ts";
-import { ProjectCounts, Tile } from "./project-row.tsx";
-import rowEnd from "./row-end.module.css";
-import { type Branch, cursorOf, found, listOf, projectPath, treeOf, type Visits, waitingElsewhere } from "./search.ts";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { WaitingNumber } from "../asking.tsx";
+import { useLists } from "../lists.ts";
+import { messages } from "../messages.ts";
+import { waitingElsewhere } from "../row/counts.ts";
+import { Tile } from "../row/project-row.tsx";
+import rowEnd from "../row-end.module.css";
+import { type Choice, ChoiceRow, useChoices } from "./choices.tsx";
+import { ALL, useGoTo, useVisits } from "./current.ts";
 import styles from "./switcher.module.css";
-import { guarded, Stopped } from "./wrap.tsx";
 
-/** Switch project…. */
-export const SwitchProject: Command = {
-	id: projectsPlugin.id("switch"),
-	title: messages.message("switchProject"),
-	icon: FolderIcon,
-};
-
-/** Opens or closes the sidebar's list; `false` where no sidebar shows. */
 let toggle: (() => boolean) | undefined;
 
-/** A choice of the list: a project, or the whole tree. */
-type Choice = Omit<Branch, "workspace"> & { readonly workspace: WorkspaceId | typeof ALL };
+/** Opens or closes the sidebar's list; `false` where no sidebar shows. */
+export const toggleList = () => toggle?.() === true;
 
 /** The rail's header section: the project's tile and name; nothing while there is no project. */
 export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; readonly model: RailModel }) {
@@ -156,112 +137,5 @@ export function ProjectSwitcher({ root, model }: { readonly root: WorkspaceId; r
 				</SearchableDropdown.Positioner>
 			</SearchableDropdown.Portal>
 		</SearchableDropdown.Root>
-	);
-}
-
-/** What stands in for a switcher that threw: the whole tree (`ProjectRail`). */
-export function NoSwitcher() {
-	const gone = useContext(TitleGone);
-	useLayoutEffect(() => gone(), [gone]);
-	return null;
-}
-
-function ChoiceRow({
-	choice,
-	index,
-	current,
-	ref,
-}: {
-	readonly choice: Choice;
-	readonly index: number;
-	readonly current: boolean;
-	readonly ref: Ref<HTMLDivElement> | undefined;
-}) {
-	const { t } = useMessages(messages);
-	const { workspace, name, path, depth, quiet } = choice;
-	return (
-		<SearchableDropdown.Item
-			aria-selected={current}
-			className={styles.choice}
-			data-inside={depth > 0 ? "" : undefined}
-			data-quiet={quiet ? "" : undefined}
-			data-vantuh-choice={workspace}
-			index={index}
-			ref={ref}
-			style={{ "--depth": depth } as CSSProperties}
-			value={choice}
-		>
-			<span className={styles.lead}>
-				{workspace === ALL ? <AppsIcon /> : <Tile name={name} quiet={quiet} workspace={workspace} />}
-			</span>
-			<span className={styles.name} title={name}>
-				{name}
-			</span>
-			{path === undefined ? null : <span className={styles.spoken}>{t("inside", path)}</span>}
-			{workspace === ALL ? null : <ProjectCounts own row={{ workspace }} />}
-			<span className={styles.check}>{current ? <CheckIcon /> : null}</span>
-		</SearchableDropdown.Item>
-	);
-}
-
-/**
- * What the list offers for `query`, All first: `choices` as they stand, the one the cursor starts on, and the `items` as
- * it goes through them, with a query round from that one.
- */
-function useChoices(
-	query: string,
-	visits: Visits,
-	current: string,
-): { readonly choices: readonly Choice[]; readonly items: readonly Choice[]; readonly start: Choice | undefined } {
-	const { t } = useMessages(messages);
-	const { projects } = useLists();
-	const all = t("allProjects");
-	return useMemo(() => {
-		if (projects === undefined) return { choices: [], items: [], start: undefined };
-		const whole: Choice = { workspace: ALL, name: all, path: undefined, depth: 0, quiet: false };
-		const choices = [...found([whole], query), ...treeOf(projects, query)];
-		const searches = query.trim() !== "";
-		const first = cursorOf(projects, visits, current, query) ?? (searches ? ALL : current);
-		const start = choices.find(({ workspace }) => workspace === first);
-		const at = searches && start !== undefined ? choices.indexOf(start) : 0;
-		return { choices, items: [...choices.slice(at), ...choices.slice(0, at)], start };
-	}, [projects, visits, current, query, all]);
-}
-
-/** The command's handler, for the page's life. */
-export function SwitchProjectHold() {
-	const { projects } = useLists();
-	useCommand(
-		SwitchProject,
-		projects === undefined || projects.length === 0
-			? undefined
-			: () => (toggle?.() === true ? undefined : { page: <CommandPage /> }),
-	);
-	return null;
-}
-
-/** Guarded: the command menu itself would go with it. */
-const CommandPage = guarded("projects: list in the command menu", ProjectsPage, Stopped);
-
-/** The projects in the command menu, where no sidebar shows: so without All, which is the sidebar's alone. */
-function ProjectsPage() {
-	const { projects } = useLists();
-	const visits = useVisits();
-	const query = useCommandMenuQuery();
-	const goTo = useGoTo();
-	const page = usePageView();
-	const here = page.kind === "app" ? projectPath(page.path)?.at(-1)?.workspace : undefined;
-	return (
-		<CommandGroup title={messages.message("app")}>
-			{found(listOf(projects ?? [], visits), query).map(({ workspace, name, path }) => (
-				<CommandItem
-					hint={path}
-					icon={workspace === here ? CheckIcon : FolderIcon}
-					key={workspace}
-					onPick={() => goTo(workspace)}
-					title={name}
-				/>
-			))}
-		</CommandGroup>
 	);
 }

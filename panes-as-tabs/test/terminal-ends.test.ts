@@ -1,6 +1,6 @@
 // What becomes of a terminal whose program ends while it is shown, in a browser on a real shell: it goes with its tab
 // only where a person opened it and nothing went wrong; else what it printed stays, also when the key is used again.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";

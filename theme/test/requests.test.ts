@@ -1,6 +1,6 @@
 // The card with which an agent asks, in a browser: its frame says whether it waits for the reader. What the stylesheet
 // reads of Pi Roam's page is no contract, so a new version that changes it fails here.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";

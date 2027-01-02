@@ -18,8 +18,8 @@ What it does for people is in `README.md`.
   any session's tabs.
 - **`back-to-chat.ts`** goes to the chat through Pi Roam's own conversation opener and gives the composer the focus; the
   area's `data-coding-area` says which pane is shown.
-- **`escape.ts`** is a `keydown` listener on the window: Steps and Changes hold no focus of their own to hear it on. It
-  leaves Escape alone when it was handled already, typed into a field, or while a dialog, menu or listbox is open. On a
+- **`escape.ts`** hears Escape on the window (`../projects/escape.ts`): Steps and Changes hold no focus of their own to
+  hear it on. It is left alone when it was handled already, typed into a field, or while a dialog, menu or listbox is open. On a
   phone and in a narrow window the closed drawer is a dialog on the page, so it never acts. With two session views side
   by side only the one the key was pressed in goes back.
 - **`terminal-focus.ts`** is the one hold of the terminal's focus, for the key and for a pane that `as-tabs.ts` moved,

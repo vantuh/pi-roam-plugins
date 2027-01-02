@@ -1,0 +1,224 @@
+/*
+ * A chat's column and what stands in it: messages, a run's line and its steps, code, tables, chips. Most selectors match
+ * class names that Pi and Elanor generate (`[class*=…]`), as they give no token or `data-` mark there. Elanor's own rules
+ * lie in a cascade layer, so these unlayered ones win.
+ */
+
+/* The conversation fills its view instead of a centred 832px column (transcript's column.module.css); the column's own
+ * padding stays. */
+html [class*="_column_column"] {
+	max-inline-size: none;
+	/*
+	 * Markdown's paragraphs are Elanor's Text, capped at this token (52rem); lists and tables are not, so an answer's
+	 * paragraphs stopped at 832px between full-width lists. Only `max-inline-size` reads it, so `none` is safe.
+	 */
+	--semantic-dimension-size-max-width-text: none;
+	/*
+	 * How far a framed box hangs out of the column's text (16px), and how far its words sit inside its edge. Only in a
+	 * wide column, where the composer hangs too (`--transcript-composer-hang`, 1 past 42rem). A narrow column's padding
+	 * is 12px: a box hung by it would touch the screen's edge, so there the boxes stand inside the column, flush with the
+	 * composer and the prose, their words 12px in.
+	 */
+	--hang: calc(var(--transcript-composer-hang, 0) * var(--semantic-dimension-space-padding-x-large));
+	--box-inset: max(var(--hang), var(--semantic-dimension-space-padding-large));
+}
+
+/*
+ * A rendered Markdown document (pi.markdown-documents) and a Markdown file (pi.files) fill their view as the conversation
+ * does, instead of stopping at 832px at its left. The box and its paragraphs both read this token.
+ */
+html :is([data-markdown-documents-text], [data-files-markdown]) {
+	--semantic-dimension-size-max-width-text: none;
+}
+
+/* "Start of conversation" centred on the whole column, not on the first 832px of it (Elanor's Text caps a `p`). */
+html p[class*="_rows_edge"] {
+	max-inline-size: none;
+}
+
+/*
+ * One left edge down the transcript: a person's message, an answer's prose and its foot, a card (Plugin changes, a lone
+ * tool call) and a run's line hang out of the column's text as far as the composer does.
+ */
+html article[data-transcript-user],
+html article[class*="_rows_answer"],
+html [class*="_rows_card"] {
+	margin-inline: calc(-1 * var(--hang, 0px));
+}
+
+html [class*="_rows_card"] [class*="file-card-module_root"] {
+	max-inline-size: none;
+	padding-inline: var(--box-inset, 16px);
+}
+
+/* A person's message: one bubble row as wide as the conversation, mantle with a 3px mauve stripe at its start. */
+html article[data-transcript-user] {
+	grid-template-areas: "bubble" "footer";
+	grid-template-columns: minmax(0, 1fr);
+}
+
+html article[data-transcript-user] > [class*="message-module_bubble"] {
+	max-inline-size: none;
+	border-inline-start: 3px solid var(--ctp-mauve);
+	background: var(--ctp-mantle);
+	padding-block: 8px;
+	padding-inline: calc(var(--box-inset, 16px) - 3px) 12px;
+}
+
+/*
+ * A run's line ("Ran a command · 1 step"), framed: the chevron first, then the summary, the duration in 12px mono last.
+ * In a narrow column the frame stands inside it (no hang), so the words step in from the frame instead.
+ */
+html [data-transcript-activity] {
+	gap: 10px;
+	padding-inline: calc(var(--box-inset, 0px) - var(--hang, 0px));
+}
+
+/* Elanor's Ticker draws its hover and pressed fills on this box, which reaches past the text: it gets the frame too. */
+html [data-transcript-activity]::before {
+	border: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
+	inset-inline: calc(-1 * var(--hang, var(--semantic-dimension-space-padding-x-large)));
+}
+
+/* The Ticker keeps its chevron and duration in one end box: this hands both to the line, where `order` places them. */
+html [data-transcript-activity] > [class*="ticker-module_end"] {
+	display: contents;
+}
+
+html [data-transcript-activity] > [class*="ticker-module_end"] > svg:last-child {
+	order: -1;
+}
+
+html [data-transcript-activity] > [class*="ticker-module_end"] > span {
+	color: var(--ctp-subtext0);
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+}
+
+/* A failed count: a red badge instead of red words. */
+html [data-transcript-activity] [class*="_rows_extra"][data-semantic="negative"] {
+	margin-inline-start: 10px;
+	padding-inline: 8px;
+	border: 1px solid color-mix(in oklab, var(--ctp-red) 40%, transparent);
+	background: color-mix(in oklab, var(--ctp-red) 15%, transparent);
+	font-family: var(--semantic-font-family-code);
+	font-size: 12px;
+	line-height: 18px;
+}
+
+html [data-transcript-activity] [class*="_rows_extra"][data-semantic="negative"]::before {
+	content: none;
+}
+
+/*
+ * The steps' marks: each step's icon on a 15% tint of its colour. Done is green, a call that changed a file (edit, write)
+ * yellow so the eye catches it, a thought pink, a running call mauve, a failed one red, a note quiet. The steps view's
+ * Timeline (transcript's stand-ins/timeline.tsx) marks each step `data-transcript-step` (its tool's name, `thought`,
+ * `note`) and `data-status` (done, running, failed); its icon is the header's first child. `>` keeps a script's own calls
+ * to their own marks.
+ */
+html [data-transcript-step] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-green);
+	color: var(--mark);
+}
+
+html [data-transcript-step] > * > [aria-hidden="true"]:first-child svg {
+	box-sizing: border-box;
+	padding: 2px;
+	background: color-mix(in srgb, var(--mark) 15%, transparent);
+}
+
+html [data-transcript-step="edit"][data-status="done"] > * > [aria-hidden="true"]:first-child,
+html [data-transcript-step="write"][data-status="done"] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-yellow);
+}
+
+html [data-transcript-step][data-status="running"] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-mauve);
+}
+
+html [data-transcript-step="thought"][data-status] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-pink);
+}
+
+html [data-transcript-step="note"] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-overlay2);
+}
+
+html [data-transcript-step][data-status="failed"] > * > [aria-hidden="true"]:first-child {
+	--mark: var(--ctp-red);
+}
+
+/* Inline code: mono at 0.88em on a raised (surface0) chip with a soft frame. */
+html code[class*="inline-code-module_root"] {
+	padding: 1px 4px;
+	border: 1px solid var(--ctp-surface0);
+	font-size: 0.88em;
+}
+
+/* A fenced block: sunken (crust) inside the soft frame every box wears, 12px mono at a relaxed line. */
+html [data-code-snippet][data-variant="block"] {
+	border: 1px solid var(--ctp-surface0);
+	background: var(--ctp-crust);
+}
+
+html [data-code-snippet] code {
+	font-size: 12px;
+	line-height: 1.625;
+}
+
+html [data-code-snippet][data-variant="block"] pre {
+	padding-block: 10px;
+	padding-inline-start: 12px;
+}
+
+/*
+ * A Markdown table: the soft (surface0) frame every box wears around its scroll box, the header row on mantle in
+ * semibold, surface0 rules between rows, 6px 12px in every cell, the first and last columns too (Elanor sets those flush
+ * with the text).
+ */
+html [class*="markdown-module_root"] [class*="table-module_container"] {
+	border: 1px solid var(--ctp-surface0);
+}
+
+html [class*="markdown-module_root"] [class*="table-module_row"] {
+	border-color: var(--ctp-surface0);
+}
+
+html [class*="markdown-module_root"] [class*="table-module_cell"][class*="table-module_cell"] {
+	padding: 6px 12px;
+}
+
+html [class*="markdown-module_root"] thead [class*="table-module_cell"] {
+	background: var(--ctp-mantle);
+	font-weight: 600;
+}
+
+/*
+ * Square chips, in the composer too: an upload, a paste, a quote and every mention (a file, a skill, a person). Elanor's
+ * soft chip is a pill (`radius-full`, kept round for switches); its remove button's own rule is (0,3,0), so the
+ * children's selector outranks it.
+ */
+html [data-chip-kind],
+html:root [data-chip-kind][data-chip-kind] > *,
+html:root [data-chip-kind][data-chip-kind] > *::before {
+	border-radius: 0;
+}
+
+/*
+ * A skill's mention: yellow words and icon on a 15% yellow wash inside a 40% yellow frame. A skill the agent can't read
+ * keeps Elanor's warning look.
+ */
+html [data-chip-kind="mention"][data-mention-type="pi.prompt.skill"]:not([data-mention-unavailable]) {
+	--chip-fill: color-mix(in srgb, var(--ctp-yellow) 15%, transparent);
+	--chip-fill-hover: color-mix(in srgb, var(--ctp-yellow) 22%, transparent);
+	--chip-fill-active: color-mix(in srgb, var(--ctp-yellow) 28%, transparent);
+	--chip-edge: color-mix(in srgb, var(--ctp-yellow) 40%, transparent);
+	color: var(--ctp-yellow);
+}
+
+html [data-chip-kind="mention"][data-mention-type="pi.prompt.skill"]:not([data-mention-unavailable]) > * {
+	color: inherit;
+}

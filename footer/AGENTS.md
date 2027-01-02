@@ -2,7 +2,8 @@
 
 What it does for people is in `README.md`.
 
-- The web facet only loads `footer.module.css`: no settings, no agent tools.
+- The web facet only loads `footer.module.css`: no settings, no agent tools. Pi Roam lets a plugin replace the row
+  (`ComposerFooterView`), but without the pieces other plugins add to it, and with all figures in one piece.
 - The built-in row nests where it works and the figures in groups of their own. The stylesheet makes those groups
   `display: contents`, so each piece is an item of the row placed by `order`, and the middle and end groups each start
   with an automatic margin.

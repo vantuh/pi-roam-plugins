@@ -4,8 +4,9 @@
 import { PI_WORKSPACE, type SelectionRow, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { usePageSlot, useSelection } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { AllProjects, AllSessions, type Color, colorsOf } from "./colors.ts";
-import { type Counts, countsOf } from "./counts.ts";
+import { type Color, colorsOf } from "./row/colors.ts";
+import { type Counts, countsOf } from "./row/counts.ts";
+import { AllProjects, AllSessions } from "./selections.ts";
 import { SilentSessions, withoutStatus } from "./silent.ts";
 import { useWaiting, type Waiting } from "./waiting.ts";
 import { useWhole } from "./whole.ts";

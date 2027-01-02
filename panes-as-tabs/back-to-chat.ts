@@ -7,10 +7,8 @@
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { useOpenConversation } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback } from "react";
+import { TRANSCRIPT } from "./area.ts";
 import { frameOf } from "./panes.ts";
-
-/** The chat's pane id, as the area names it. */
-const TRANSCRIPT = "transcript";
 
 /** How long the chat may take to show before the composer's focus is given up. */
 const WAIT_MS = 1000;

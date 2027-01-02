@@ -3,8 +3,8 @@
 
 import type { EpochMs, SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { markOf, type SessionStatus } from "@earendil-works/pi-roam/v1/web/sessions";
-import { pathsOf } from "./search.ts";
-import type { Waiting } from "./waiting.ts";
+import { pathsOf } from "../switcher/search.ts";
+import type { Waiting } from "../waiting.ts";
 
 type Row = Pick<SelectionRow, "row" | "parent" | "name" | "touchedAt" | "attention" | "summary" | "marks">;
 

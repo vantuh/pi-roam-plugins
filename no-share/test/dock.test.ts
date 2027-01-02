@@ -1,6 +1,6 @@
 // The page without Share in a browser: in the session's dock no chip and no room kept for its line, while the button of the
 // agents' temporary Admin still shows as long as they hold it; and no line for it in the command menu.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, it } from "node:test";

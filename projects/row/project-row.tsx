@@ -5,13 +5,13 @@ import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useMessages, usePageView } from "@earendil-works/pi-roam/v1/web";
 import type { RailRow } from "@earendil-works/pi-roam/v1/web/coding";
 import { SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
-import { WaitingNumber } from "./asking.tsx";
+import { WaitingNumber } from "../asking.tsx";
+import { useColor, useCounts } from "../lists.ts";
+import { messages } from "../messages.ts";
+import rowEnd from "../row-end.module.css";
 import colors from "./colors.module.css";
 import { lettersOf } from "./letters.ts";
-import { useColor, useCounts } from "./lists.ts";
-import { messages } from "./messages.ts";
 import styles from "./project-row.module.css";
-import rowEnd from "./row-end.module.css";
 
 /** A project's letters on its colour (grey until the projects are read). */
 export function Tile({

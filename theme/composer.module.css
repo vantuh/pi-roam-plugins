@@ -1,0 +1,107 @@
+/*
+ * The composer and the row of figures under it, by the transcript's `data-composer-…` marks. Elanor's own rules lie in a
+ * cascade layer, so these unlayered ones win.
+ */
+
+/* The box: sunken (crust) behind a surface1 frame that turns mauve while you write in it. */
+html [data-composer-field] {
+	background: var(--ctp-crust);
+	border-color: var(--ctp-surface1);
+	transition: border-color var(--semantic-transition-feedback);
+}
+
+html [data-composer-field]:focus-within {
+	border-color: var(--ctp-mauve);
+}
+
+/*
+ * While the agent works, a band of light glides along the box's foot (Ultimate's, https://github.com/HazAT/ultimate).
+ * Stop says that it works; it gives way to Send while something is written, and the light with it. Transform only, so
+ * the compositor moves it. The band is as wide as the light and stops at the box's edges: past them it would widen what
+ * scrolls around the composer (a clip-path hides it there, but still counts).
+ */
+html [data-composer-field]:has([data-composer-stop]) {
+	position: relative;
+}
+
+html [data-composer-field]:has([data-composer-stop])::after {
+	position: absolute;
+	inset-block-end: 0;
+	inset-inline: 30%;
+	block-size: 2px;
+	background: linear-gradient(90deg, transparent, var(--ctp-mauve), transparent);
+	content: "";
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html [data-composer-field]:has([data-composer-stop])::after {
+		animation: composer-glide 2.4s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes composer-glide {
+	from {
+		transform: translateX(-75%);
+	}
+
+	to {
+		transform: translateX(75%);
+	}
+}
+
+/* Send: a filled mauve square with the arrow in crust; faded while there is nothing to send. */
+html [data-composer-send] {
+	background: var(--ctp-mauve);
+	color: var(--ctp-crust);
+}
+
+html [data-composer-send]:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--ctp-mauve) 88%, var(--ctp-crust));
+}
+
+html [data-composer-send]:disabled {
+	opacity: 0.4;
+}
+
+/* Stop: a red tint with a red square. */
+html [data-composer-stop] {
+	background: color-mix(in srgb, var(--ctp-red) 20%, transparent);
+	color: var(--ctp-red);
+}
+
+html [data-composer-stop]:hover {
+	background: color-mix(in srgb, var(--ctp-red) 30%, transparent);
+}
+
+/*
+ * Phone, writing: the composer's dock keeps no room below itself while its field has the focus, so the field and its
+ * footer row stand right on the keyboard (6px, the composer's own padding). Pi Roam does this only when it sees the
+ * keyboard take room (`data-keyboard-up`); on iOS the dock kept its 24px or the home indicator's 34px safe area, which
+ * stays while the keyboard covers it, so the gap above the keyboard was too big.
+ */
+@media (pointer: coarse) and (not (any-pointer: fine)) {
+	html [data-main-foot]:has([data-composer] [data-composer-field]:focus-within) {
+		padding-block-end: 0;
+	}
+}
+
+/*
+ * The figures under the composer (tok/s, cache, context, the branch, the usage limits) in mono. The pickers keep sans:
+ * they show models' names, not their ids.
+ */
+html [data-composer-footer] :is([data-figure], [data-vantuh-speed], [data-vantuh-branch], [data-vantuh-limits]),
+html [data-composer-footer] :is([data-figure], [data-vantuh-speed], [data-vantuh-branch], [data-vantuh-limits]) * {
+	font-family: var(--semantic-font-family-code);
+}
+
+/*
+ * The row's pieces (pickers, branch, figures, where it works, limits) hover and stay open on crust instead of a tint of
+ * the text. The variables are inherited, so only the row's own pieces change; popups are portalled out.
+ */
+html [data-composer-footer] {
+	--semantic-color-background-fill-ghost-hover: var(--ctp-crust);
+	--semantic-color-background-fill-ghost-active: var(--ctp-crust);
+	--semantic-color-background-fill-ghost-neutral-hover: var(--ctp-crust);
+	--semantic-color-background-fill-ghost-neutral-active: var(--ctp-crust);
+}

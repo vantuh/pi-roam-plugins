@@ -6,9 +6,9 @@ import { it } from "node:test";
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { ReadAt } from "@earendil-works/pi-roam/v1/sessions";
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
-import { colorsOf } from "../colors.ts";
-import { countsOf } from "../counts.ts";
-import { lettersOf } from "../letters.ts";
+import { colorsOf } from "../row/colors.ts";
+import { countsOf } from "../row/counts.ts";
+import { lettersOf } from "../row/letters.ts";
 import { withoutStatus } from "../silent.ts";
 
 const id = (name: string) => name as WorkspaceId;
