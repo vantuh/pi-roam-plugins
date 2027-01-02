@@ -143,8 +143,6 @@ Serious things first. Where there is no line about the README, it says what the 
 
 Pi has a place for a mic, but no speech of its own.
 
-**Could go:** `programs.ts` (45 lines) is the same file as `limits/programs.ts`; one should import the other.
-
 ### web-search
 
 Pi has neither tool. Its MCP plugin could reach Exa's server, which offers both, without any code of ours; then every

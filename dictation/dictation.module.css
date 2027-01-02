@@ -5,7 +5,7 @@
 	display: inline-flex;
 	align-items: center;
 	min-inline-size: 0;
-	/* A little air before Send, as pi-durable-agent's mic has (mr-1). */
+	/* A little air before Send. */
 	margin-inline-end: 0.25rem;
 }
 

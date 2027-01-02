@@ -1,7 +1,7 @@
 /*
  * The split Send while the agent works: the mode's name beside the arrow, and the menu's chevron, filled with the
- * accent as pi-durable-agent's (the theme maps Elanor's primary fill to mauve, its text on it to crust). Last in the
- * row: Stop stands before it (the part's entry is `display: contents`, so the split is the flex item).
+ * accent (the theme maps Elanor's primary fill to mauve, its text on it to crust). Last in the row: Stop stands before
+ * it (the part's entry is `display: contents`, so the split is the flex item).
  */
 .wrap {
 	display: inline-flex;

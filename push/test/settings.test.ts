@@ -1,6 +1,6 @@
 // The Notifications page of the person's settings in a browser. The push service and the worker are stand-ins in the
 // page, so nothing leaves the machine.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";

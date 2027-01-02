@@ -11,7 +11,7 @@ import type { Piece } from "./pieces.ts";
 const AHEAD = 2;
 
 /** `piece` said, as a WAV; ends early with `signal`. */
-export type Say = (piece: Piece, signal: AbortSignal) => Promise<Uint8Array>;
+type Say = (piece: Piece, signal: AbortSignal) => Promise<Uint8Array>;
 
 /**
  * The page may not play from its own memory: it was loaded before the plugin, whose permission for it (`server.ts`) a page

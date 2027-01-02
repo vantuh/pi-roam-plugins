@@ -201,7 +201,10 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
 | --- | --- |
 | `npm run check` | types, Biome (`npm run format` first), `pi-roam plugin check`. Its warnings about dashes in names and about `exports` are expected. If it says your Node is too old, put a newer one first on the `PATH` |
 | `npm test` | every `*/test/*.test.ts` but the browser tests, about a minute; not a `.test.tsx`, of which we have none; they need `@testing-library/dom` first *(Pi: `testing.md`, "Commands")* |
-| `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> node --test --test-concurrency=1 <files>` | browser tests: only the files you need, one at a time |
+| `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh node --test --test-concurrency=1 <files>` | browser tests: only the files you need, one at a time |
+
+[`quiet-chromium.sh`](../projects/test/quiet-chromium.sh) starts the Chromium that Playwright downloaded, without sound.
+Started as it is, its tones come out of the speakers of whoever works on that machine.
 
 - **Test the main path and each bug that really happened,** with the cheapest kind that can prove it: a function alone,
   a server, an agent with a scripted model, a browser last *(Pi: `testing.md`, "Which test")*. Break the line once and

@@ -7,7 +7,7 @@ import type { AgentConversation, ImageReference } from "@earendil-works/pi-roam/
 import { type Held, useAction } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useEffectEvent, useState } from "react";
 
-export type Shown = { readonly src?: string; readonly failed?: true };
+type Shown = { readonly src?: string; readonly failed?: true };
 
 type Size = { readonly width: number; readonly height: number };
 

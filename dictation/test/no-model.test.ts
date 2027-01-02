@@ -1,5 +1,5 @@
 // The mic on a machine without a speech model, in a browser: a press offers the models instead of recording.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -18,8 +18,7 @@ const SHEET = "[data-vantuh-dictation-models]";
 it("offers the models to download instead of recording", { skip: BROWSER_SKIP }, async () => {
 	const home = mkdtempSync(join(tmpdir(), "vantuh-dictation-test-"));
 	process.env.HOME = home;
-	// It takes the download from read-aloud.
-	const repository = await repositoryOf(["dictation", "read-aloud"]);
+	const repository = await repositoryOf(["dictation", "read-aloud"], ["limits"]);
 	const p = await openPage({ plugins: [repository.root], as: owner, viewport: DESKTOP }, context);
 	try {
 		const things = await thingsStore(p.server.host, context);

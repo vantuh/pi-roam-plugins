@@ -1,4 +1,4 @@
-/* The toasts, stacked at the page's top right, below the pane headers (as pi-durable-agent's session alerts). */
+/* The toasts, stacked at the page's top right, below the pane headers. */
 
 .stack {
 	position: fixed;

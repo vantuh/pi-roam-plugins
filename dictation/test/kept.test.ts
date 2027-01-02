@@ -1,7 +1,7 @@
 // What was said is never lost, in a browser with stand-ins for the microphone, the connection and the transcriber: the
 // connection breaks at each point on the way, the transcriber fails, the chat is left, the page is loaded anew. The words
 // come once, into the field they were said for.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -60,8 +60,7 @@ let board: string;
 
 before(async () => {
 	if (BROWSER_SKIP !== false) return;
-	// Dictation takes its models' download from read-aloud.
-	repository = await repositoryOf(["dictation", "read-aloud", "kanban"]);
+	repository = await repositoryOf(["dictation", "read-aloud", "kanban"], ["limits"]);
 	// Shorter parts, so that a second of sound has a few.
 	const contract = join(repository.root, "dictation/contract.ts");
 	writeFileSync(contract, readFileSync(contract, "utf8").replace("PART_BYTES = 150_000", "PART_BYTES = 16_000"));

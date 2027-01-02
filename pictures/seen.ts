@@ -19,7 +19,7 @@ export type Seen = { readonly pictures: readonly ImageReference[]; readonly befo
  * `items`. What a person attached is in their own message, so it never counts, nor does what stands in a fork from
  * the conversation it was forked from.
  */
-export function seenFor(items: readonly TranscriptItem[], at: number): Seen | undefined {
+function seenFor(items: readonly TranscriptItem[], at: number): Seen | undefined {
 	const last = items.findLastIndex((item) => item.kind === "entry" && answeredAt(item.entry) === at);
 	const answer = items[last];
 	if (answer?.kind !== "entry") return undefined;

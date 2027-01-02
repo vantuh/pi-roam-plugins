@@ -1,6 +1,6 @@
 // The speaker in a browser: it stands under a finished answer, and its first press asks before anything is downloaded.
 // And the speed's slider: it moves without saving and saves once let go.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, it } from "node:test";

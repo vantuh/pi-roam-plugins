@@ -1,17 +1,18 @@
-// The keys, the contact and the devices, in `vantuh.push.json` of the Pi's data directory (mode 0600), adapted from
-// pi-durable-agent's push extension (`server/store.ts`, `server/subscription.ts`). Nothing of a conversation is kept.
-// Each read looks at the file and changes run one at a time; a file that can't be read is an error, never replaced
-// (that would lose every device). The contact is the VAPID subject push services use to reach the Pi's owner.
+// The keys, the contact and the devices, in `vantuh.push.json` of the Pi's data directory (mode 0600). Nothing of a
+// conversation is kept. Each read looks at the file and changes run one at a time; a file that can't be read is an error,
+// never replaced (that would lose every device). The contact is the VAPID subject push services use to reach the Pi's
+// owner.
 
 import { randomUUID } from "node:crypto";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { invalid } from "@earendil-works/pi-roam/v1";
+import { LOCAL_HOST } from "./contract.ts";
 
 export type Device = { readonly endpoint: string; readonly keys: { readonly p256dh: string; readonly auth: string } };
 export type Vapid = { readonly publicKey: string; readonly privateKey: string };
 
-export type PushFile = {
+type PushFile = {
 	readonly version: 1;
 	readonly contact: string | null;
 	readonly vapid: Vapid | null;
@@ -37,7 +38,6 @@ const PUSH_HOSTS = [
 
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 const EMAIL = /^[^\s@<>,;:]+@[^\s@<>,;:]+\.[^\s@<>,;:]+$/;
-const LOCAL_HOST = /(^|\.)(localhost|local|internal)$|^\d+\.\d+\.\d+\.\d+$|^\[/;
 
 /** `contact` as a VAPID subject: `mailto:` an email, or an https address on a public name; else refused. */
 export function contactOf(contact: string): string {
@@ -83,7 +83,19 @@ export function deviceOf(endpoint: string, p256dh: string, auth: string): Device
 	return { endpoint: endpointOf(endpoint), keys: { p256dh, auth } };
 }
 
-/** The file `PushFile`s are kept in; see the file's head. */
+/** One store per data directory: its changes run one at a time, whoever makes them. */
+const stores = new Map<string, PushStore>();
+
+export function storeOf(dataDir: string): PushStore {
+	let store = stores.get(dataDir);
+	if (store === undefined) {
+		store = new PushStore(dataDir);
+		stores.set(dataDir, store);
+	}
+	return store;
+}
+
+/** The file with what is kept; see the head above. */
 export class PushStore {
 	readonly #path: string;
 	#turn: Promise<unknown> = Promise.resolve();
@@ -103,11 +115,11 @@ export class PushStore {
 		return parse(text);
 	}
 
-	/** Runs `change` on the file as it is now and saves what it gives (`null`: nothing), after the changes before it. */
-	update<T>(change: (file: PushFile) => { readonly file: PushFile | null; readonly result: T }): Promise<T> {
+	/** Runs `change` on the file as it is now and saves what it gives, after the changes before it. */
+	update<T>(change: (file: PushFile) => { readonly file: PushFile; readonly result: T }): Promise<T> {
 		const run = this.#turn.then(async () => {
 			const { file, result } = change(await this.read());
-			if (file !== null) await this.#write(file);
+			await this.#write(file);
 			return result;
 		});
 		this.#turn = run.catch(() => undefined);

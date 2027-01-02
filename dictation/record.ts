@@ -1,5 +1,5 @@
-// The page's half of dictation: record the microphone, resample to what the model takes (16 kHz mono 16-bit PCM), and
-// send it in parts; and the two tones. Ported from pi-durable-agent's `dictation` (itself from Pi Pocket's).
+// What the browser does for a dictation: gives the microphone, keeps the screen on, resamples to what the model takes
+// (16 kHz mono 16-bit PCM), cut into parts, and plays the two tones. After Pi Pocket's dictation.
 
 import { PART_BYTES, RATE } from "./contract.ts";
 

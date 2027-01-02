@@ -1,8 +1,7 @@
-// Send modes, as pi-durable-agent's composer has them: while the conversation's agent works, Send grows into a split
-// button naming how the message goes (Steer by default, Queue or Interrupt) with a menu to pick; idle, Send stays the
-// built-in one. The composer offers no hook for its Send, so this is a `controls` part that stands in for it while busy:
-// the built-in Send is hidden (Stop, shown with the field empty, stays), and the person's Send key (Enter) in the field
-// sends as the mode says.
+// Send modes: while the conversation's agent works, Send grows into a split button naming how the message goes (Steer by
+// default, Queue or Interrupt) with a menu to pick; idle, Send stays the built-in one. The composer offers no hook for its
+// Send, so this is a `controls` part that stands in for it while busy: the built-in Send is hidden (Stop, shown with the
+// field empty, stays), and the person's Send key (Enter) in the field sends as the mode says.
 //
 // - Steer: the composer's own submit (it steers).
 // - Queue: the person's Queue key (Alt+Enter) pressed on the field for them, so the composer sends it as a follow-up.
@@ -44,13 +43,8 @@ export default defineFacet((_host, self) => {
 	self.contribute(Translations, messages.translations);
 });
 
-type Mode = "steer" | "followUp" | "interrupt";
-
-const MODES: readonly { readonly mode: Mode; readonly line: "steerLine" | "followUpLine" | "interruptLine" }[] = [
-	{ mode: "steer", line: "steerLine" },
-	{ mode: "followUp", line: "followUpLine" },
-	{ mode: "interrupt", line: "interruptLine" },
-];
+const MODES = ["steer", "followUp", "interrupt"] as const;
+type Mode = (typeof MODES)[number];
 
 /** The transcript's keys that send, by their ids: the person's bindings of them, whatever they are. */
 const SEND: Command = { id: "pi.transcript.send", title: messages.message("steer") };
@@ -194,11 +188,8 @@ function SendModes({ where }: ComposerButtonProps) {
 	}, [listens, isSend, isQueue, isSendOther]);
 
 	if (!listens && notice === undefined) return null;
-	const offered = MODES.filter((each) => each.mode !== "followUp" || queueKey !== undefined).filter(
-		(each) => each.mode !== "interrupt" || abort !== undefined,
-	);
-	const shown = offered.some((each) => each.mode === mode) ? mode : "steer";
-	const line = MODES.find((each) => each.mode === shown)?.line ?? "steerLine";
+	const possible = { steer: true, followUp: queueKey !== undefined, interrupt: abort !== undefined };
+	const shown = possible[mode] ? mode : "steer";
 	const name = t(stopping ? "stopping" : shown);
 	const split = (
 		<span className={styles.split} data-vantuh-send-modes={stopping ? "stopping" : shown}>
@@ -207,7 +198,7 @@ function SendModes({ where }: ComposerButtonProps) {
 				className={styles.send}
 				disabled={empty || stopping}
 				onClick={() => send(shown)}
-				title={t(stopping ? "stoppingLine" : line)}
+				title={t(stopping ? "stoppingLine" : `${shown}Line`)}
 				type="button"
 			>
 				<ArrowUpwardIcon />
@@ -230,16 +221,16 @@ function SendModes({ where }: ComposerButtonProps) {
 								return false;
 							}}
 						>
-							{offered.map((each) => (
+							{MODES.filter((each) => possible[each]).map((each) => (
 								<Menu.Item
-									data-vantuh-send-mode={each.mode}
-									icon={each.mode === shown ? <CheckIcon /> : <span className={styles.blank} />}
-									key={each.mode}
-									onClick={() => setMode(each.mode)}
+									data-vantuh-send-mode={each}
+									icon={each === shown ? <CheckIcon /> : <span className={styles.blank} />}
+									key={each}
+									onClick={() => setMode(each)}
 								>
 									<span className={styles.item}>
-										<span>{t(each.mode)}</span>
-										<span className={styles.line}>{t(each.line)}</span>
+										<span>{t(each)}</span>
+										<span className={styles.line}>{t(`${each}Line`)}</span>
 									</span>
 								</Menu.Item>
 							))}

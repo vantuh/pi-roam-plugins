@@ -1,7 +1,7 @@
 // The composer's mic in a browser, with a tone for a voice and a stand-in for the transcriber: its words wait in the
 // field until "Send by itself" is on, then they go as the message, and while the agent works as send-modes says. Words
 // that a broken connection held up wait. The screen stays on while it records. Words said before another tab hid the chat on a phone wait too.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { it } from "node:test";
@@ -33,8 +33,7 @@ const SWITCH = "[data-vantuh-dictation-auto-send]";
 hearsAlways("Fix the login");
 
 it("sends a dictation by itself only once that is on", { skip: BROWSER_SKIP }, async () => {
-	// Dictation takes its models' download from read-aloud.
-	const repository = await repositoryOf(["dictation", "read-aloud", "send-modes"]);
+	const repository = await repositoryOf(["dictation", "read-aloud", "send-modes"], ["limits"]);
 	const p = await openPage({ plugins: [repository.root, TEST_MODEL_PROVIDER], as: owner, viewport: DESKTOP }, context);
 	try {
 		await p.browser.call("Page.addScriptToEvaluateOnNewDocument", { source: NETWORK });

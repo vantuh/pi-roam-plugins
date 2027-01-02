@@ -11,4 +11,4 @@ What it does for people is in `README.md`.
   for less than those three seconds, so the session's next end isn't missed.
 - The Selection is read a first page only, fifty rows. Those at work come first, so what ends was on it.
 - `test/run-ends.test.ts` has the rules.
-- `test/toast.test.ts` runs in a browser, only when asked (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`).
+- `test/toast.test.ts` runs in a browser, only when asked (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`).

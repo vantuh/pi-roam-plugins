@@ -1,6 +1,6 @@
 // Interrupt in a browser, with its Stop held back on the way to the session: it says that it waits, sends only what
 // stood there, and says when the Stop failed. It is about the real composer, so it takes the whole page.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, it } from "node:test";

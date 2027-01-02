@@ -1,5 +1,5 @@
 // The toast in a browser: a session that stops working says "Finished", one whose run failed says so instead.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, it } from "node:test";

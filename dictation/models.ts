@@ -23,7 +23,7 @@ const handy = (repo: string, commit: string, file: string, size: number, sha256:
 });
 
 /** What is offered for download. */
-export const DOWNLOADS: Readonly<Record<OfferId, Download>> = {
+const DOWNLOADS: Readonly<Record<OfferId, Download>> = {
 	"parakeet-ultra": handy(
 		"parakeet-ultra-gguf",
 		"a1539be1b849ea7463b88343e5277b373d0c4ea9",

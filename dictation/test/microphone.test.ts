@@ -1,6 +1,6 @@
 // The microphone never stays on, in a browser with a stand-in for it that answers only when the test says so: each way
 // out of a dictation, while the mic waits for the microphone and while it records, leaves no track live.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { appendFileSync } from "node:fs";
@@ -57,8 +57,7 @@ let other: WorkspaceId;
 
 before(async () => {
 	if (BROWSER_SKIP !== false) return;
-	// Dictation takes its models' download from read-aloud.
-	repository = await repositoryOf(["dictation", "read-aloud"]);
+	repository = await repositoryOf(["dictation", "read-aloud"], ["limits"]);
 	p = await openPage({ plugins: [repository.root], as: owner, viewport: DESKTOP }, context);
 	await p.browser.call("Page.addScriptToEvaluateOnNewDocument", { source: STAND_IN });
 	const things = await thingsStore(p.server.host, context);

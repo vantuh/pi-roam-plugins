@@ -1,10 +1,9 @@
-// The service worker's script, served at `WORKER_URL` (`server.ts`), adapted from pi-durable-agent's push extension
-// (`assets/sw.js`). It only shows pushes and opens them: Pi Roam's own worker (`/sw.js`, scope `/`) keeps the app, so
-// this one is registered under the plugin's folder and never controls a page. A pressed notification focuses an open
-// window and asks it to show the session over `OPEN_CHANNEL` (a worker that doesn't control a page can't navigate it),
-// or opens the session's address in a new one. The press is also left in Cache Storage (`OPEN_CACHE`): iOS opens a
-// killed Home Screen app at its start address whatever `openWindow` names, and a page still loading misses the channel,
-// so the page takes it from there once it runs.
+// The service worker's script, served at `WORKER_URL` (`server.ts`). It only shows pushes and opens them: Pi Roam's own
+// worker (`/sw.js`, scope `/`) keeps the app, so this one is registered under the plugin's folder and never controls a
+// page. A pressed notification focuses an open window and asks it to show the session over `OPEN_CHANNEL` (a worker
+// that doesn't control a page can't navigate it), or opens the session's address in a new one. The press is also left
+// in Cache Storage (`OPEN_CACHE`): iOS opens a killed Home Screen app at its start address whatever `openWindow` names,
+// and a page still loading misses the channel, so the page takes it from there once it runs.
 
 import { OPEN_CACHE, OPEN_CHANNEL, OPEN_KEY } from "./contract.ts";
 

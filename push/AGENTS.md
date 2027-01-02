@@ -2,6 +2,16 @@
 
 What it does for people is in `README.md`.
 
+| | |
+| --- | --- |
+| `notify.ts` | on the server: when a push goes, and to whom |
+| `web-push.ts` | how one is signed, encrypted and sent |
+| `store.ts` | the file with the keys, the contact and the devices |
+| `server.ts` | what the page can ask for (`contract.ts`), and the worker's address |
+| `web.tsx` | on the page: whether somebody is at it |
+| `settings.tsx` | turning it on and off for this device |
+| `sw.ts`, `pressed.ts` | the service worker, which shows a push and says that it was pressed; the page, which opens its session |
+
 - **When.** The server follows the sessions itself and asks [`finished/run-ends.ts`](../finished/run-ends.ts) whether a
   run ended and how, as the page of `finished` does. An Apply or a restart forgets the ends it was waiting on.
 - **At Pi.** As a run ends the server asks all open pages (the event `Push.asked`). One that is visible, in focus and

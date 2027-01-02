@@ -1,7 +1,7 @@
 // The row of pictures in a browser: under the answer they led to, beside `read-aloud`'s speaker, wide and on a phone, with
 // their files long deleted; the viewer; and an answer far above what the page holds. The transcript, its list and its
 // history are Pi Roam's own, so it takes the whole page.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";

@@ -1,6 +1,6 @@
 // `Dictation {}` on the server, for the Pi's owners: a recording sent in parts, then transcribed whole on this machine;
-// the models to choose from and to download. And the person's three preferences: the language said, the model, and whether a dictation
-// is sent by itself. Data only.
+// the models to choose from and to download. And the person's three preferences: the language said, the model, and whether a
+// dictation is sent by itself. Data only.
 
 import {
 	arr,

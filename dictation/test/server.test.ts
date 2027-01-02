@@ -16,7 +16,7 @@ const pcm = Buffer.alloc(16_000).toString("base64");
 let repository: Awaited<ReturnType<typeof repositoryOf>>;
 let t: TestServer;
 before(async () => {
-	repository = await repositoryOf(["dictation", "read-aloud"]);
+	repository = await repositoryOf(["dictation", "read-aloud"], ["limits"]);
 	t = await testServer({ plugins: [repository.root] }, context);
 });
 after(async () => {

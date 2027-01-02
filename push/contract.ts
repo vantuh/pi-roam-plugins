@@ -26,6 +26,9 @@ const Endpoint = str({ min: 1, max: 2048 });
 /** What `Push.asked` carries: nothing but that it was asked. */
 export const Asked = obj({});
 
+/** A host's name that says nothing outside this machine or its network, so no contact for a push service. */
+export const LOCAL_HOST = /(^|\.)(localhost|local|internal)$|^\d+\.\d+\.\d+\.\d+$|^\[/;
+
 export const Push = pushPlugin.remote("push", {
 	// The page and the server reload together.
 	version: 1,

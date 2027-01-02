@@ -21,7 +21,7 @@ const IDLE_MS = 10 * 60_000;
 /** What of the Pi's environment the server gets: what a system needs, never the Pi's own secrets. */
 const PASSED = /^(TMPDIR|HOME)$/;
 
-export type Saying = {
+type Saying = {
 	readonly text: string;
 	readonly language: SpokenLanguage;
 	readonly voice: VoiceName;
