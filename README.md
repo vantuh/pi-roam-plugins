@@ -115,8 +115,8 @@ A few need something of their own first: [dictation](dictation/) a speech model,
 Some of these I brought over from an older project of mine. Other ideas and some code come from
 [Ultimate](https://github.com/HazAT/ultimate), [i-need-to-pi](https://github.com/Mayhopar/i-need-to-pi),
 [Pi Pocket](https://github.com/TannerMidd/pi-pocket), [Strata](https://github.com/Niko1221/Strata),
-[pi-web-access](https://github.com/nicobailon/pi-web-access) and
-[pi-roam-voice](https://github.com/badlogic/pi-roam-voice). Much of the plugin guide comes from
+[pi-web-access](https://github.com/nicobailon/pi-web-access),
+[pi-roam-voice](https://github.com/badlogic/pi-roam-voice) and [Ponytail](https://github.com/DietrichGebert/ponytail). Much of the plugin guide comes from
 [Rui Carmo's plugins](https://github.com/rcarmo/pi-roam-plugins).
 
 ## License

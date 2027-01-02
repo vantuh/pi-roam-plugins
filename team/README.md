@@ -71,8 +71,9 @@ subagents stand one step in, along a thin line.
 
 - **Each task becomes one commit** on its target, with the message its coordinator wrote. `git revert` takes it back.
 - **Code needs a review.** Without a reviewer's verdict on the code as it is, or with something open that blocks, a task
-  can't be handed in. A change of Markdown or pictures alone needs none. After three reviews in a row that found something
-  blocking, the coordinator stops and asks you.
+  can't be handed in. A change of Markdown or pictures alone needs none. The reviewer also names code that
+  needn't be there, which alone never blocks. After three reviews in a row that found something blocking, the coordinator
+  stops and asks you.
 - **Checks come before the question,** so you are asked only about what passed. The question folds up what changed and the
   commands that passed; once answered, it says who said what and when. **Not yet** sends your words back to the coordinator.
 - **Open changes** in the question shows the code in Pi's Changes pane, from the Inbox too: the one commit that would land,

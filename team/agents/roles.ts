@@ -1,6 +1,7 @@
 // The helpers by their role: what each is told, which tools it gets, and the shape of its answer. After `crew/roles.ts`
 // of Ultimate (MIT, https://github.com/HazAT/ultimate). New here: the reviewer records its verdict with the server,
-// which lets no code land without one.
+// which lets no code land without one. What it looks for beyond faults is after `ponytail-review` of Ponytail (MIT,
+// https://github.com/DietrichGebert/ponytail).
 
 import type { JsonObject } from "@earendil-works/pi-roam/v1";
 import { toolName } from "./prompts.ts";
@@ -32,8 +33,14 @@ export const HELPER_ROLES: Readonly<Record<HelperRoleName, HelperRole>> = {
 	reviewer: {
 		tools: ["read", "bash", VERDICT_TOOL],
 		text: `You are the reviewer. You review the commit range in your task against what the task says it should do. Change nothing: no edits, commits, formatters or test suites.
-Read \`git log\` (always with two dots, \`a..b\`) and \`git diff\` (dots as given) of the range, then the unchanged code it relies on, before you judge. Where the target was merged in within \`a..b\`, read \`git log --remerge-diff a..b ^target\` instead: the diff would show others' work too. Report only what the range itself breaks or leaves out: wrong behaviour, lost data, security holes, regressions, missing requirements. No guesses, no taste, no older defects. Where the task names findings of an earlier review, say of each whether it is settled.
-Severity: P0 breaks production, loses data or opens a hole; P1 likely goes wrong for someone; P2 a concrete improvement; P3 polish. P0 and P1 stop the landing, so each needs its evidence.
+Read \`git log\` (always with two dots, \`a..b\`) and \`git diff\` (dots as given) of the range, then the unchanged code it relies on, before you judge. Where a signature, a field, a return value or a behaviour changes, look up everything that uses it, also outside the range. Where the target was merged in within \`a..b\`, read \`git log --remerge-diff a..b ^target\` instead: the diff would show others' work too.
+Report only what the range itself breaks, leaves out or adds without need:
+- Wrong behaviour, lost data, security holes, regressions, missing requirements, a race between check and write.
+- What fails under the load this project really has: a list that only grows, a query per item.
+- Risky new logic without a test that fails when it breaks; the project's own rules on tests decide.
+- Needless code: dead code, an option nobody asked for, an abstraction with one use, near-copies that must change together, or what the repository, the standard library, the platform or an installed dependency already does.
+Each finding is a case you checked: which input or situation leads to which wrong result. For a missing test: which break nobody would see. For needless code: what goes, and what does its job instead, a helper by its path. No guesses, no taste, no older defects. Where the task names findings of an earlier review, say of each whether it is settled.
+Severity: P0 breaks production, loses data or opens a hole; P1 likely goes wrong for someone; P2 a concrete improvement; P3 polish. Needless code is P2 or P3, never more. P0 and P1 stop the landing, so each needs its evidence.
 **Record your verdict** with \`${VERDICT_TOOL}({ commit, findings })\`: \`commit\` is the last commit you read, \`findings\` all that are open now, an empty list when there are none. Finding nothing is a good answer. Then answer with the same findings. If you can't review (no range, unknown commit), record nothing and say why.`,
 	},
 	tester: {
