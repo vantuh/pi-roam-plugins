@@ -128,5 +128,5 @@ store; `test/models.test.ts` chooses the roles' models, in a browser too; `test/
 the card's height while its words are gone, reads Main's chat and finds the memory's row in a browser; `test/memory.test.ts` has this plugin beside `../memory` and without
 it, and hands over the notes from before; `test/open-changes.test.ts` looks at the asked commit in the Changes pane, with
 real git and in a browser; `test/rail.test.ts` looks at the sidebar with this plugin alone and beside projects,
-panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). `TEAM_WORKTREES` puts the worktrees
-elsewhere, `TEAM_PICTURES` names a folder for pictures of those in a browser.
+panes-as-tabs and rail-keys (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh`). `TEAM_WORKTREES`
+puts the worktrees elsewhere, `TEAM_PICTURES` names a folder for pictures of those in a browser.

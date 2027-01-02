@@ -1,6 +1,6 @@
 // Both looks in a browser, over made-up figures: what a card and the meter say, what opens and closes them, and that
 // looking asks nobody.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, before, it, mock } from "node:test";

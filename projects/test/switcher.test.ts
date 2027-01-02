@@ -29,6 +29,7 @@ import {
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
 import { ProjectsApp } from "../plugin.ts";
+import { openDrawer } from "./drawer.ts";
 import { repositoryOf } from "./repository.ts";
 
 /** `team` imports from it, and without it doesn't start. */
@@ -381,7 +382,7 @@ it(
 it("fits a phone, in the drawer and with it closed", { skip: BROWSER_SKIP }, async () => {
 	await open(["projects"], { viewport: PHONE });
 	await show(cart);
-	await p.browser.click("[data-coding-rail-open]");
+	await openDrawer(p.browser);
 	await sidebar(shop);
 	await p.browser.settled(TITLE);
 	assert.ok((await p.browser.box(TITLE)).height >= 40);
@@ -418,7 +419,7 @@ it("shows the project before in a long list, a deep tree and at 320px", { skip: 
 	await show(within);
 	await sidebar(deep);
 	await show(fix);
-	await p.browser.click("[data-coding-rail-open]");
+	await openDrawer(p.browser);
 	await sidebar(plugins);
 	await openList();
 	await highlighted(deep);

@@ -1,7 +1,7 @@
 // A card of the project's board goes to its Main (`../../kanban/takers.ts`): on a real server with both plugins, given by
 // a person who presses, read and moved by Main with the board's own tools. Then the card follows the tasks started for it.
 // What a browser shows of both runs only when asked:
-// `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { cp, readFile } from "node:fs/promises";
@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { after, afterEach, describe, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
+	ChordError,
+	type Context,
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
 	type PiRoamPrincipal,
@@ -35,7 +37,9 @@ import {
 	thingsStore,
 } from "@earendil-works/pi-roam/v1/testing";
 import { type BoardId, BoardKind, type Task } from "../../kanban/contract.ts";
+import { takeIntoWork } from "../../kanban/dispatch.ts";
 import { KanbanStore } from "../../kanban/store.ts";
+import { CardTakers } from "../../kanban/takers.ts";
 import { attachFile } from "../../kanban/transfer.ts";
 import { repositoryOf } from "../../projects/test/repository.ts";
 import { FINAL_STATES } from "../contract.ts";
@@ -233,6 +237,31 @@ it("is refused to who may not take cards, and to agents; one kept from Main gets
 	}
 	const names = ["Back, none", "Back, viewer", "Kept out, none", "Kept out, viewer", "Main"];
 	assert.deepEqual((await sessions()).sort(), names);
+});
+
+it("is with Main once, on one press, when Main's worker leaves as it is told", async () => {
+	await open();
+	const task = await card("Fix login");
+	const { host } = w.server;
+	let sent = 0;
+	// Only the message is sent without naming whom it acts for. The first one is placed, and its answer lost with the link.
+	const leaving = {
+		root: async <T>(fn: (ctx: Ctx<PiRoamPrincipal>) => Promise<T>, ctx: Context, as?: { principal: Person }) => {
+			const answer = await host.root(fn, ctx, as);
+			if (as === undefined && ++sent === 1)
+				throw new ChordError({ code: "unavailable", message: "the link closed" });
+			return answer;
+		},
+	};
+	const runtime = { value: { host: leaving } as unknown as ServerRuntime };
+	const takers = await host.registry(CardTakers, context);
+	const { session } = await w.root(async (ctx) => {
+		const parts = { runtime, takers, store: await ctx.get(KanbanStore, {}) };
+		return host.root((mine) => takeIntoWork(parts, cards, task, mine), ctx, { principal: w.me });
+	});
+	assert.deepEqual([session, sent], [w.main, 2]);
+	assert.equal((await stored(task)).column, "doing");
+	assert.equal(told(await read(w.main, "answered", (text) => text.includes("Noted.")), task), 1);
 });
 
 async function switchTeam(server: TestServer, on: boolean): Promise<void> {

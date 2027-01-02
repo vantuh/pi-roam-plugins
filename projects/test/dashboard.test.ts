@@ -70,6 +70,12 @@ async function facts(name: string, state: State, minutes = 0): Promise<void> {
 	await setRowFacts(all, SessionWorkspace, { row: id(name), touchedAt, attention, summary }, context);
 }
 
+/** Leaves the sessions shown so far, until their workers are gone: each tells how its session is, over what `facts` says. */
+async function rested(): Promise<void> {
+	await dashboard();
+	while (Object.keys(await p.server.workers(context)).length > 0) await new Promise((next) => setTimeout(next, 50));
+}
+
 const asks = (name: string) =>
 	agentAsks(p.server.host, sessionOf(id(name)), Question, { input: { question: "Merge it?" }, why: "" }, context);
 
@@ -294,6 +300,7 @@ it("opens a project's Main where it has a team", { skip: BROWSER_SKIP, timeout: 
 	await p.browser.click("[data-vantuh-project]");
 	await p.browser.click(`[data-vantuh-choice="${id("trader")}"]`);
 	await at("Night run");
+	await rested();
 	await facts("Night run", "working");
 	await facts("One", "working");
 	await press("trader", "trader's Main", true);
@@ -315,6 +322,7 @@ it("opens a project's Main where it has a team", { skip: BROWSER_SKIP, timeout: 
 	await at("Night run");
 
 	// The session of a finished task makes no card, as long as the plugin is on to say which it is.
+	await rested();
 	await facts("Night run", "failed");
 	await landed("trader", "Night run");
 	const card = (shown: boolean) =>

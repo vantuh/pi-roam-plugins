@@ -213,6 +213,16 @@ Pi's controls come from `@earendil-works/pi-roam/v1/web`, Elanor's (Pi's design 
 [`quiet-chromium.sh`](../projects/test/quiet-chromium.sh) starts the Chromium that Playwright downloaded, without sound.
 Started as it is, its tones come out of the speakers of whoever works on that machine.
 
+**A test that fails now and then** didn't wait for something. Find out what, by a delay at the place you suspect (most often
+between measuring where a thing is and pressing there) or with `PI_ROAM_PAGE_SLOWDOWN=6`, and wait for that, never longer.
+
+- `settled` sees what moves inside the element it names, not that the whole around it still moves. Name that whole, and
+  open a phone's sidebar with `openDrawer` from [`projects/test/drawer.ts`](../projects/test/drawer.ts).
+- What is on the screen may not be done: a question is read again as it comes into its session's chat, and drops a press
+  meanwhile (`placed` in `team/test/world.ts`).
+- A session's worker leaves after 0.3 seconds at rest on a test server, after 5 minutes in life. A call that comes in
+  just then fails with "the link closed": code that has to get through sends it once more, under the same id.
+
 **Scrolling on an iPhone** shows only in Safari itself, as Chromium keeps the reader's place where Safari doesn't. It can be
 measured without a window, in a simulator of your own (`xcrun simctl create`, `bootstatus -b`, at the end `delete`; its
 start is the heaviest part):

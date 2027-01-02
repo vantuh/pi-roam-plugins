@@ -53,6 +53,6 @@ first one holding that login, once and never retried (`spends.ts`).
 ## Tests
 
 `npm test`: the readers over made-up answers (`recorded.ts`) and a made-up `kiro-cli` (`fake-kiro.ts`), the age of a
-figure and the tightest window, and a session's worker with made-up logins on a real server. `test/rings.test.ts` runs in
-a browser, only when asked (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`). No test asks a real provider or spends a
-real reset.
+figure and the tightest window, and a session's worker with made-up logins on a real server. `test/rings.test.ts` runs
+in a browser, only when asked (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh`). No test asks a
+real provider or spends a real reset.

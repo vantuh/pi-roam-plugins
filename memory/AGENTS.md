@@ -35,7 +35,8 @@ What it does for people is in `README.md`.
 
 ## Tests
 
-`test/server.test.ts`: who may read and write, and the rules for a change. `test/section.test.ts`: which changes a model is
-told of. `test/agents.test.ts`: what sessions, a subagent and a session below get, with scripted models. `test/page.test.ts`:
-the page, the row and + New in a browser (`PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`; `MEMORY_PICTURES` names a folder
-for pictures). The two plugins together, and the notes from the time before this one, are in `../team/test/memory.test.ts`.
+`test/server.test.ts`: who may read and write, and the rules for a change. `test/section.test.ts`: which changes a
+model is told of. `test/agents.test.ts`: what sessions, a subagent and a session below get, with scripted models.
+`test/page.test.ts`: the page, the row and + New in a browser (`PI_ROAM_BROWSER_TESTS=1
+CHROMIUM_BIN=projects/test/quiet-chromium.sh`; `MEMORY_PICTURES` names a folder for pictures). The two plugins
+together, and the notes from the time before this one, are in `../team/test/memory.test.ts`.

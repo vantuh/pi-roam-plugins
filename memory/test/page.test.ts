@@ -1,5 +1,6 @@
 // A project's memory in a browser: its row in the sidebar, making it with + New, and its page. Runs only when asked:
-// `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`. `MEMORY_PICTURES` names a folder for pictures.
+// `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`. `MEMORY_PICTURES` names a folder for
+// pictures.
 
 import assert from "node:assert/strict";
 import { after, afterEach, it } from "node:test";
@@ -14,6 +15,7 @@ import {
 	person,
 	TEST_MODEL_PROVIDER,
 } from "@earendil-works/pi-roam/v1/testing";
+import { openDrawer } from "../../projects/test/drawer.ts";
 import { repositoryOf } from "../../projects/test/repository.ts";
 import { type MemoryId, MemoryKind, type NoteOp } from "../contract.ts";
 import { Places } from "./world.ts";
@@ -230,7 +232,7 @@ for (const [name, viewport] of [
 			context,
 		);
 		const rail = async () => {
-			if (viewport === PHONE) await p.browser.click("[data-coding-rail-open]");
+			if (viewport === PHONE) await openDrawer(p.browser);
 		};
 		await p.open(`/at/w/${session}?app=${CodingApp}`);
 		await rail();

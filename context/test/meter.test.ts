@@ -1,6 +1,6 @@
 // The popover of Pi Roam's context figure with this plugin's rows in it, in a browser: they stand in Pi's own page and
 // come from Session Info's own object, so it takes the whole of both. A run asks the session's worker for nothing.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";

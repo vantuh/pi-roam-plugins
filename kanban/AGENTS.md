@@ -34,7 +34,8 @@ Each stylesheet lies beside what it styles: a card's is `board/card.module.css`,
   name. The server alone decides: the slot only says what it will do. Nothing is stored: a task is with the taker while
   its session is the taker's, and is free for them again in `todo`.
 - **A taker is told first, then the task is linked,** under an id made of the task's `movedAt`: pressing again after a
-  failure sends nothing twice, and `link` leaves the column alone when the taker moved the task already.
+  failure sends nothing twice, and `link` leaves the column alone when the taker moved the task already. By that id the
+  server also sends again by itself where the session's worker left just as the message came ("the link closed").
 - **The taker's work on a task** meets the board in the same two files. `TakenCards` in `takers.ts` lets its server move a
   task by itself: only from the columns it names, never a task moved after the event it moves it for, and with that
   event's time as `movedAt`, so a late or repeated call undoes nothing a person did. `WorkSlot` in `takers.web.ts` tells the

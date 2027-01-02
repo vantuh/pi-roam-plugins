@@ -1,6 +1,6 @@
 // "Open changes" on the question about a landing: the Changes pane shows just the commit that would land, whatever the
 // branch has been through, and comments sent from there answer nothing. The browser's part runs only when asked:
-// `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
@@ -258,6 +258,7 @@ describe("the way from the question to the Changes pane", () => {
 			const { browser, row } = await page(viewport, ["panes-as-tabs", "theme"]);
 			await w.submit(row.session, "docs: say what the site is");
 			const { request } = await w.task("asked", isAsked);
+			await w.placed(request);
 			const things = await thingsStore(p!.server.host, context);
 			await p!.open(`/w/${things.pi}/-/~inbox/${request}?app=${CodingApp}`);
 			await browser.settled(YES);

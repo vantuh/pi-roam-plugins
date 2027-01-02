@@ -128,6 +128,7 @@ an arrow at a row's end onto its menu buttons. It repeats that rail's sizes (`.e
 `../team` and both) and the other browser tests run only when asked:
 `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
+`test/drawer.ts` opens a phone's sidebar for the browser tests of every plugin, and waits until it stands still.
 `test/repository.ts` copies some of the plugins into a repository of their own for a test server; the other plugins' tests
 use it too. It has no folder of its own at the top, as `package.json` would have to exclude that from the plugins, and any
 edit of `package.json` asks for a new install of them all.

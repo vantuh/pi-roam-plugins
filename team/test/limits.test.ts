@@ -12,7 +12,8 @@ const start = (command: string) => runCommand(command, { cwd: tmpdir(), signal: 
 it("a command that prints nothing for ten minutes is stopped", async () => {
 	mock.timers.enable({ apis: ["setTimeout"] });
 	try {
-		const ran = start("sleep 30");
+		// In bash's place: a bash that outlives its `sleep` for a moment says "Terminated", which may stand in the output.
+		const ran = start("exec sleep 30");
 		mock.timers.tick(10 * MINUTE);
 		assert.deepEqual(await ran, { ok: false, why: "no output for 10 minutes", output: "" });
 	} finally {

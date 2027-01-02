@@ -9,6 +9,7 @@ import {
 	BACKGROUND_CONTEXT,
 	type Ctx,
 	forbidden,
+	isChordError,
 	type PiRoamPrincipal,
 	type Reference,
 	type SessionId,
@@ -77,12 +78,23 @@ async function take(
 	if (row === null)
 		throw forbidden(`kanban: no task ${task} on this board`, { message: messages.message("notFound") });
 	const author = { kind: "person", person: principal.person, name: principal.name } as const;
-	const send = (session: SessionId, text: string, requestId: string) =>
-		runtime.value.host.root(
-			async (root) =>
-				(await root.get(SessionControl, { session })).send({ text, author, requestId, whenBusy: "followUp" }, root),
-			ctx,
-		);
+	const send = (session: SessionId, text: string, requestId: string) => {
+		const once = () =>
+			runtime.value.host.root(
+				async (root) =>
+					(await root.get(SessionControl, { session })).send(
+						{ text, author, requestId, whenBusy: "followUp" },
+						root,
+					),
+				ctx,
+			);
+		// The worker of a session at rest leaves by itself, and a call that comes in just then is lost with it. The next
+		// one starts a new worker, and by its id the message is there only once.
+		return once().catch((error) => {
+			if (isChordError(error, "unavailable")) return once();
+			throw error;
+		});
+	};
 	// Where the board lives, as the caller sees it: the session goes there.
 	const place = (await ctx.get(ThingPlace, { thing: board })).workspace.value;
 	const taker = place === "" ? undefined : await takerOf(takers.value, { place, board, task, title: row.title }, ctx);

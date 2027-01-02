@@ -14,6 +14,7 @@ import {
 	type JsonValue,
 	type PiRoamPrincipal,
 	Request,
+	type RequestId,
 	RequestInbox,
 	type SessionId,
 	type WorkspaceId,
@@ -190,6 +191,23 @@ export class World {
 	verdict(session: SessionId, commit: string, severity?: "P0" | "P1" | "P2") {
 		const findings = severity === undefined ? [] : [{ file: "app.js", line: 1, severity, why: "It breaks." }];
 		return this.as(session, (ref, ctx) => ref.verdict!({ commit, findings }, ctx));
+	}
+
+	/**
+	 * Waits until a question stands in its session's chat, where the session's worker puts it a moment after it was asked.
+	 * Just then Pi Roam reads it again, and a press on its buttons in the Inbox is lost.
+	 */
+	async placed(request: string): Promise<void> {
+		for (let tries = 0; tries < 300; tries++) {
+			const { conversation } = await this.server.host.root(
+				async (ctx) => (await ctx.get(Request, { request: request as RequestId })).read!({}, ctx),
+				context,
+				{ principal: this.me },
+			);
+			if (conversation?.entry !== undefined) return;
+			await sleep(100);
+		}
+		throw new Error("the question never came into the chat");
 	}
 
 	/** Answers the question that waits for the person, as soon as there is one; what it asked. */

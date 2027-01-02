@@ -1,5 +1,5 @@
 // Which model each part of the team runs on: changed one role at a time, taken by what starts afterwards, and chosen on
-// the Team page. The page's part runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium>`.
+// the Team page. The page's part runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh`.
 
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";

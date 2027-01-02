@@ -1,6 +1,6 @@
 // A person's side in a browser: the question in the coordinator's chat merges on a press, the team's view shows it, and a
 // chat shows what was said, never the plugin's notes to the model.
-// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// Runs only when asked: `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";
@@ -9,6 +9,7 @@ import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { BROWSER_SKIP, DESKTOP, type OpenedPage, openPage, owner, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import type { MemoryId } from "../../memory/contract.ts";
 import { add, Places } from "../../memory/test/world.ts";
+import { openDrawer } from "../../projects/test/drawer.ts";
 import { commit, git, PLUGINS, WITH_MEMORY, World } from "./world.ts";
 
 let p: OpenedPage;
@@ -176,7 +177,7 @@ for (const [name, viewport] of [
 			p = await openPage({ plugins: WITH_MEMORY, as: owner, viewport }, context);
 			w = await new World().open({}, {}, p);
 			await p.open(`/at/w/${w.main}?app=${CodingApp}`);
-			if (name === "phone") await p.browser.click("[data-coding-rail-open]");
+			if (name === "phone") await openDrawer(p.browser);
 			const row = `[data-coding-thing="${await memory()}"]`;
 			await p.browser.settled(row);
 			assert.equal(await p.browser.text(row), "Memory");

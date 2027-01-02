@@ -60,6 +60,8 @@ it("a key binding finds both commands by the names of the plugins they came from
 	await p.browser.wait(COMPOSER_FOCUSED);
 	await keys("t");
 	await p.browser.wait(TERMINAL_FOCUSED);
+	// Pi Roam's pane goes to the address of its new terminal a moment after it shows it, also when one has left by then.
+	await p.browser.wait(`location.pathname.includes("/~side/pi.terminals.pane/")`);
 	await wide(TERMINALS);
 	await keys("t");
 	await p.browser.wait(shows("transcript"));

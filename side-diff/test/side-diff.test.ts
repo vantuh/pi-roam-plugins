@@ -72,6 +72,8 @@ async function shown(): Promise<void> {
 	await p.browser.settled(`${EDIT} button`);
 	await p.browser.click(`${EDIT} button`);
 	await p.browser.settled(ALL);
+	// The step has unfolded: its rows still move until then, and a press lands on the line beside.
+	await p.browser.settled(EDIT);
 	await p.browser.click(ALL);
 	await p.browser.wait(`document.querySelector('${ALL}[aria-expanded="true"]') !== null`);
 }

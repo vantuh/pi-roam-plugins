@@ -1,7 +1,7 @@
 // The sidebar of a project with a team in a browser: Main and the coordinators at work with their subagents, then the
 // groups "Finished" and "Other sessions"; alone and beside the other plugins that draw around the same rail, as only one
 // replacement of it stands at a time. Runs only when asked:
-// `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=<chromium> npm test`.
+// `PI_ROAM_BROWSER_TESTS=1 CHROMIUM_BIN=projects/test/quiet-chromium.sh npm test`.
 
 import assert from "node:assert/strict";
 import { after, afterEach, it } from "node:test";
@@ -34,6 +34,7 @@ import {
 	type Viewport,
 } from "@earendil-works/pi-roam/v1/testing";
 import { ProjectsApp } from "../../projects/plugin.ts";
+import { openDrawer } from "../../projects/test/drawer.ts";
 import { repositoryOf } from "../../projects/test/repository.ts";
 import { LandQuestion } from "../questions.ts";
 import { activityOf, thingsIn } from "../sessions/sessions.ts";
@@ -554,7 +555,7 @@ for (const [name, viewport] of [
 			await marks("New chat", "pi.coding.pinned", true);
 			for (const session of ["Asks inside", "Fix it", "Old chat", "Old fix", "No team"]) await asks(session);
 			await show("Main");
-			if (viewport === PHONE) await p.browser.click("[data-coding-rail-open]");
+			if (viewport === PHONE) await openDrawer(p.browser);
 			await p.browser.settled(OTHERS);
 
 			const check = async (state: string, ...rows: string[]) => {
@@ -590,7 +591,7 @@ for (const [name, viewport] of [
 		await over("Fix it", "closed");
 		await over(LONG, "failed");
 		await show("Main");
-		if (viewport === PHONE) await p.browser.click("[data-coding-rail-open]");
+		if (viewport === PHONE) await openDrawer(p.browser);
 		await rows("Team, Main, Finished 3, Other sessions, Docs");
 		await p.browser.click(FINISHED);
 		await rows(`Team, Main, Finished 3, -${LONG}, -Old fix, -Fix it, Other sessions, Docs`);
@@ -619,7 +620,7 @@ for (const [name, viewport] of [
 it("closes the drawer of a phone as a subagent opens", LIMITED, async () => {
 	await open(["team"], { viewport: PHONE });
 	await show("Main");
-	await p.browser.click("[data-coding-rail-open]");
+	await openDrawer(p.browser);
 	await p.browser.click(arrow("Fix it"));
 	await p.browser.click(helper("reviewer"));
 	await p.browser.wait(`document.querySelector("[data-coding-drawer]") === null`);
@@ -693,7 +694,7 @@ for (const [name, plugins, look] of process.env.TEAM_PICTURES === undefined ? []
 		await open(plugins, look);
 		await show("Main");
 		const drawer = async () => {
-			if ("viewport" in look) await p.browser.click("[data-coding-rail-open]");
+			if ("viewport" in look) await openDrawer(p.browser);
 		};
 		await drawer();
 		await rows(`Team, Main, ${LONG}, Fix it, Finished 1, Other sessions, Docs`);
